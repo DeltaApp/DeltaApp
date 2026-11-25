@@ -1,6 +1,8 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
+use crate::metrics;
 use serde_json::json;
+use std::collections::HashMap;
 use tauri_plugin_http::reqwest;
 #[cfg(desktop)]
 use tauri_plugin_updater::UpdaterExt;
@@ -24,7 +26,9 @@ pub async fn login(
         .send()
         .await
         .unwrap();
-    return res.json().await.unwrap();
+    let body: serde_json::Value = res.json().await.unwrap();
+    record_auth("login", &body);
+    return body;
 }
 
 #[tauri::command]
@@ -46,7 +50,44 @@ pub async fn register(
         .send()
         .await
         .unwrap();
-    return res.json().await.unwrap();
+    let body: serde_json::Value = res.json().await.unwrap();
+    record_auth("register", &body);
+    return body;
+}
+
+/// Counts the outcome only: never the username, handle, password or token.
+fn record_auth(kind: &str, body: &serde_json::Value) {
+    let outcome = if body.get("token").is_some() { "ok" } else { "error" };
+    metrics::inc(
+        "delta_auth_requests_total",
+        Some(HashMap::from([
+            ("kind".to_string(), kind.to_string()),
+            ("outcome".to_string(), outcome.to_string()),
+        ])),
+        1,
+    );
+}
+
+// ---- Prometheus metrics (opt-in, see metrics.rs) ----
+
+#[tauri::command]
+pub fn metrics_enabled() -> bool {
+    metrics::enabled()
+}
+
+#[tauri::command]
+pub fn metrics_inc(name: String, labels: Option<HashMap<String, String>>, by: Option<u64>) {
+    metrics::inc(&name, labels, by.unwrap_or(1));
+}
+
+#[tauri::command]
+pub fn metrics_set(name: String, value: f64) {
+    metrics::set_gauge(&name, value);
+}
+
+#[tauri::command]
+pub fn metrics_observe(name: String, seconds: f64) {
+    metrics::observe(&name, seconds);
 }
 
 #[cfg(desktop)]

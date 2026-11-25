@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { appearance, currentUser, sidemenu } from '$lib/store.svelte';
+  import { appearance, currentUser, sidemenu, theme } from '$lib/store.svelte';
+  import UserAvatar from '../UserAvatar.svelte';
   import { writable } from 'svelte/store';
-  import { Pin, PinOff, X } from '@lucide/svelte';
+  import { Hash, Moon, Pin, PinOff, Sun, X } from '@lucide/svelte';
 
   const {
     channel,
@@ -54,93 +55,228 @@
   };
 </script>
 
-<div
+<aside
   bind:this={$sidemenu}
   data-open={$appearance?.sideMenuPinned ? 'true' : $sidemenu?.dataset.open || 'false'}
-  class="fixed top-0 left-0 h-full min-w-200px w-64 max-[440px]:w-full max-w-100dvw bg-white dark:bg-#1F1F1F transition-transform duration-300 z-999999 pr-0.5 b-r-1 b-black dark:b-white select-none ease resize-x"
+  class="rail"
   aria-label="sidemenu"
 >
-  <!-- h 44px -->
-  <div class="w-full h-50px p-2 inline-flex items-center">
+  <div class="rail-head">
     {#if !$appearance?.sideMenuPinned}
       <button
-        title="Close Menu"
-        class="pl-2"
+        title="Close channels"
+        class="rail-btn"
         onclick={() => {
           if ($sidemenu) $sidemenu.dataset.open = 'false';
         }}
       >
-        <X />
+        <X size={20} />
       </button>
     {/if}
-    <h2 class="mx-auto text-lg text-center">{guild.name}</h2>
+    <h2>{guild.name}</h2>
     {#if window.innerWidth > 500}
       {#if $appearance?.sideMenuPinned}
         <button
-          title="UnPin Menu"
+          title="Unpin channels"
+          class="rail-btn"
           onclick={() => appearance.update((a) => ({ ...a, sideMenuPinned: false }))}
         >
-          <PinOff />
+          <PinOff size={18} />
         </button>
       {:else}
         <button
-          title="Pin Menu"
+          title="Pin channels"
+          class="rail-btn"
           onclick={() => appearance.update((a) => ({ ...a, sideMenuPinned: true }))}
         >
-          <Pin />
+          <Pin size={18} />
         </button>
       {/if}
     {/if}
   </div>
-  <!-- h 100%-(100px + extra empty space) -->
-  <nav class="*:w-full h-[calc(100dvh-102px)] text-start space-y-1 overflow-y-scroll">
+
+  <nav class="channels" aria-label="Channels">
     {#if channels}
       {#each channels as { id, name } (id)}
         <a
           href={`/channels/${guild.id}/${id}`}
-          class="block px-2 py-1 text-cyan text-right hover:bg-[var(--background-hover)] rounded-md {id ===
-            channel.id && 'active'}"
+          class="channel {id === channel.id ? 'active' : ''}"
+          aria-current={id === channel.id ? 'page' : undefined}
         >
-          {name}
+          <Hash size={16} aria-hidden="true" />
+          <span>{name}</span>
         </a>
       {/each}
     {/if}
   </nav>
-  <!-- h 50px -->
-  <div id="user-settings" class="fixed w-full h-50px bg-[var(--background-hover)] bottom-0">
-    <img class="w-8 h-8 rounded-full float-left m-1" src={$currentUser.avatar} alt="User Avatar" />
-    <span>{$currentUser.username}</span>
+
+  <div id="user-settings" class="account">
+    <UserAvatar author={$currentUser} size={28} />
+    <span class="account-name">{$currentUser.username}</span>
+    <button
+      class="rail-btn"
+      title={$theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+      onclick={() => theme.set($theme === 'dark' ? 'light' : 'dark')}
+    >
+      {#if $theme === 'light'}
+        <Moon size={18} />
+      {:else}
+        <Sun size={18} />
+      {/if}
+    </button>
   </div>
-</div>
+</aside>
 {#if $appearance?.sideMenuPinned}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
     bind:this={$resizer}
     role="separator"
-    class="fixed w-10px h-100dvh hover:bg-#cbd5e0 opacity-70 cursor-ew-resize z-999999"
+    aria-orientation="vertical"
+    class="grip"
     style="transform: translateX({$sidemenu?.getBoundingClientRect().right - 5.5 || 0}px)"
     onmousedown={handleMouseDown}
   ></div>
 {/if}
 
-<style lang="postcss">
-  [data-open='true'] {
+<style>
+  .rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 999999;
+    display: flex;
+    flex-direction: column;
+    width: var(--rail-w);
+    min-width: 200px;
+    max-width: 100dvw;
+    background: var(--higher-color);
+    border-left: 4px solid var(--accent);
+    border-right: 1px solid var(--rule);
+    user-select: none;
+    transition: transform 0.28s var(--ease-out);
+  }
+  @media (max-width: 440px) {
+    .rail {
+      width: 100%;
+    }
+  }
+  .rail[data-open='true'] {
     transform: translateX(0);
   }
-
-  [data-open='false'] {
+  .rail[data-open='false'] {
     transform: translateX(-100%);
   }
-
-  a.active {
-    @apply bg-#818181 dark:bg-#515151;
+  .rail-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: var(--bar-h);
+    padding: 0 6px 0 12px;
+    border-bottom: 1px solid var(--rule);
   }
-
-  a {
+  .rail-head h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rail-btn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    background: none;
+    border: 0;
+    border-radius: var(--radius);
+    color: inherit;
+  }
+  .rail-head .rail-btn:hover {
+    background: var(--background-hover);
+  }
+  .channels {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+  .channel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 12px;
+    color: var(--muted);
     text-decoration: none;
-    &.active {
-      color: lime;
-      pointer-events: none;
+    transition: background-color 0.12s var(--ease-out);
+  }
+  .channel :global(svg) {
+    flex: none;
+  }
+  .channel span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .channel:hover {
+    background: var(--background-hover);
+    color: var(--text-color);
+  }
+  .channel.active {
+    background: var(--accent-soft);
+    color: var(--text-color);
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .channel.active :global(svg) {
+    color: var(--accent-text);
+  }
+  @media (pointer: coarse) {
+    .channel {
+      min-height: 44px;
     }
+  }
+  .account {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 6px 0 12px;
+    background: var(--background-color);
+    border-top: 1px solid var(--rule);
+  }
+  .account-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .account .rail-btn {
+    color: var(--muted);
+  }
+  .account .rail-btn:hover {
+    background: var(--background-hover);
+    color: var(--text-color);
+  }
+  .grip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 999999;
+    width: 10px;
+    height: 100dvh;
+    cursor: ew-resize;
+    transition: background-color 0.12s var(--ease-out);
+  }
+  .grip:hover {
+    background: color-mix(in oklab, var(--accent) 45%, transparent);
   }
 </style>

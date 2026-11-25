@@ -4,13 +4,14 @@
   import { onDestroy, onMount } from 'svelte';
   import type { LayoutProps } from './$types';
   import { sendTauriNotification, showMessageOverlay } from '$lib/api/notification';
-  import { appearance, currentUser, messages, sidemenu, theme } from '$lib/store.svelte';
+  import { appearance, connected, currentUser, messages, sidemenu, theme } from '$lib/store.svelte';
   import { io, type Socket } from 'socket.io-client';
   import { writable } from 'svelte/store';
   import TopBar from '$lib/components/app/TopBar.svelte';
   import MembersMenu from '$lib/components/app/menus/MembersMenu.svelte';
   import { WebSocketOP } from '$lib/types/values';
   import type { IMessage } from '$lib/types/delta';
+  import { inc, setGauge } from '$lib/api/metrics';
 
   // registering highlight languages
   import hljs from 'highlight.js';
@@ -43,6 +44,18 @@
 
     // register events if not registered
     if ($socket && !$socket.hasListeners('message')) {
+      // connection health for the optional Prometheus exporter
+      $socket.on('connect', () => {
+        connected.set(true);
+        setGauge('delta_websocket_connected', 1);
+      });
+      $socket.on('disconnect', () => {
+        connected.set(false);
+        setGauge('delta_websocket_connected', 0);
+      });
+      $socket.on('connect_error', () => connected.set(false));
+      $socket.io.on('reconnect', () => inc('delta_websocket_reconnects_total'));
+
       // heartbeat/ping
       $socket.on('ping', (callback) => {
         // ack ping
@@ -69,6 +82,7 @@
             if (message.d.channelId && message.d.channelId !== data.channel.id) return;
 
             const md: IMessage = message.d;
+            inc('delta_messages_total', { direction: 'received' });
             // TODO: add a way to make messages show with gray text or so if they're still not sent
             messages.update((oldmsgs) => {
               const dupMsg = oldmsgs?.find((msg) => msg.id === md.id);

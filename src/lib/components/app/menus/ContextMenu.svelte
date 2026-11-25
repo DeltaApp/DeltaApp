@@ -111,29 +111,27 @@
 
 <dialog
   bind:this={$dialog}
-  class="min-w-64 whitespace-pre-line bg-gray-6 text-white border border-black dark:border-white rounded-md py-4 px-8 space-y-3"
+  class="dialog"
+  aria-label="Confirmation"
   onclose={() => {
     $ClickedElement?.style.removeProperty('background-color');
     if (!$dialog) return;
     Object.keys($dialog.dataset).map((key) => delete $dialog?.dataset[key]);
   }}
 >
-  <p class="text-center">
-    <span>{$dialog?.dataset.message || 'Are You Sure?'}</span>
+  <p class="dialog-text">
+    <span class="dialog-message">{$dialog?.dataset.message || 'Are you sure?'}</span>
     {#if $dialog?.dataset.note}
-      <br />
-      <span class="text-gray-400 text-sm">{$dialog?.dataset.note}</span>
+      <span class="dialog-note">{$dialog?.dataset.note}</span>
     {/if}
   </p>
   {#if $dialog?.dataset.buttons !== 'false'}
-    <form method="dialog" class="flex justify-between">
-      <button type="reset" class="px-2 py-1 h-34px rounded-md bg-#ff000033 hover:bg-red-9">
-        Cancel
-      </button>
+    <form method="dialog" class="dialog-actions">
+      <button type="reset" class="cancel">Cancel</button>
       <!-- svelte-ignore a11y_autofocus -->
       <button
         type="submit"
-        class="px-2 py-1 h-34px rounded-md bg-red-6 hover:bg-green transition-colors duration-800 ease-in-out"
+        class="confirm"
         autofocus
         onclick={() => {
           if (!$dialog) return;
@@ -156,24 +154,26 @@
 <div
   bind:this={$menu}
   data-open={$opened}
-  class="context-menu absolute data-[open=false]:hidden data-[open=true]:block rounded-md border p-1 animation bg-gray-6 text-white border-black dark:border-white space-y-1"
+  role="menu"
+  class="context-menu animation"
 >
-  <!-- TODO: Move this shit into settings -->
-  <button onclick={() => theme.set($theme === 'dark' ? 'light' : 'dark')} class="btn hover">
+  <!-- TODO: Move this into settings -->
+  <button role="menuitem" onclick={() => theme.set($theme === 'dark' ? 'light' : 'dark')} class="item">
     {#if $theme == 'light'}
-      <Moon />
-      <span>Dark Mode</span>
+      <Moon size={16} />
+      <span>Dark mode</span>
     {:else}
-      <Sun />
-      <span>Light Mode</span>
+      <Sun size={16} />
+      <span>Light mode</span>
     {/if}
   </button>
   <button
-    class="btn hover"
+    role="menuitem"
+    class="item"
     onclick={() => {
       if ($dialog) {
         $dialog.dataset.toggle = 'clipboard';
-        $dialog.dataset.message = 'Message link has been copied to the clipboard!';
+        $dialog.dataset.message = 'Message link copied to the clipboard.';
         $dialog.dataset.buttons = 'false';
         $dialog.showModal();
         setTimeout(() => $dialog?.close(), 1000);
@@ -184,32 +184,34 @@
       );
     }}
   >
-    <ClipboardPen />
-    <span>Copy Message Link</span>
+    <ClipboardPen size={16} />
+    <span>Copy message link</span>
   </button>
   {#if canDeleteMessages || $currentUser.roles & Roles.STAFF}
     <button
-      class="btn bg-red-6 hover:bg-red-9"
+      role="menuitem"
+      class="item danger"
       data-dialog
       onclick={(e) => {
         if (e.shiftKey) return deleteMessage($ClickedMessage!);
         if (!$dialog) return;
         $dialog.dataset.toggle = 'delete';
-        $dialog.dataset.message = 'Are you sure you want to delete this message?';
-        $dialog.dataset.note = 'Press Shift while clicking to delete a message instantly';
+        $dialog.dataset.message = 'Delete this message?';
+        $dialog.dataset.note = 'Hold Shift while clicking Delete to skip this prompt.';
         $dialog.dataset.action = 'delete';
         $dialog.showModal();
       }}
     >
-      <Trash2 />
+      <Trash2 size={16} />
       <span>
-        Delete Message {!canDeleteMessages && $currentUser.roles & Roles.STAFF ? '(Force)' : ''}
+        Delete message {!canDeleteMessages && $currentUser.roles & Roles.STAFF ? '(staff)' : ''}
       </span>
     </button>
   {/if}
   {#if $currentUser.roles & Roles.STAFF}
     <button
-      class="btn hover:bg-amber hover:text-black"
+      role="menuitem"
+      class="item"
       onclick={() => {
         if (!$dialog) return;
         $dialog.dataset.toggle = 'view';
@@ -218,49 +220,130 @@
         $dialog.showModal();
       }}
     >
-      <Eye />
-      <span>See Content</span>
+      <Eye size={16} />
+      <span>See raw content</span>
     </button>
   {/if}
   <button
-    class="btn hover"
+    role="menuitem"
+    class="item"
     onclick={() => {
       canOpenNative.set(true);
     }}
   >
-    <PencilOff />
-    <span>Toggle Native Menu</span>
+    <PencilOff size={16} />
+    <span>Use native menu</span>
   </button>
 </div>
 
-<style lang="postcss">
-  @reference "tailwindcss";
-
-  .animation {
-    &[data-open='false'] {
-      animation-name: exit;
-      animation-duration: 0.15s;
-      --tw-exit-opacity: 0;
-      --tw-exit-scale: 0.95;
-      --tw-exit-rotate: initial;
-      --tw-exit-translate-x: initial;
-      --tw-exit-translate-y: initial;
-    }
-    &[data-open='true'] {
-      animation-name: enter;
-      animation-duration: 0.15s;
-      --tw-enter-opacity: 0.8;
-      --tw-enter-scale: 0.95;
-      --tw-enter-rotate: initial;
-      --tw-enter-translate-x: initial;
-      --tw-enter-translate-y: initial;
-    }
+<style>
+  .animation[data-open='false'] {
+    animation-name: exit;
+    animation-duration: 0.12s;
+    --tw-exit-opacity: 0;
+    --tw-exit-scale: 0.97;
+  }
+  .animation[data-open='true'] {
+    animation-name: enter;
+    animation-duration: 0.12s;
+    --tw-enter-opacity: 0.6;
+    --tw-enter-scale: 0.97;
+  }
+  .context-menu {
+    position: absolute;
+    z-index: 1000000;
+    min-width: 200px;
+    padding: 4px;
+    background: var(--higher-color);
+    color: var(--text-color);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+  }
+  .context-menu[data-open='false'] {
+    display: none;
+  }
+  .context-menu[data-open='true'] {
+    display: block;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 34px;
+    padding: 0 10px;
+    background: none;
+    border: 0;
+    border-radius: 2px;
+    font-size: 14px;
+    text-align: left;
+    user-select: none;
+  }
+  .item:hover,
+  .item:focus-visible {
+    background: var(--background-hover);
+  }
+  .item.danger {
+    color: var(--danger);
+  }
+  .item.danger:hover {
+    background: color-mix(in oklab, var(--danger) 16%, var(--higher-color));
   }
 
-  .context-menu button.btn {
-    @apply w-full relative flex cursor-pointer select-none items-center rounded-md px-2 py-1.5 text-sm outline-none space-x-1;
-    &.hover:hover {
-      @apply bg-[#cccccc] text-black;
-    }
+  .dialog {
+    min-width: 280px;
+    max-width: min(420px, calc(100vw - 32px));
+    padding: 20px;
+    background: var(--higher-color);
+    color: var(--text-color);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.4);
+  }
+  .dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  .dialog-text {
+    margin: 0 0 16px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .dialog-message {
+    display: block;
+    font-weight: 700;
+  }
+  .dialog-note {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .cancel,
+  .confirm {
+    min-height: 36px;
+    padding: 0 16px;
+    border-radius: var(--radius);
+    font-weight: 700;
+  }
+  .cancel {
+    background: none;
+    border: 1px solid var(--rule);
+  }
+  .cancel:hover {
+    background: var(--background-hover);
+  }
+  .confirm {
+    background: var(--danger-fill);
+    color: #fff;
+    border: 1px solid var(--danger-fill);
+  }
+  .confirm:hover {
+    filter: brightness(1.12);
   }
 </style>

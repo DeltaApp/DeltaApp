@@ -1,8 +1,13 @@
 <script lang="ts">
   import functions from '$lib/api/tauri';
 
+  let { children } = $props();
+  let error = $state('');
+  let busy = $state(false);
+
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
+    error = '';
 
     const formData = new FormData(e.currentTarget as HTMLFormElement);
 
@@ -17,90 +22,63 @@
       username = login;
     }
 
-    const response = await functions.login({ username, handle, password });
+    busy = true;
+    try {
+      const response = await functions.login({ username, handle, password });
 
-    if (response.token) {
-      localStorage.setItem('token', response.token);
-      location.assign('/app');
+      if (response.token) {
+        localStorage.setItem('token', response.token);
+        location.assign('/app');
+        return;
+      }
+
+      error = response.message || 'Sign-in failed. Check your details and try again.';
+    } catch {
+      error = 'Could not reach the Delta server. Check your connection and try again.';
+    } finally {
+      busy = false;
     }
-
-    return response.message && alert(response.message);
   }
 </script>
 
-<form {onsubmit} class="w-full max-w-md mx-auto flex flex-col justify-center items-center">
-  <ol class="flex flex-col justify-center">
-    <li class="ml--12px pl-2 rounded-sm border-l-4 border-purple-600 text-lg mb-2">
-      Login
-      <span class="text-red-600">*</span>
-    </li>
-    <li>
+<section class="auth-panel" aria-labelledby="login-title">
+  <header id="login-title">Sign in</header>
+  <form {onsubmit}>
+    <div class="field">
+      <label for="login">Username or handle</label>
       <input
         type="text"
         id="login"
         name="login"
         autocapitalize="none"
         autocomplete="username"
-        placeholder="username/handle"
+        spellcheck="false"
         minlength="3"
         maxlength="32"
-        class="p-2"
         required
       />
-    </li>
-    <li class="ml--12px pl-2 rounded-sm border-l-4 border-purple-600 text-lg my-2">
-      Password
-      <span class="text-red-600">*</span>
-    </li>
-    <li>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
       <input
         type="password"
         id="password"
         name="password"
-        placeholder="********"
         autocomplete="current-password"
         minlength="8"
-        class="p-2"
         required
       />
-    </li>
-  </ol>
-  <div class="my-4 text-center">
-    <input
-      type="checkbox"
-      id="terms"
-      name="terms"
-      class="bottom-0 h-5 left-0 right-0 top-0 !w-5"
-      required
-    />
-    <label for="terms" class="cursor-pointer">
-      I agree to the <a href="/terms">terms and conditions</a>.
-    </label>
-  </div>
-  <div class="w-full flex justify-evenly">
-    <button class="w-24 p-3 rounded-lg">Log In</button>
-    <slot />
-  </div>
-</form>
-
-<style lang="postcss">
-  @reference "tailwindcss";
-
-  input {
-    @apply w-full bg-gray-500;
-    @apply rounded-xl border-2 border-t-red-800 border-l-red-800 border-red-600;
-    &:focus {
-      @apply outline-none;
-      @apply border-t-purple-600 border-l-purple-600 border-purple-800;
-    }
-  }
-
-  button {
-    @apply cursor-pointer bg-blue-500;
-    @apply border-2 border-t-white border-l-white border-blue-700;
-    &:focus {
-      @apply outline-none;
-      @apply border-b-white border-r-white border-blue-700;
-    }
-  }
-</style>
+    </div>
+    <div class="check">
+      <input type="checkbox" id="terms" name="terms" required />
+      <label for="terms">I agree to the <a href="/terms">terms and conditions</a></label>
+    </div>
+    {#if error}
+      <p class="form-error" role="alert">{error}</p>
+    {/if}
+    <button class="btn-primary" type="submit" disabled={busy}>
+      {busy ? 'Signing in…' : 'Sign in'}
+    </button>
+    {@render children()}
+  </form>
+</section>

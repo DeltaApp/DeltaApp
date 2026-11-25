@@ -1,16 +1,43 @@
 <script lang="ts">
   import type { IUser } from '$lib/types/delta';
 
-  const { author }: { author: Pick<IUser, 'avatar' | 'username'> } = $props();
+  const {
+    author,
+    size = 28,
+  }: { author: Pick<IUser, 'avatar' | 'username'>; size?: number } = $props();
+
+  // bundled mark: a missing avatar never triggers a request to a remote default image
+  const FALLBACK = '/delta.svg';
+  let broken = $state(false);
+  const src = $derived(!broken && author.avatar ? author.avatar : FALLBACK);
 </script>
 
 <img
-  src={author.avatar || 'https://api.deltaapp.net/images/delta-0.png'}
-  alt={author.username}
-  height="40"
-  width="40"
-  class="rounded-full select-none max-w-40px max-h-40px"
+  {src}
+  alt=""
+  height={size}
+  width={size}
+  class="avatar"
+  class:mark={src === FALLBACK}
+  style="width: {size}px; height: {size}px"
   loading="lazy"
-  onerror={(e) =>
-    ((e.currentTarget as HTMLImageElement).src = 'https://api.deltaapp.net/images/delta-0.png')}
+  onerror={() => (broken = true)}
 />
+
+<style>
+  .avatar {
+    flex: none;
+    display: block;
+    border-radius: var(--radius);
+    background: var(--background-hover);
+    object-fit: cover;
+    user-select: none;
+  }
+  /* delta.svg is white: seat it on a dark tile so it reads in both themes */
+  .avatar.mark {
+    padding: 4px;
+    box-sizing: border-box;
+    background: #14151a;
+    object-fit: contain;
+  }
+</style>

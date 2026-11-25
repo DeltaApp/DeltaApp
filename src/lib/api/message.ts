@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import functions from './tauri';
+import { inc } from './metrics';
 
 export async function sendMessage({
   content,
@@ -38,6 +39,8 @@ export async function sendMessage({
   const data: IMessage = await result.json().catch(console.error);
 
   if (!data) return error(500, 'Internal Server Error');
+
+  inc('delta_messages_total', { direction: 'sent' });
 
   return data;
 }

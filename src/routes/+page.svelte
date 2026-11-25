@@ -4,62 +4,61 @@
   import RegisterForm from '../lib/components/RegisterForm.svelte';
 
   let ShowRegister = $state(false);
+  const siteName = $derived(page.url.hostname === 's.ily.cat' ? 's.ily.cat' : 'Delta');
 </script>
 
-<h1 class="text-5xl text-center my-4">
-  Welcome to
-  {#if page.url.hostname === 's.ily.cat'}
-    <a href="https://s.ily.cat" class="gradient">s.ily.cat</a>
-  {:else}
-    <span class="text-black text-shadow-lg text-shadow-color-gray-5">Delta</span>
-  {/if}
-</h1>
+<svelte:head>
+  <title>{ShowRegister ? 'Create account' : 'Sign in'} · {siteName}</title>
+</svelte:head>
 
-{#if ShowRegister}
-  <RegisterForm>
-    <button
-      class="mt-2 cursor-pointer underline text-violet-700 dark:text-violet-400 hover:text-violet-800 dark:hover:text-violet-500"
-      onclick={() => (ShowRegister = false)}
-      type="button"
-    >
-      Have an account? Log in!
-    </button>
-  </RegisterForm>
-{:else}
-  <LoginForm>
-    <button
-      class="mt-2 cursor-pointer underline text-violet-700 dark:text-violet-400 hover:text-violet-800 dark:hover:text-violet-500"
-      onclick={() => (ShowRegister = true)}
-    >
-      Create an account
-    </button>
-  </LoginForm>
-{/if}
+<main class="auth">
+  <div class="brand">
+    <img src="/delta.svg" alt="" width="40" height="40" />
+    <h1>{siteName}</h1>
+  </div>
+
+  {#if ShowRegister}
+    <RegisterForm>
+      <button class="btn-link" type="button" onclick={() => (ShowRegister = false)}>
+        Have an account? Sign in
+      </button>
+    </RegisterForm>
+  {:else}
+    <LoginForm>
+      <button class="btn-link" type="button" onclick={() => (ShowRegister = true)}>
+        Create an account
+      </button>
+    </LoginForm>
+  {/if}
+</main>
 
 <style>
-  @keyframes animate-gradient {
-    0% {
-      background-position: 0% 50%;
-    }
-    100% {
-      background-position: 200% 50%;
-    }
+  .auth {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+    padding: 24px 16px;
   }
-  .gradient {
-    animation: animate-gradient 3s linear infinite;
-    background: linear-gradient(
-      90deg,
-      #ff0000,
-      #00ff00,
-      #0000ff,
-      #ffff00,
-      #00ffff,
-      #ff00ff,
-      #ff0000
-    );
-    background-size: 200% 100%;
-    color: transparent;
-    -webkit-background-clip: text;
-    background-clip: text;
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  /* delta.svg is white: seat it on a dark tile so it reads on both themes */
+  .brand img {
+    padding: 6px;
+    box-sizing: content-box;
+    background: #14151a;
+    border-radius: var(--radius);
+  }
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.01em;
   }
 </style>

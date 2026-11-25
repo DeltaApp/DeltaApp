@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-25T00:00:00Z",
+  "title": "Design System: Delta",
+  "extensions": {
+    "colorMeta": {
+      "evidence-orange": {
+        "role": "primary",
+        "displayName": "Evidence Orange",
+        "canonical": "#ff6b1a",
+        "tonalRamp": [
+          "#2e1304",
+          "#5c2509",
+          "#8f3a0d",
+          "#c24f12",
+          "#ff6b1a",
+          "#ff8a47",
+          "#ffb085",
+          "#ffd9c2"
+        ]
+      },
+      "evidence-ink": {
+        "role": "primary",
+        "displayName": "Evidence Ink",
+        "canonical": "#160b04",
+        "tonalRamp": [
+          "#0b0502",
+          "#160b04",
+          "#2a180b",
+          "#402611",
+          "#5a3719",
+          "#7a4d27",
+          "#9d6a40",
+          "#c29372"
+        ]
+      },
+      "evidence-text": {
+        "role": "primary",
+        "displayName": "Evidence Text Orange",
+        "canonical": "#ff8a47",
+        "tonalRamp": [
+          "#3a1a08",
+          "#6b3210",
+          "#a14a19",
+          "#d6651f",
+          "#ff8a47",
+          "#ffa56f",
+          "#ffc29f",
+          "#ffded0"
+        ]
+      },
+      "link-orange": {
+        "role": "primary",
+        "displayName": "Link Orange",
+        "canonical": "#ffa467",
+        "tonalRamp": [
+          "#3d2108",
+          "#70400f",
+          "#a66117",
+          "#d98340",
+          "#ffa467",
+          "#ffb98a",
+          "#ffc9a3",
+          "#ffe4d0"
+        ]
+      },
+      "graphite-ground": {
+        "role": "neutral",
+        "displayName": "Graphite Ground",
+        "canonical": "#14151a",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#14151a",
+          "#1c1e24",
+          "#262932",
+          "#343741",
+          "#4b4e5a",
+          "#6f727d",
+          "#a1a3ab"
+        ]
+      },
+      "graphite-raised": {
+        "role": "neutral",
+        "displayName": "Graphite Raised",
+        "canonical": "#1c1e24",
+        "tonalRamp": [
+          "#0f1013",
+          "#14151a",
+          "#1c1e24",
+          "#262932",
+          "#343741",
+          "#4b4e5a",
+          "#6f727d",
+          "#a1a3ab"
+        ]
+      },
+      "graphite-hover": {
+        "role": "neutral",
+        "displayName": "Graphite Hover",
+        "canonical": "#262932",
+        "tonalRamp": [
+          "#14151a",
+          "#1c1e24",
+          "#262932",
+          "#2f323d",
+          "#343741",
+          "#464955",
+          "#5f626e",
+          "#7f828d"
+        ]
+      },
+      "seal-white": {
+        "role": "neutral",
+        "displayName": "Seal White",
+        "canonical": "#ecebe6",
+        "tonalRamp": [
+          "#6b6a66",
+          "#85847f",
+          "#9f9e99",
+          "#b8b7b2",
+          "#d9d7d0",
+          "#ecebe6",
+          "#f4f3ef",
+          "#fbfbf9"
+        ]
+      },
+      "muted-steel": {
+        "role": "neutral",
+        "displayName": "Muted Steel",
+        "canonical": "#a1a3ab",
+        "tonalRamp": [
+          "#2f3138",
+          "#4b4e5a",
+          "#6f727d",
+          "#868992",
+          "#a1a3ab",
+          "#b9bbc1",
+          "#d1d2d6",
+          "#e8e9eb"
+        ]
+      },
+      "rule-steel": {
+        "role": "neutral",
+        "displayName": "Rule Steel",
+        "canonical": "#343741",
+        "tonalRamp": [
+          "#14151a",
+          "#1c1e24",
+          "#262932",
+          "#2e313a",
+          "#343741",
+          "#4b4e5a",
+          "#6f727d",
+          "#a1a3ab"
+        ]
+      },
+      "danger-red": {
+        "role": "state",
+        "displayName": "Danger Red",
+        "canonical": "#ff7a7a",
+        "tonalRamp": [
+          "#3d1012",
+          "#661a1e",
+          "#8f1f24",
+          "#c24a4d",
+          "#ff7a7a",
+          "#ff9a9a",
+          "#ffbcbc",
+          "#ffdede"
+        ]
+      },
+      "clear-green": {
+        "role": "state",
+        "displayName": "Clear Green",
+        "canonical": "#62d394",
+        "tonalRamp": [
+          "#0e2e1d",
+          "#17502f",
+          "#17703d",
+          "#3a9d68",
+          "#62d394",
+          "#85e0ac",
+          "#abebc7",
+          "#d3f5e2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page title on the /imgscan scanner, 800 weight."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Markdown headings inside messages (22, 19, 16px at 800)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Rail header and auth panel header, set on evidence-orange."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Message text and general UI, 15px on 1.45, capped at 75ch in the log."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Time gutter stamps, date separators and ScanSeal; tabular figures."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Inline code and code blocks in system mono."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 8px 24px rgb(0 0 0 / 0.3)",
+        "purpose": "Context menu and GIF panel floating over the message log. Resting surfaces have no shadow."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--accent); outline-offset: 2px",
+        "purpose": "Keyboard focus on every interactive element; inputs use offset 0."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default easing for hover, rail slide (0.28s) and state transitions (0.1-0.15s)."
+      },
+      {
+        "name": "menu-enter",
+        "value": "120ms scale 0.97 and fade",
+        "purpose": "Context menu open and close."
+      },
+      {
+        "name": "jump-pulse",
+        "value": "color-pulse 2s linear",
+        "purpose": "Two accent pulses on a message after jump-to-message, then settle."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all durations 0.01ms under prefers-reduced-motion",
+        "purpose": "Honors reduced motion globally."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "440px"
+      },
+      {
+        "name": "coarse-pointer",
+        "value": "(pointer: coarse)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action in a form: evidence-orange, 44px tall.",
+      "html": "<button class=\"ds-btn-primary\">Sign in</button>",
+      "css": ".ds-btn-primary { background: #ff6b1a; color: #160b04; border: 1px solid #ff6b1a; border-radius: 4px; min-height: 44px; padding: 0 18px; font: 700 15px 'Public Sans Variable', system-ui, sans-serif; cursor: pointer; transition: filter 0.12s cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { filter: brightness(1.1); } .ds-btn-primary:active { filter: brightness(0.95); } .ds-btn-primary:focus-visible { outline: 2px solid #ff6b1a; outline-offset: 2px; }"
+    },
+    {
+      "name": "Icon Button",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "40px tool button in the composer and bars; muted until hover.",
+      "html": "<button class=\"ds-icon-btn\" aria-label=\"Attach\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5\"/></svg></button>",
+      "css": ".ds-icon-btn { display: grid; place-items: center; width: 40px; height: 40px; background: none; border: 1px solid transparent; border-radius: 4px; color: var(--muted, #a1a3ab); cursor: pointer; transition: background-color 0.12s cubic-bezier(0.22, 1, 0.36, 1), color 0.12s cubic-bezier(0.22, 1, 0.36, 1); } .ds-icon-btn:hover { background: var(--background-hover, #262932); color: var(--text-color, #ecebe6); } .ds-icon-btn:focus-visible { outline: 2px solid var(--accent, #ff6b1a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Ground-coloured field with a 1px rule; border and outline turn orange on focus.",
+      "html": "<label class=\"ds-field\"><span>Username</span><input type=\"text\" placeholder=\"name\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; } .ds-field span { font-weight: 600; } .ds-field input { background: var(--background-color, #14151a); color: var(--text-color, #ecebe6); border: 1px solid var(--rule, #343741); border-radius: 4px; padding: 10px 12px; min-height: 44px; font: inherit; } .ds-field input::placeholder { color: var(--muted, #a1a3ab); } .ds-field input:hover { border-color: var(--muted, #a1a3ab); } .ds-field input:focus-visible { outline: 2px solid var(--accent, #ff6b1a); outline-offset: 0; border-color: var(--accent, #ff6b1a); }"
+    },
+    {
+      "name": "Rail Header and Channels",
+      "kind": "nav",
+      "refersTo": "rail-header",
+      "description": "Channel rail: 4px orange left edge, raised 44px header with a bottom rule, 36px channel rows, active row in accent-soft.",
+      "html": "<nav class=\"ds-rail\"><div class=\"ds-rail-head\">Guild name</div><a class=\"ds-channel\" href=\"#\">general</a><a class=\"ds-channel ds-active\" href=\"#\">log</a></nav>",
+      "css": ".ds-rail { width: 220px; background: var(--higher-color, #1c1e24); border-left: 4px solid var(--accent, #ff6b1a); border-right: 1px solid var(--rule, #343741); } .ds-rail-head { display: flex; align-items: center; height: 44px; padding: 0 6px 0 12px; border-bottom: 1px solid var(--rule, #343741); color: var(--text-color, #ecebe6); font-size: 15px; font-weight: 800; letter-spacing: 0.01em; } .ds-channel { display: flex; align-items: center; min-height: 36px; padding: 0 12px; color: var(--muted, #a1a3ab); text-decoration: none; transition: background-color 0.12s cubic-bezier(0.22, 1, 0.36, 1); } .ds-channel:hover { background: var(--background-hover, #262932); color: var(--text-color, #ecebe6); } .ds-channel.ds-active { background: var(--accent-soft, #3a2418); color: var(--text-color, #ecebe6); font-weight: 700; } .ds-channel:focus-visible { outline: 2px solid var(--accent, #ff6b1a); outline-offset: -2px; }"
+    },
+    {
+      "name": "Message Entry",
+      "kind": "custom",
+      "refersTo": "message-entry",
+      "description": "The custody gutter: 64px tabular time column, author line with square tag, content.",
+      "html": "<div class=\"ds-entry\"><time class=\"ds-stamp\">14:02</time><div><div class=\"ds-author\"><button class=\"ds-name\">river</button><span class=\"ds-tag\">BOT</span></div><div class=\"ds-content\">Deploy finished, all checks green.</div></div></div>",
+      "css": ".ds-entry { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 12px; padding: 8px 12px 1px 0; color: var(--text-color, #ecebe6); font: 400 15px/1.45 'Public Sans Variable', system-ui, sans-serif; transition: background-color 0.1s cubic-bezier(0.22, 1, 0.36, 1); } .ds-entry:hover, .ds-entry:focus-within { background: var(--background-hover, #262932); } .ds-stamp { padding: 3px 0 0 12px; color: var(--muted, #a1a3ab); font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums; } .ds-author { display: flex; align-items: center; gap: 8px; min-height: 22px; } .ds-name { padding: 0; background: none; border: 0; color: inherit; font: 700 15px inherit; cursor: pointer; } .ds-name:hover { text-decoration: underline; text-underline-offset: 0.18em; } .ds-name:focus-visible { outline: 2px solid var(--accent, #ff6b1a); outline-offset: 2px; } .ds-tag { padding: 0 5px; border: 1px solid var(--muted, #a1a3ab); border-radius: 2px; color: var(--muted, #a1a3ab); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; line-height: 16px; } .ds-content { max-width: 75ch; overflow-wrap: anywhere; }"
+    },
+    {
+      "name": "Composer",
+      "kind": "custom",
+      "refersTo": "composer",
+      "description": "Docked bottom bar: tool buttons, growing input, orange send at the right.",
+      "html": "<div class=\"ds-composer\"><div class=\"ds-input\" contenteditable=\"true\" data-empty=\"true\" placeholder=\"Message #log\"></div><button class=\"ds-send\" aria-label=\"Send\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 2L11 13\"/><path d=\"M22 2l-7 20-4-9-9-4z\"/></svg></button></div>",
+      "css": ".ds-composer { display: flex; align-items: flex-end; gap: 6px; padding: 8px 12px; background: var(--higher-color, #1c1e24); border-top: 1px solid var(--rule, #343741); } .ds-input { position: relative; flex: 1; min-width: 0; min-height: 40px; max-height: 300px; padding: 9px 12px; overflow-y: auto; background: var(--background-color, #14151a); color: var(--text-color, #ecebe6); border: 1px solid var(--rule, #343741); border-radius: 4px; outline: none; transition: border-color 0.12s cubic-bezier(0.22, 1, 0.36, 1); } .ds-input[data-empty='true']::before { position: absolute; content: attr(placeholder); color: var(--muted, #a1a3ab); pointer-events: none; } .ds-input:hover { border-color: var(--muted, #a1a3ab); } .ds-input:focus { border-color: var(--accent, #ff6b1a); outline: 2px solid var(--accent, #ff6b1a); outline-offset: -1px; } .ds-send { display: grid; place-items: center; width: 40px; height: 40px; background: var(--accent, #ff6b1a); color: var(--accent-ink, #160b04); border: 1px solid transparent; border-radius: 4px; cursor: pointer; } .ds-send:hover { filter: brightness(1.1); } .ds-send:focus-visible { outline: 2px solid var(--accent, #ff6b1a); outline-offset: 2px; }"
+    },
+    {
+      "name": "ScanSeal",
+      "kind": "custom",
+      "refersTo": "author-tag",
+      "description": "Two-cell on-device scan stamp; appears only on /imgscan, never on chat images.",
+      "html": "<span class=\"ds-seal ds-clear\" role=\"status\"><span class=\"ds-mark\">Clear</span><span class=\"ds-where\">on device</span></span>",
+      "css": ".ds-seal { display: inline-flex; align-items: stretch; border: 1px solid currentColor; border-radius: 2px; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; transform: rotate(-1.5deg); } .ds-mark, .ds-where { padding: 6px 8px; } .ds-where { border-left: 1px solid currentColor; font-weight: 600; opacity: 0.85; } .ds-clear { color: var(--ok, #62d394); }"
+    },
+    {
+      "name": "Context Menu",
+      "kind": "card",
+      "refersTo": "context-menu",
+      "description": "Floating raised menu; the only surface that casts a shadow.",
+      "html": "<div class=\"ds-menu\"><button class=\"ds-menu-item\">Reply</button><button class=\"ds-menu-item ds-danger\">Delete</button></div>",
+      "css": ".ds-menu { min-width: 200px; padding: 4px; background: var(--higher-color, #1c1e24); color: var(--text-color, #ecebe6); border: 1px solid var(--rule, #343741); border-radius: 4px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.3); } .ds-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px; background: none; border: 0; border-radius: 2px; color: inherit; font-size: 14px; text-align: left; cursor: pointer; } .ds-menu-item:hover, .ds-menu-item:focus-visible { background: var(--background-hover, #262932); } .ds-menu-item.ds-danger { color: var(--danger, #ff7a7a); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Custody Log",
+    "overview": "Delta reads like an evidence label sheet. Every run of messages is a logged entry: a fixed tabular-figure time gutter on the left, the author on a tag-like line, and grouped continuation lines beneath. Graphite ground, one committed evidence-orange, seal-white text, 1px steel rules, 4px corners. The conversation is the interface; chrome stays flat, quiet and predictable.\n\nDensity is label-sheet: one-line 44px bars, 36px channel rows, 15px body text on a 1.45 line height, message lines capped at 75ch. Orange is spent on the rail header, primary actions, focus, selection, mentions and the active channel, and nowhere else. Privacy marks appear only where the code really does the thing, which today means the on-device ScanSeal on /imgscan.\n\nThe world refuses the avatar-bubble chat clone: no rounded bubbles, no per-message cards, no decorative gradients. Dark is the default; a light theme remaps the same roles.",
+    "keyCharacteristics": [
+      "Numbered-time custody gutter (64px) on every message run.",
+      "One committed accent, evidence-orange, on rail header and primary actions.",
+      "Flat tonal layering with 1px rules; shadows only on floating menus.",
+      "Public Sans Variable throughout, tabular figures for time and numbers, system mono for code.",
+      "44px touch-safe bars and fields, with a coarse-pointer bump for channel rows."
+    ],
+    "rules": [
+      {
+        "name": "The Legacy Contract Rule",
+        "body": "Seven variables are a public contract that users override through the appearance.css setting: --background-color, --higher-color, --background-hover, --other-background, --text-color, --link-color, --link-hover. They must keep their names and roles. New tokens derive from or sit beside them; never rename or repurpose a legacy variable.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Orange Rule",
+        "body": "Orange marks where to act or where you are: header, primary action, focus, mention, active channel. Nothing decorative takes it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Both Themes Rule",
+        "body": "Every colour is a variable defined for dark and for .light; components never hard-code a hex.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Time Rule",
+        "body": "Time and aligned numbers use tabular figures (time, .tnum).",
+        "section": "typography"
+      },
+      {
+        "name": "The No Tiny Type Rule",
+        "body": "The working floor is 12px. Smaller sizes in the build (10px tag, 11px small text) are carried defects, not tokens.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Surfaces separate by tone and rule. A shadow means \"floating above the log\" and nothing else.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Utility-Word Class Rule",
+        "body": "Component class names must avoid utility-like words. The UnoCSS svelte-scoped plugin hashes bare class names that match utilities (me, ring, grid, start); use entry, stamp, rail, grip, tool and the like.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do keep orange to the rail header, primary and send actions, focus, selection, mentions and the active channel.",
+      "Do put time in the 64px tabular gutter and keep authors on a name-and-tag line.",
+      "Do use only the variables in app.scss, including both themes, and keep the seven legacy variables intact.",
+      "Do keep 1px Rule Steel borders and 4px corners (2px for tags and inline marks).",
+      "Do keep tap targets at 40-44px and focus visible as a 2px orange outline.",
+      "Do show a privacy mark only where the code does it: the ScanSeal on /imgscan.",
+      "Do name component classes with words that are not utility-like (entry, stamp, rail, grip, tool), because the UnoCSS svelte-scoped plugin hashes bare class names such as me, ring, grid and start."
+    ],
+    "donts": [
+      "Don't use avatar bubbles, per-message cards or rounded chat bubbles.",
+      "Don't put the ScanSeal, or any \"on device\" claim, on chat images.",
+      "Don't rename, remove or repurpose --background-color, --higher-color, --background-hover, --other-background, --text-color, --link-color, --link-hover.",
+      "Don't hard-code hex values in components.",
+      "Don't add shadows to resting surfaces.",
+      "Don't introduce a second typeface or a system display face.",
+      "Don't use type below 12px for new work."
+    ]
+  }
+}

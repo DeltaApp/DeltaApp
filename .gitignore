@@ -13,3 +13,4 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 # ignore downloaded app
 /app/
+*.patch

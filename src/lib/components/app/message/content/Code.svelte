@@ -15,15 +15,20 @@
 
 <pre><code>{@html result.value.trim()}</code></pre>
 
-<style lang="postcss">
+<style>
   pre {
-    border: 1 solid gray;
+    margin: 4px 0;
+    padding: 8px 12px;
     background: var(--higher-color);
-    padding: 0.2rem 0.4rem;
-    border-radius: 0.2rem;
-    font-family: monospace;
-    & code {
-      white-space: pre-wrap;
-    }
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  code {
+    white-space: pre;
+    font-family: var(--font-mono);
+    background: transparent !important;
   }
 </style>

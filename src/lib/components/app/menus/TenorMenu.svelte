@@ -129,8 +129,8 @@
           query.set(category.name.replace('#', ''));
           return;
         }
-        // ignore the attach button, which is the caller
-        if ([target.ariaLabel, document.activeElement?.ariaLabel].includes('Attach')) return;
+        // ignore the GIFs button, which is the caller
+        if ([target.ariaLabel, document.activeElement?.ariaLabel].includes('GIFs')) return;
         // if the click is within the tab
         if (tab.contains(target)) return;
 
@@ -165,36 +165,27 @@
   onDestroy(() => $controller?.abort());
 </script>
 
-<div class="flex flex-col overflow-hidden w-full h-full">
+<div class="tenor">
   <input
-    type="text"
+    type="search"
     name="search"
-    placeholder="Search for a gif"
-    class="sticky w-full border-3 border-gray-7 p-2 text-white placeholder-gray-8 rounded-lg rounded-b-0 focus:outline-none bg-gradient-to-b from-white to-gray-7 focus:from-cyan focus:to-gray-7"
+    placeholder="Search GIFs"
+    aria-label="Search GIFs"
+    class="search"
     maxlength="50"
     bind:value={$query}
   />
-  <div class="bg-gray-7 overflow-y-scroll rounded-lg rounded-t-0 rounded-b-0 h-100dvh">
-    <div
-      class="w-xs md:w-md lg:w-lg grid grid-auto-rows-auto cols-2 p-1 gap-1 lg:p-2 lg:gap-2 select-none"
-    >
+  <div class="results">
+    <div class="gifgrid">
       {#if $query && !$gifs?.length}
         {#each Array.from({ length: 10 }), i (i)}
-          <div class="h-128px lg:h-167px bg-gray-8 rounded-md animate-pulse"></div>
+          <div class="skeleton"></div>
         {/each}
       {:else if !$gifs?.length}
         {#each $categories as category (category.name)}
-          <div class="relative w-full h-128px lg:h-167px cursor-pointer">
-            <img
-              src={category.image}
-              alt={category.name}
-              class="w-full h-full rounded-md"
-              loading="lazy"
-            />
-            <div
-              id="category"
-              class="w-full absolute inset-0 flex items-center justify-center bg-black/50 text-white text-xl rounded-md"
-            >
+          <div class="category-tile">
+            <img src={category.image} alt="" loading="lazy" />
+            <div id="category" class="category-label">
               {category.name}
             </div>
           </div>
@@ -204,8 +195,8 @@
           <img
             id="gif"
             src={gif.media_formats.tinygif.url}
-            alt={gif.id}
-            class="w-full rounded-md cursor-pointer"
+            alt="GIF result"
+            class="gif"
           />
         {/each}
         <span bind:this={loader}></span>
@@ -213,3 +204,79 @@
     </div>
   </div>
 </div>
+
+<style>
+  .tenor {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+  }
+  .search {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--background-color);
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    outline: none;
+  }
+  .search::placeholder {
+    color: var(--muted);
+  }
+  .search:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .results {
+    height: 100dvh;
+    overflow-y: auto;
+  }
+  .gifgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    user-select: none;
+  }
+  .skeleton {
+    height: 128px;
+    background: var(--background-hover);
+    border-radius: 2px;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
+  .category-tile {
+    position: relative;
+    height: 128px;
+    cursor: pointer;
+  }
+  .category-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 2px;
+  }
+  .category-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(10 10 12 / 0.58);
+    border-radius: 2px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .gif {
+    width: 100%;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+</style>

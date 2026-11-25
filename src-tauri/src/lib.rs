@@ -2,9 +2,13 @@
 use tauri::Manager;
 
 mod commands;
+mod metrics;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // opt-in Prometheus exporter: does nothing unless DELTA_METRICS_ADDR is set
+    metrics::init_from_env(env!("CARGO_PKG_VERSION"));
+
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default();
 
@@ -44,6 +48,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::login,
             commands::register,
+            commands::metrics_enabled,
+            commands::metrics_inc,
+            commands::metrics_set,
+            commands::metrics_observe,
             #[cfg(desktop)]
             commands::create_notification_window,
             #[cfg(desktop)]

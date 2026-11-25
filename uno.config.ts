@@ -1,6 +1,10 @@
+import { presetWind3 } from 'unocss';
+import { presetAttributify, presetTypography } from 'unocss';
+import { transformerDirectives } from 'unocss';
 import { defineConfig } from 'unocss';
 
 export default defineConfig({
+  presets: [presetWind3(), presetAttributify(), presetTypography()],
   content: {
     pipeline: {
       include: [
@@ -11,4 +15,9 @@ export default defineConfig({
       ],
     },
   },
+  transformers: [
+    transformerDirectives({
+      applyVariable: ['--uno'],
+    }),
+  ],
 });

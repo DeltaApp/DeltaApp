@@ -1,8 +1,9 @@
 <script lang="ts">
+  import 'virtual:uno.css';
   import functions from '$lib/api/tauri';
-  import { appearance, heights, membersmenu, sidemenu } from '$lib/store.svelte';
+  import { appearance, connected, heights, membersmenu, sidemenu } from '$lib/store.svelte';
   import { onDestroy, onMount } from 'svelte';
-  import { Download, Menu, UsersRound } from '@lucide/svelte';
+  import { Download, Hash, Menu, UsersRound } from '@lucide/svelte';
   import type { IChannel, IGuild } from '$lib/types/delta';
 
   const {
@@ -15,6 +16,9 @@
   } = $props();
 
   let updateAvailable = $state<boolean>();
+
+  // when the channel rail is pinned it sits over the left edge, so the bar content clears it
+  const padLeft = $derived(($appearance?.sideMenuPinned && $sidemenu?.clientWidth) || 0);
 
   onMount(async () => {
     // mostly a check for development, but who knows if it'll be useful in the future for prod
@@ -170,33 +174,132 @@
   }
 </script>
 
-<div bind:clientHeight={heights[0]} class="relative w-full bg-white dark:bg-#1F1F1F max-h-40px m-0">
-  <!-- TODO: change this ugly format -->
-  <span class="text-lg float-right py-1.5 px-2">{guild.name} #{channel.name}</span>
+<header bind:clientHeight={heights[0]} class="topbar" style="padding-left: calc({padLeft}px + 8px)">
+  <button
+    aria-label="sidemenu-button"
+    title="Toggle channels"
+    class="icon-btn grid"
+    class:hidden={$sidemenu?.dataset.open === 'true'}
+    onclick={() => {
+      if ($sidemenu) $sidemenu.dataset.open = $sidemenu.dataset.open === 'true' ? 'false' : 'true';
+    }}
+  >
+    <Menu size={20} style="pointer-events: none" />
+  </button>
+  <h1 class="crumb {$sidemenu?.dataset.open === 'true' ? 'pl-2' : ''}">
+    <Hash size={16} aria-hidden="true" />
+    <span class="channel">{channel.name}</span>
+    <span class="guild">{guild.name}</span>
+  </h1>
+  {#if $connected === false}
+    <span class="offline" role="status">Offline</span>
+  {/if}
+  {#if updateAvailable}
+    <button class="update" title="Download and install the update" onclick={updateAndDownload}>
+      <Download size={16} aria-hidden="true" />
+      <span>Update</span>
+    </button>
+  {/if}
   <button
     aria-label="membersmenu-button"
-    title="Show Members"
-    class="p-2 float-right"
+    title="Show members"
+    class="icon-btn"
     onclick={() => {
       if ($membersmenu)
         $membersmenu.dataset.open = $membersmenu.dataset.open === 'true' ? 'false' : 'true';
     }}
   >
-    <UsersRound class="pointer-events-none" />
+    <UsersRound size={20} style="pointer-events: none" />
   </button>
-  <button
-    aria-label="sidemenu-button"
-    title="Toggle Menu"
-    class="ml-2 p-2 float-left"
-    onclick={() => {
-      if ($sidemenu) $sidemenu.dataset.open = $sidemenu.dataset.open === 'true' ? 'false' : 'true';
-    }}
-  >
-    <Menu class="pointer-events-none" />
-  </button>
-  {#if updateAvailable}
-    <button title="Update" class="p-2 float-right" onclick={updateAndDownload}>
-      <Download color="rgb(71, 152, 71)" />
-    </button>
-  {/if}
-</div>
+</header>
+
+<style>
+  .topbar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: var(--bar-h);
+    padding-right: 8px;
+    background: var(--higher-color);
+    border-bottom: 1px solid var(--rule);
+  }
+  .crumb {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .crumb :global(svg) {
+    flex: none;
+    color: var(--accent-text);
+  }
+  .channel {
+    color: var(--text-color);
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .guild {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .guild::before {
+    content: '/';
+    margin-right: 6px;
+    color: var(--rule);
+  }
+  .icon-btn {
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    color: var(--text-color);
+    transition: background-color 0.12s var(--ease-out);
+  }
+  .icon-btn:hover {
+    background: var(--background-hover);
+  }
+  .offline {
+    flex: none;
+    padding: 0 6px;
+    border: 1px solid var(--danger);
+    border-radius: 2px;
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 20px;
+    text-transform: uppercase;
+  }
+  .update {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  @media (max-width: 440px) {
+    .guild {
+      display: none;
+    }
+  }
+</style>

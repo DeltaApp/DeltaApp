@@ -18,6 +18,9 @@ export const appearance = writable<IAppearance | undefined>();
  */
 export const currentUser = writable<IUser>();
 
+/** Realtime connection state: undefined until the first connect attempt resolves. */
+export const connected = writable<boolean | undefined>();
+
 /**
  * messages store
  */

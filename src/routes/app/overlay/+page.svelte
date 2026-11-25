@@ -8,6 +8,7 @@
   import { goto } from '$app/navigation';
   import { isTauri } from '@tauri-apps/api/core';
   import AstTree from '$lib/components/app/message/ASTTree.svelte';
+  import UserAvatar from '$lib/components/app/UserAvatar.svelte';
   import type { IMessage } from '$lib/types/delta';
 
   const currentWindow = getCurrentWebviewWindow();
@@ -58,46 +59,67 @@
   let shortTime = date.toLocaleTimeString(undefined, { timeStyle: 'short' });
 </script>
 
-<button class="w-full h-full" {onclick}>
+<button class="card" {onclick} aria-label="Open mention from {$message?.author.username ?? 'unknown'}">
   {#if $message}
-    <div class="w-full inline-flex items-center justify-start mx-auto pt-1">
-      <img
-        src={$message.author.avatar || 'https://api.deltaapp.net/images/delta-0.png'}
-        alt={$message.author.username}
-        height="40"
-        width="40"
-        class="rounded-full select-none max-w-40px max-h-40px"
-        loading="eager"
-      />
-      <h3 class="ml-10px">
-        <span class="text-gray-200 text-lg cursor-pointer hover:underline">
-          {$message.author.username}
-        </span>
-        <time class="text-gray-600 dark:text-gray-400 text-xs pointer-events-none">
-          {date.toDateString()}
-          {shortTime}
-        </time>
-      </h3>
+    <div class="head">
+      <UserAvatar author={$message.author} size={24} />
+      <span class="name">{$message.author.username}</span>
+      <time class="tnum" datetime={date.toISOString()}>{shortTime}</time>
     </div>
-
-    <div class="px-2px">
+    <div class="text">
       {#each parse(message_content()) as chunk, i (i)}
         <AstTree parse={chunk} />
       {/each}
     </div>
   {/if}
 </button>
-<div bind:this={bar} class="progress-bar h-2px bg-blue-500 bottom-0" style="animation: none;"></div>
+<div bind:this={bar} class="progress-bar" style="animation: none;"></div>
 
 <style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    padding: 10px 12px;
+    background: none;
+    border: 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  time {
+    color: #a1a3ab;
+    font-size: 12px;
+  }
+  .text {
+    overflow: hidden;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
   @keyframes fillProgress {
     to {
       width: 100%;
     }
   }
-
   .progress-bar {
+    height: 2px;
     width: 0%;
+    background: #ff6b1a;
     animation: fillProgress 15s linear forwards;
   }
 </style>

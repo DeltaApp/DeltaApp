@@ -5,46 +5,136 @@
   import { ChannelPermissions } from '$lib/types/values';
 
   const { channel, members }: { channel: IChannel; members: IUser[] } = $props();
+
+  const visible = $derived(
+    members.filter(
+      (m) => channel.members.includes(m.id) || channel.permissions & ChannelPermissions.PUBLIC,
+    ),
+  );
 </script>
 
-<div
-  bind:this={$membersmenu}
-  class="fixed top-0 right-0 h-full min-w-200px w-64 max-[440px]:w-full max-w-100dvw bg-white dark:bg-#1F1F1F transition-transform duration-300 z-999999 pr-0.5 b-l-1 b-black dark:b-white select-none ease"
-  data-open={$membersmenu?.dataset.open || 'false'}
-  aria-label="membersmenu"
->
-  <div class="flex items-center py-1 px-2">
+<aside bind:this={$membersmenu} class="drawer" data-open={$membersmenu?.dataset.open || 'false'} aria-label="membersmenu">
+  <div class="drawer-head">
+    <h2>Members <span class="tnum count">{visible.length}</span></h2>
     <button
-      class="p-2"
-      title="Close Menu"
+      class="close"
+      title="Close members"
       onclick={() => {
         if ($membersmenu) $membersmenu.dataset.open = 'false';
       }}
     >
-      <X class="pointer-events-none" />
+      <X size={20} style="pointer-events: none" />
     </button>
-    <h2 class="absolute text-lg font-semibold ml-1/3">Members</h2>
   </div>
-  <div class="m-2">
+  <ul class="list">
     <!-- TODO: open user profile or perform some action on click -->
-    {#each members.filter((m) => channel.members.includes(m.id) || channel.permissions & ChannelPermissions.PUBLIC) as member}
-      <button
-        class="w-full flex items-center px-2 py-1 rounded-md cursor-pointer hover:bg-[var(--background-hover)] gap-2"
-        onclick={() => console.log(`Clicked on member: ${member.username}`)}
-      >
-        <UserAvatar author={member} />
-        <span>{member.username}</span>
-      </button>
+    {#each visible as member (member.id)}
+      <li>
+        <button class="member" onclick={() => console.log(`Clicked on member: ${member.username}`)}>
+          <UserAvatar author={member} size={28} />
+          <span class="name">{member.username}</span>
+          {#if member.bot}<span class="tag">BOT</span>{/if}
+        </button>
+      </li>
     {/each}
-  </div>
-</div>
+  </ul>
+</aside>
 
-<style lang="postcss">
-  [data-open='true'] {
+<style>
+  .drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 999999;
+    display: flex;
+    flex-direction: column;
+    width: var(--rail-w);
+    min-width: 200px;
+    max-width: 100dvw;
+    background: var(--higher-color);
+    border-left: 1px solid var(--rule);
+    user-select: none;
+    transition: transform 0.28s var(--ease-out);
+  }
+  @media (max-width: 440px) {
+    .drawer {
+      width: 100%;
+    }
+  }
+  .drawer[data-open='true'] {
     transform: translateX(0);
   }
-
-  [data-open='false'] {
+  .drawer[data-open='false'] {
     transform: translateX(100%);
+  }
+  .drawer-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--bar-h);
+    padding: 0 6px 0 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .drawer-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .count {
+    margin-left: 6px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .close {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    background: none;
+    border: 0;
+    border-radius: var(--radius);
+  }
+  .close:hover {
+    background: var(--background-hover);
+  }
+  .list {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 8px 0;
+    list-style: none;
+    overflow-y: auto;
+  }
+  .member {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    background: none;
+    border: 0;
+    text-align: left;
+    transition: background-color 0.12s var(--ease-out);
+  }
+  .member:hover {
+    background: var(--background-hover);
+  }
+  .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tag {
+    flex: none;
+    padding: 0 5px;
+    border: 1px solid var(--muted);
+    border-radius: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 18px;
   }
 </style>

@@ -29,20 +29,20 @@
 {#if parse.type === 'text'}
   {parse.content}
 {:else if parse.type === 'blockQuote'}
-  <blockquote class="border-l-3px border-solid border-#bdc4de pl-1">
+  <blockquote class="quote">
     {#each parse.content as (typeof parse)[] as p}
       {@const subParse = p as typeof parse}
       <ASTTree parse={subParse} />
     {/each}
   </blockquote>
 {:else if parse.type === 'inlineCode'}
-  <code class="bg-#1c1d23 text-#bdc4de rounded-md p-2px b-solid">
+  <code class="inline-code">
     {parse.content}
   </code>
 {:else if parse.type === 'br'}
   <br />
 {:else if parse.type === 'subtext'}
-  <span class="text-#bdc4de text-sm">
+  <span class="sub">
     {#each parse.content as (typeof parse)[] as p}
       {@const subParse = p as typeof parse}
       <ASTTree parse={subParse} />
@@ -50,7 +50,7 @@
     <br />
   </span>
 {:else if parse.type === 'smoltext'}
-  <span class="text-#bdc4de text-[10px]">
+  <span class="smol">
     {#each parse.content as (typeof parse)[] as p}
       {@const subParse = p as typeof parse}
       <ASTTree parse={subParse} />
@@ -59,21 +59,21 @@
   </span>
 {:else if parse.type === 'heading'}
   {#if parse.level === 1}
-    <h1 class="text-2xl font-bold">
+    <h1 class="h1">
       {#each parse.content as (typeof parse)[] as p}
         {@const subParse = p as typeof parse}
         <ASTTree parse={subParse} />
       {/each}
     </h1>
   {:else if parse.level === 2}
-    <h2 class="text-xl font-bold">
+    <h2 class="h2">
       {#each parse.content as (typeof parse)[] as p}
         {@const subParse = p as typeof parse}
         <ASTTree parse={subParse} />
       {/each}
     </h2>
   {:else if parse.level === 3}
-    <h3 class="text-lg font-bold">
+    <h3 class="h3">
       {#each parse.content as (typeof parse)[] as p}
         {@const subParse = p as typeof parse}
         <ASTTree parse={subParse} />
@@ -90,7 +90,7 @@
     {/each}
   </strong>
 {:else if parse.type === 'em'}
-  <em class="italic">
+  <em>
     {#each parse.content as (typeof parse)[] as p}
       {@const subParse = p as typeof parse}
       <ASTTree parse={subParse} />
@@ -111,7 +111,7 @@
     {/each}
   </s>
 {:else if parse.type === 'spoiler'}
-  <span class="p-1 blur-4 hover:blur-0 transition-all duration-100 ease-in-out">
+  <span class="spoiler" role="button" tabindex="0" aria-label="Spoiler, hover or focus to reveal">
     {#each parse.content as (typeof parse)[] as p}
       {@const subParse = p as typeof parse}
       <ASTTree parse={subParse} />
@@ -122,16 +122,76 @@
     {(parse.content as (typeof parse)[])[0].content}
   </a>
 {:else if parse.type === 'user'}
-  <span class="whitespace-nowrap inline-block"><User name={parse.name as string} /></span>
+  <span class="nowrap"><User name={parse.name as string} /></span>
   <!-- TODO -->
   <!-- {:else if parse.type === 'channel'}
   <span class="whitespace-nowrap inline-block"><Channel id={parse.id as string} /></span>
 {:else if parse.type === 'role'}
   <span class="whitespace-nowrap inline-block"><Role id={parse.id as string} /></span> -->
 {:else if parse.type === 'everyone'}
-  <span class="whitespace-nowrap inline-block mention mx-1 px-1">@everyone</span>
+  <span class="mention">@everyone</span>
 {:else if parse.type === 'here'}
-  <span class="whitespace-nowrap inline-block mention mx-1 px-1">@here</span>
+  <span class="mention">@here</span>
 {:else}
-  <span class="text-danger">Unhandled {parse.type}</span>
+  <span class="unhandled">Unhandled {parse.type}</span>
 {/if}
+
+<style>
+  .quote {
+    margin: 2px 0;
+    padding-left: 10px;
+    border-left: 2px solid var(--rule);
+    color: var(--muted);
+  }
+  .inline-code {
+    padding: 1px 5px;
+    background: var(--higher-color);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    font-size: 0.9em;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .smol {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .h1,
+  .h2,
+  .h3 {
+    margin: 4px 0 2px;
+    line-height: 1.2;
+    font-weight: 800;
+  }
+  .h1 {
+    font-size: 22px;
+  }
+  .h2 {
+    font-size: 19px;
+  }
+  .h3 {
+    font-size: 16px;
+  }
+  .spoiler {
+    padding: 0 3px;
+    background: var(--rule);
+    border-radius: 2px;
+    filter: blur(5px);
+    cursor: pointer;
+    transition: filter 0.12s var(--ease-out);
+  }
+  .spoiler:hover,
+  .spoiler:focus-visible {
+    filter: none;
+    background: transparent;
+  }
+  .nowrap {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .unhandled {
+    color: var(--danger);
+  }
+</style>

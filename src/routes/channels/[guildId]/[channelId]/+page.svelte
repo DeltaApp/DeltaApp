@@ -10,6 +10,7 @@
   import { listen } from '@tauri-apps/api/event';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { isTauri } from '@tauri-apps/api/core';
+  import { ChevronsDown, Hash } from '@lucide/svelte';
 
   let { data }: PageProps = $props();
 
@@ -235,38 +236,24 @@
   }
 </script>
 
-<main
-  class="flex flex-col-reverse w-full"
-  style="height: calc(100dvh - {heights[0]}px - {heights[1]}px)"
->
-  <section
-    bind:this={$messageContainer}
-    onscroll={onContainerScroll}
-    class="w-full overflow-y-auto snap-y snap-mandatory"
-  >
-    <ul class="snap-normal">
+<main class="log-wrap" style="height: calc(100dvh - {heights[0]}px - {heights[1]}px)">
+  <section bind:this={$messageContainer} onscroll={onContainerScroll} class="log">
+    <ul>
       {#if loading}
-        <li class="flex justify-center items-center m-auto mt-2 w-64px">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 100 101"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-32 text-[#ccc] animate-spin fill-[var(--other-background)]"
-          >
-            <path
-              d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
-              fill="currentColor"
-            />
-            <path
-              d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
-              fill="currentFill"
-            />
-          </svg>
+        <li class="status" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          Loading earlier messages
+        </li>
+      {/if}
+      {#if !$messages.length && !loading}
+        <li class="empty">
+          <Hash size={28} aria-hidden="true" />
+          <p class="empty-title">This is the start of #{data.channel.name}</p>
+          <p class="empty-note">No messages yet. Write the first one below.</p>
         </li>
       {/if}
       {#each $messages as { id, content, embeds, author, createdAt, ephemeral }, i (id)}
-        <li class="mb-0.5px {i === $messages.length - 1 ? 'pb-5' : ''}">
+        <li class={i === $messages.length - 1 ? 'last' : ''}>
           <Message
             {id}
             {content}
@@ -284,7 +271,8 @@
   <!-- button to scroll to bottom -->
   {#if showScrollButton}
     <button
-      class="fixed inline-flex justify-end bottom-60px w-full bg-gray-2 dark:bg-gray-9 hover:bg-gray-3 dark:hover:bg-gray-8 text-black dark:text-white transition-all duration-300 ease-in px-5"
+      class="jump"
+      style="bottom: {heights[1]}px"
       onclick={async () => {
         if (!tempAround) {
           $messageContainer.scrollTo({
@@ -300,26 +288,102 @@
         }
       }}
     >
-      {#if tempAround}
-        <span class="float-left mr-auto">You are viewing an old conversation</span>
-        <span class="mr-24px">Jump to present</span>
-      {:else}
-        <span class="mr-24px">Jump to bottom</span>
-      {/if}
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+      <span class="jump-note">{tempAround ? 'You are viewing an old conversation' : ''}</span>
+      <span class="jump-act">
+        {tempAround ? 'Jump to present' : 'Jump to bottom'}
+        <ChevronsDown size={18} aria-hidden="true" />
+      </span>
     </button>
   {/if}
 </main>
 <MessageBox guildId={data.guild.id} channelId={data.channel.id} />
+
+<style>
+  .log-wrap {
+    display: flex;
+    flex-direction: column-reverse;
+    width: 100%;
+  }
+  .log {
+    width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li.last {
+    padding-bottom: 20px;
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--rule);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  .empty {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 32px 12px 16px calc(var(--gutter-w) + 12px);
+    color: var(--muted);
+  }
+  .empty :global(svg) {
+    color: var(--accent-text);
+  }
+  .empty-title {
+    margin: 8px 0 0;
+    color: var(--text-color);
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .empty-note {
+    margin: 0;
+  }
+  .jump {
+    position: fixed;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 40px;
+    padding: 0 16px;
+    background: var(--higher-color);
+    border: 0;
+    border-top: 1px solid var(--accent);
+    color: var(--text-color);
+    font-size: 14px;
+    animation: enter 0.18s var(--ease-out);
+    --tw-enter-translate-y: 8px;
+    --tw-enter-opacity: 0;
+  }
+  .jump:hover {
+    background: var(--background-hover);
+  }
+  .jump-note {
+    color: var(--muted);
+  }
+  .jump-act {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+</style>
