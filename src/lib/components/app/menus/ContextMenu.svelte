@@ -3,15 +3,20 @@
   import { writable } from 'svelte/store';
   import { currentUser, messageContainer, messages, theme } from '$lib/store.svelte';
   import { deleteMessage } from '$lib/api/message';
-  import { ClipboardPen, Eye, Moon, PencilOff, Sun, Trash2 } from '@lucide/svelte';
+  import { deleteUser } from '$lib/api/user';
+  import { AtSign, ClipboardPen, Eye, Moon, PencilOff, Sun, Trash2, UserX } from '@lucide/svelte';
   import { Roles } from '$lib/types/values';
+  import type { IUser } from '$lib/types/delta';
 
   let menu = writable<HTMLElement | undefined>();
   let dialog = writable<HTMLDialogElement | undefined>();
   let opened = writable<boolean>(false);
   let canOpenNative = writable<boolean>(false);
 
+  // which menu is showing: the message menu, or the user menu (right-click on a name or avatar)
+  let kind = $state<'message' | 'user'>('message');
   let ClickedMessage = writable<IMessage | undefined>();
+  let ClickedUser = $state<Pick<IUser, 'id' | 'username' | 'handle' | 'roles'> | undefined>();
   let ClickedElement = writable<HTMLElement | null>(null);
 
   onMount(() => {
@@ -60,6 +65,10 @@
     // set the clicked message
     ClickedMessage.set(message);
 
+    const userId = (e.target as Element | null)?.closest('[data-user-target]')?.getAttribute('data-user-target');
+    kind = userId ? 'user' : 'message';
+    ClickedUser = userId ? $messages.find((m) => m.author.id === userId)?.author : undefined;
+
     ClickedElement.update((old) => {
       // remove the old highlight
       if (old) {
@@ -99,6 +108,40 @@
 
     // show menu
     opened.set(true);
+  }
+
+  // ---- user deletion: staff only, confirmed by typing the username ----
+  let userDialog = $state<HTMLDialogElement>();
+  let typed = $state('');
+  let deleting = $state(false);
+  let deleteError = $state('');
+  let target = $state<Pick<IUser, 'id' | 'username'> | undefined>();
+  const isStaff = $derived(!!($currentUser.roles & Roles.STAFF));
+  const canDeleteUser = $derived(isStaff && !!ClickedUser && ClickedUser.id !== $currentUser.id);
+  const matches = $derived(!!target && typed === target.username);
+
+  function askDeleteUser() {
+    if (!ClickedUser) return;
+    target = { id: ClickedUser.id, username: ClickedUser.username };
+    typed = '';
+    deleteError = '';
+    userDialog?.showModal();
+  }
+
+  async function confirmDeleteUser(e: SubmitEvent) {
+    e.preventDefault();
+    if (!target || !matches || deleting) return;
+    deleting = true;
+    deleteError = '';
+    const result = await deleteUser(target.id);
+    deleting = false;
+    if (!result.ok) {
+      deleteError = result.message;
+      return;
+    }
+    const gone = target.id;
+    messages.update((all) => all.filter((m) => m.author.id !== gone));
+    userDialog?.close();
   }
 
   const canDeleteMessages = $derived(
@@ -151,12 +194,70 @@
   {/if}
 </dialog>
 
+<dialog bind:this={userDialog} class="dialog" aria-labelledby="delete-user-title">
+  <form onsubmit={confirmDeleteUser} class="user-form">
+    <p class="dialog-text">
+      <span id="delete-user-title" class="dialog-message">Delete user “{target?.username}”?</span>
+      <span class="dialog-note">
+        This removes the account on the server and cannot be undone. Their messages are removed
+        from this view.
+      </span>
+    </p>
+    <label class="type-label" for="delete-user-confirm">
+      Type <strong>{target?.username}</strong> to confirm
+    </label>
+    <input
+      id="delete-user-confirm"
+      class="type-input"
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      bind:value={typed}
+    />
+    {#if deleteError}<p class="type-error" role="alert">{deleteError}</p>{/if}
+    <div class="dialog-actions">
+      <button type="button" class="cancel" onclick={() => userDialog?.close()}>Cancel</button>
+      <button type="submit" class="confirm" disabled={!matches || deleting}>
+        {deleting ? 'Deleting…' : 'Delete user'}
+      </button>
+    </div>
+  </form>
+</dialog>
+
 <div
   bind:this={$menu}
   data-open={$opened}
   role="menu"
   class="context-menu animation"
 >
+  {#if kind === 'user' && ClickedUser}
+    <p class="menu-title">{ClickedUser.username}</p>
+    <button
+      role="menuitem"
+      class="item"
+      onclick={() => navigator.clipboard.writeText(ClickedUser?.handle ?? '')}
+    >
+      <AtSign size={16} />
+      <span>Copy handle</span>
+    </button>
+    {#if isStaff}
+      <button
+        role="menuitem"
+        class="item"
+        onclick={() => navigator.clipboard.writeText(ClickedUser?.id ?? '')}
+      >
+        <ClipboardPen size={16} />
+        <span>Copy user ID (staff)</span>
+      </button>
+    {/if}
+    {#if canDeleteUser}
+      <button role="menuitem" class="item danger" onclick={askDeleteUser}>
+        <UserX size={16} />
+        <span>Delete user (staff)…</span>
+      </button>
+    {/if}
+  {:else}
   <!-- TODO: Move this into settings -->
   <button role="menuitem" onclick={() => theme.set($theme === 'dark' ? 'light' : 'dark')} class="item">
     {#if $theme == 'light'}
@@ -234,6 +335,7 @@
     <PencilOff size={16} />
     <span>Use native menu</span>
   </button>
+  {/if}
 </div>
 
 <style>
@@ -289,6 +391,51 @@
   }
   .item.danger:hover {
     background: color-mix(in oklab, var(--danger) 16%, var(--higher-color));
+  }
+
+  .menu-title {
+    margin: 0;
+    padding: 6px 10px 4px;
+    color: var(--muted);
+    font-size: var(--fs-label);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .user-form .dialog-text {
+    white-space: normal;
+  }
+  .user-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .type-label {
+    font-size: var(--fs-ui);
+  }
+  .type-input {
+    min-height: 40px;
+    padding: 0 10px;
+    background: var(--background-color);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .type-input:focus-visible {
+    border-color: var(--danger);
+    outline: 2px solid var(--danger);
+    outline-offset: 0;
+  }
+  .type-error {
+    margin: 0;
+    color: var(--danger);
+    font-size: var(--fs-ui);
+  }
+  .confirm:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: none;
   }
 
   .dialog {

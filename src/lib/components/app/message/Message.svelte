@@ -53,7 +53,7 @@
 <div {id} class="entry" class:lead={!GroupUp} style={ephemeral ? 'display: none;' : ''}>
   <div class="lane">
     {#if !GroupUp}
-      <UserAvatar {author} size={36} />
+      <span class="avatar-target" data-user-target={author.id}><UserAvatar {author} size={36} /></span>
     {:else}
       <time class="stamp" datetime={date.toISOString()} title={date.toLocaleString()}>
         {shortTime}
@@ -65,6 +65,7 @@
       <div id={author.id} class="author">
         <button
           class="name"
+          data-user-target={author.id}
           onclick={() => {
             // TODO: add a way to open the user profile
             // or mention on click (mobile only?)
@@ -151,9 +152,16 @@
   .lane {
     padding-top: 2px;
   }
-  .stamp {
+  .avatar-target {
     display: block;
-    padding-right: 10px;
+    width: 36px;
+    height: 36px;
+  }
+  /* flex-end so a wide "10:05 PM" overflows to the left, away from the message text */
+  .stamp {
+    display: flex;
+    justify-content: flex-end;
+    padding-right: 14px;
     color: transparent;
     font-size: var(--fs-label);
     line-height: 22px;

@@ -59,6 +59,8 @@ scrape_configs:
 | `delta_image_scans_total` | counter | `result` = `clear` \| `flagged` \| `error` |
 | `delta_image_scan_duration_seconds` | summary (`_sum`, `_count`) | |
 
+Full metric reference, semantics and example queries: [METRICS.md](METRICS.md).
+
 Guard rails (see `src-tauri/src/metrics.rs`):
 
 - Only these metric names exist; label values are short `[A-Za-z0-9_.-]` strings and each metric keeps at most 50 series.
