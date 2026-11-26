@@ -21,7 +21,7 @@
     align-items: stretch;
     border: 1px solid currentColor;
     border-radius: var(--radius-sm);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;

@@ -324,7 +324,7 @@
     gap: 10px;
     padding: 12px;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--fs-label);
   }
   .spinner {
     width: 14px;
@@ -347,7 +347,7 @@
   .empty-title {
     margin: 8px 0 0;
     color: var(--text-color);
-    font-size: 18px;
+    font-size: var(--fs-h2);
     font-weight: 800;
   }
   .empty-note {
@@ -367,7 +367,7 @@
     border: 0;
     border-top: 1px solid var(--accent);
     color: var(--text-color);
-    font-size: 14px;
+    font-size: var(--fs-ui);
     animation: enter 0.18s var(--ease-out);
     --tw-enter-translate-y: 8px;
     --tw-enter-opacity: 0;

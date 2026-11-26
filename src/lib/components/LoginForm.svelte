@@ -34,7 +34,7 @@
 
       error = response.message || 'Sign-in failed. Check your details and try again.';
     } catch {
-      error = 'Could not reach the Delta server. Check your connection and try again.';
+      error = 'Could not reach the server. Check your connection and try again.';
     } finally {
       busy = false;
     }

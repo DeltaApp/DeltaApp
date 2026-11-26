@@ -37,7 +37,7 @@
 
       error = response.message || 'Could not create the account. Try a different username.';
     } catch {
-      error = 'Could not reach the Delta server. Check your connection and try again.';
+      error = 'Could not reach the server. Check your connection and try again.';
     } finally {
       busy = false;
     }

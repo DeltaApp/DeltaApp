@@ -104,11 +104,11 @@
   }
   time {
     color: #a1a3ab;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .text {
     overflow: hidden;
-    font-size: 14px;
+    font-size: var(--fs-ui);
     overflow-wrap: anywhere;
   }
   @keyframes fillProgress {

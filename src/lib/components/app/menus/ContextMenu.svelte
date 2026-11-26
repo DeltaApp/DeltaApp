@@ -276,7 +276,7 @@
     background: none;
     border: 0;
     border-radius: var(--radius-sm);
-    font-size: 14px;
+    font-size: var(--fs-ui);
     text-align: left;
     user-select: none;
   }
@@ -317,7 +317,7 @@
     display: block;
     margin-top: 4px;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--fs-label);
   }
   .dialog-actions {
     display: flex;

@@ -178,7 +178,7 @@
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 800;
     letter-spacing: 0.01em;
     overflow: hidden;

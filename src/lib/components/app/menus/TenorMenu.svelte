@@ -1,249 +1,357 @@
 <script lang="ts">
   import { sendMessage } from '$lib/api/message';
   import functions from '$lib/api/tauri';
-  import { onDestroy, onMount } from 'svelte';
-  import { writable } from 'svelte/store';
+  import { apiUrl, serverInfo } from '$lib/api/server';
+  import { Search, X } from '@lucide/svelte';
+  import { onMount } from 'svelte';
 
-  let { guildId, channelId } = $props();
+  let {
+    guildId,
+    channelId,
+    onclose,
+  }: { guildId: string; channelId: string; onclose: () => void } = $props();
 
-  let loader = $state<HTMLSpanElement>();
-  const query = writable<string | undefined>();
-  const next = writable<string | undefined>();
-  const gifs = writable<GIF_OBJECT[]>([]);
-  const categories = writable<CATEGORY_OBJECT[]>([]);
-  const controller = writable<AbortController>();
+  const MAX_RESULTS = 100;
+  const MIN_QUERY = 2;
+  const DEBOUNCE_MS = 400;
 
-  async function getTenorGifs(input_next?: string) {
-    if ($gifs.length >= 100) return;
-    let body = {
-      query: $query,
-      next: input_next,
-    };
+  let input = $state<HTMLInputElement>();
+  let results = $state<HTMLDivElement>();
+  let sentinel = $state<HTMLDivElement>();
 
-    const res = await functions.fetch('https://api.deltaapp.net/tenor', {
+  let query = $state('');
+  let gifs = $state<GIF_OBJECT[]>([]);
+  let categories = $state<CATEGORY_OBJECT[]>([]);
+  let next = $state<string | undefined>();
+  let status = $state<'idle' | 'loading' | 'error'>('idle');
+  // what the current result set was fetched for; avoids re-running identical searches
+  let active = $state<{ term: string; path?: string } | undefined>();
+
+  let controller: AbortController | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const trimmed = $derived(query.trim());
+  const searching = $derived(trimmed.length >= MIN_QUERY);
+  const tooShort = $derived(trimmed.length > 0 && trimmed.length < MIN_QUERY);
+
+  async function request(body: Record<string, unknown>, signal: AbortSignal) {
+    const res = await functions.fetch(apiUrl($serverInfo.gif.endpoint), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal,
     });
-    const data: SearchResponse = await res.json();
-    let filteredResults: GIF_OBJECT[] = [];
-    if (input_next)
-      filteredResults = data.results.filter(
-        ({ id: newId }) => !$gifs.find(({ id: oldId }) => oldId === newId),
-      );
-
-    gifs.update((old) => (input_next ? [...old, ...filteredResults] : data.results));
-    next.set(data.next);
-    return;
+    if (!res.ok) throw new Error(`tenor ${res.status}`);
+    return (await res.json()) as SearchResponse;
   }
 
-  async function OnClickSendGifEmbed({
-    url,
-    width,
-    height,
-  }: {
-    url: string;
-    width: number;
-    height: number;
-  }) {
-    const embed: IEmbed = {
-      type: 'image',
-      image: {
-        url,
-        width,
-        height,
-      },
-    };
+  /** Run a search from scratch (reset) or fetch the next page of the current one. */
+  async function load(target: { term: string; path?: string }, page?: string) {
+    controller?.abort();
+    const mine = (controller = new AbortController());
+    status = 'loading';
+    if (!page) {
+      gifs = [];
+      next = undefined;
+      active = target;
+    }
+    try {
+      const body = target.path
+        ? { path: target.path, next: page }
+        : { query: target.term, next: page };
+      const data = await request(body, mine.signal);
+      const seen = new Set(gifs.map((g) => g.id));
+      gifs = page ? [...gifs, ...data.results.filter((g) => !seen.has(g.id))] : data.results;
+      next = data.next || undefined;
+      status = 'idle';
+    } catch (e) {
+      if (mine.signal.aborted) return;
+      console.error(e);
+      status = 'error';
+    }
+  }
 
+  function reset() {
+    controller?.abort();
+    clearTimeout(timer);
+    gifs = [];
+    next = undefined;
+    active = undefined;
+    status = 'idle';
+  }
+
+  function onInput() {
+    clearTimeout(timer);
+    if (!searching) return reset();
+    timer = setTimeout(() => searchNow(), DEBOUNCE_MS);
+  }
+
+  function searchNow() {
+    clearTimeout(timer);
+    if (!searching) return;
+    if (active && !active.path && active.term === trimmed && status !== 'error') return;
+    load({ term: trimmed });
+  }
+
+  function pickCategory(category: CATEGORY_OBJECT) {
+    query = category.name.replace('#', '');
+    clearTimeout(timer);
+    load({ term: query, path: category.path });
+    input?.focus();
+  }
+
+  function clear() {
+    query = '';
+    reset();
+    input?.focus();
+  }
+
+  async function send(gif: GIF_OBJECT) {
+    const full = gif.media_formats.gif;
+    onclose();
     await sendMessage({
-      embeds: [embed],
+      embeds: [
+        {
+          type: 'image',
+          image: { url: full.url, width: full.dims[0] ?? 0, height: full.dims[1] ?? 0 },
+        },
+      ],
       guildId,
       channelId,
     });
+  }
 
-    return;
+  function retry() {
+    if (active) load(active, undefined);
+    else if (!categories.length) loadCategories();
+  }
+
+  async function loadCategories() {
+    const mine = (controller = new AbortController());
+    status = 'loading';
+    try {
+      const res = await functions.fetch(apiUrl($serverInfo.gif.endpoint), {
+        signal: mine.signal,
+      });
+      if (!res.ok) throw new Error(`tenor ${res.status}`);
+      categories = ((await res.json()) as CategoryResponse).tags ?? [];
+      status = 'idle';
+    } catch (e) {
+      if (mine.signal.aborted) return;
+      console.error(e);
+      status = 'error';
+    }
   }
 
   onMount(() => {
-    query.subscribe(async (value) => {
-      const category = $categories.find(({ name }) => name.replace('#', '') === value);
-      if (category) {
-        fetch('https://api.deltaapp.net/tenor', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ path: category.path }),
-        })
-          .then((res) => res.json().then((data: SearchResponse) => gifs.set(data.results)))
-          .catch(console.error);
-        return;
-      }
-
-      if (!value || value.length < 3) return gifs.set([]);
-      // timeout for the user to finish typing
-      await new Promise((r) => setTimeout(r, 1200));
-      // if the value is the same as the current query
-      if (value && value === $query) {
-        // resets the gifs to show the skeleton
-        gifs.set([]);
-        await getTenorGifs();
-      }
-      return;
-    });
-
-    fetch('https://api.deltaapp.net/tenor')
-      .then((res) => res.json().then((data: CategoryResponse) => categories.set(data.tags)))
-      .catch(console.error);
-
-    // abort old controller and reset a new one
-    const NewController = new AbortController();
-    if ($controller) $controller.abort();
-    controller.set(NewController);
-
-    document.addEventListener(
-      'click',
-      (e) => {
-        const tab = document.getElementById('gifs-tab') as HTMLDivElement;
-        if (!tab) return;
-        const target = e.target as HTMLElement;
-        if (target.id === 'gif' && target.tagName === 'IMG') {
-          const img = target as HTMLImageElement;
-          const gif = $gifs.find(({ media_formats }) => media_formats.tinygif.url === img.src);
-          if (!gif) return;
-          OnClickSendGifEmbed({
-            url: gif.media_formats.gif.url,
-            width: gif.media_formats.gif.dims[0] ?? 0,
-            height: gif.media_formats.gif.dims[1] ?? 0,
-          });
-          gifs.set([]);
-          query.set(undefined);
-          next.set(undefined);
-          tab.style.display = 'none';
-          return;
-        } else if (target.id === 'category') {
-          const category = $categories.find(({ name }) => target.textContent === name);
-          if (!category) return;
-          query.set(category.name.replace('#', ''));
-          return;
-        }
-        // ignore the GIFs button, which is the caller
-        if ([target.ariaLabel, document.activeElement?.ariaLabel].includes('GIFs')) return;
-        // if the click is within the tab
-        if (tab.contains(target)) return;
-
-        if (tab.style.display !== 'none') {
-          gifs.set([]);
-          query.set(undefined);
-          next.set(undefined);
-          tab.style.display = 'none';
-        }
-        return;
-      },
-      { signal: NewController.signal },
-    );
+    loadCategories();
+    input?.focus();
+    return () => {
+      controller?.abort();
+      clearTimeout(timer);
+    };
   });
 
+  // infinite scroll: watch the sentinel inside the scrolling results box
   $effect(() => {
-    if (loader)
-      new IntersectionObserver(
-        async (entries) => {
-          if (entries[0].isIntersecting && entries[0].time > 1000) {
-            if ($next) await getTenorGifs($next);
-          }
-          return;
-        },
-        {
-          root: document.querySelector('#gifs-tab'),
-          rootMargin: '220px',
-        },
-      ).observe(loader);
+    if (!sentinel || !results || !next || gifs.length >= MAX_RESULTS) return;
+    const target = active;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && next && target && status === 'idle')
+          load(target, next);
+      },
+      { root: results, rootMargin: '200px' },
+    );
+    io.observe(sentinel);
+    return () => io.disconnect();
   });
 
-  onDestroy(() => $controller?.abort());
+  const ratio = (gif: GIF_OBJECT) => {
+    const [w, h] = gif.media_formats.tinygif.dims;
+    return w && h ? `${w} / ${h}` : '4 / 3';
+  };
 </script>
 
-<div class="tenor">
-  <input
-    type="search"
-    name="search"
-    placeholder="Search GIFs"
-    aria-label="Search GIFs"
-    class="search"
-    maxlength="50"
-    bind:value={$query}
-  />
-  <div class="results">
-    <div class="gifgrid">
-      {#if $query && !$gifs?.length}
-        {#each Array.from({ length: 10 }), i (i)}
-          <div class="skeleton"></div>
+<div class="gifmenu">
+  <form
+    class="searchbar"
+    role="search"
+    onsubmit={(e) => {
+      e.preventDefault();
+      searchNow();
+    }}
+  >
+    <Search size={16} aria-hidden="true" />
+    <input
+      bind:this={input}
+      bind:value={query}
+      oninput={onInput}
+      type="search"
+      name="search"
+      placeholder="Search GIFs"
+      aria-label="Search GIFs"
+      maxlength="50"
+      autocomplete="off"
+      enterkeyhint="search"
+    />
+    {#if query}
+      <button type="button" class="clear" title="Clear search" onclick={clear}>
+        <X size={16} style="pointer-events: none" />
+      </button>
+    {/if}
+  </form>
+
+  <div bind:this={results} class="results">
+    {#if status === 'error'}
+      <div class="note" role="alert">
+        <p>Couldn't reach GIF search.</p>
+        <button type="button" class="retry" onclick={retry}>Try again</button>
+      </div>
+    {:else if gifs.length}
+      <div class="tiles">
+        {#each gifs as gif (gif.id)}
+          <button type="button" class="gif" title={gif.content_description || 'GIF'} onclick={() => send(gif)}>
+            <img
+              src={gif.media_formats.tinygif.url}
+              alt={gif.content_description || 'GIF result'}
+              style="aspect-ratio: {ratio(gif)}"
+              loading="lazy"
+              draggable="false"
+            />
+          </button>
         {/each}
-      {:else if !$gifs?.length}
-        {#each $categories as category (category.name)}
-          <div class="category-tile">
-            <img src={category.image} alt="" loading="lazy" />
-            <div id="category" class="category-label">
-              {category.name}
-            </div>
-          </div>
+      </div>
+      <div bind:this={sentinel} class="sentinel" aria-hidden="true"></div>
+      {#if status === 'loading'}<p class="hint">Loading…</p>{/if}
+    {:else if status === 'loading' && active}
+      <div class="tiles">
+        {#each Array.from({ length: 8 }) as _, i (i)}
+          <div class="skeleton" style="height: {96 + ((i * 37) % 5) * 14}px"></div>
         {/each}
-      {:else}
-        {#each $gifs as gif (gif.id)}
-          <img
-            id="gif"
-            src={gif.media_formats.tinygif.url}
-            alt="GIF result"
-            class="gif"
-          />
+      </div>
+    {:else if active}
+      <div class="note"><p>No GIFs for “{active.term}”.</p></div>
+    {:else if tooShort}
+      <p class="hint">Keep typing — at least {MIN_QUERY} characters.</p>
+    {:else if categories.length}
+      <div class="tiles">
+        {#each categories as category, i (`${i}:${category.name}`)}
+          <button type="button" class="category" onclick={() => pickCategory(category)}>
+            <img src={category.image} alt="" loading="lazy" draggable="false" />
+            <span>{category.name.replace('#', '')}</span>
+          </button>
         {/each}
-        <span bind:this={loader}></span>
-      {/if}
-    </div>
+      </div>
+    {:else if status === 'loading'}
+      <p class="hint">Loading…</p>
+    {:else}
+      <p class="hint">Type to search GIFs.</p>
+    {/if}
   </div>
+
+  <p class="foot">
+    {#if $serverInfo.gif.provider}GIFs by {$serverInfo.gif.provider}{' · '}{/if}Searches go to {$serverInfo.name}
+  </p>
 </div>
 
 <style>
-  .tenor {
+  .gifmenu {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    width: 100%;
-    height: 100%;
+    min-height: 0;
+    flex: 1;
   }
-  .search {
-    position: sticky;
-    top: 0;
-    width: 100%;
-    padding: 10px 12px;
+  .searchbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px;
+    padding: 0 4px 0 10px;
     background: var(--background-color);
-    border: 0;
-    border-bottom: 1px solid var(--rule);
-    outline: none;
-  }
-  .search::placeholder {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
     color: var(--muted);
   }
-  .search:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--accent);
+  .searchbar:hover {
+    border-color: var(--muted);
   }
-  .results {
-    height: 100dvh;
-    overflow-y: auto;
+  .searchbar:focus-within {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
   }
-  .gifgrid {
+  .searchbar input {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+    padding: 0;
+    background: none;
+    border: 0;
+    outline: none;
+    color: var(--text-color);
+    appearance: none;
+  }
+  .searchbar input::placeholder {
+    color: var(--muted);
+  }
+  .searchbar input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .clear {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-    padding: 4px;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+  }
+  .clear:hover {
+    background: var(--background-hover);
+    color: var(--text-color);
+  }
+
+  .results {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 8px 8px;
+    overscroll-behavior: contain;
+  }
+  .tiles {
+    column-count: 2;
+    column-gap: 6px;
     user-select: none;
   }
+  .gif,
+  .category,
   .skeleton {
-    height: 128px;
+    display: block;
+    width: 100%;
+    margin: 0 0 6px;
+    padding: 0;
+    break-inside: avoid;
+    border: 0;
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .gif {
     background: var(--background-hover);
-    border-radius: var(--radius-sm);
+  }
+  .gif img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .gif:hover img,
+  .category:hover img {
+    filter: brightness(1.08);
+  }
+  .skeleton {
+    background: var(--background-hover);
     animation: pulse 1.4s ease-in-out infinite;
   }
   @keyframes pulse {
@@ -251,32 +359,57 @@
       opacity: 0.55;
     }
   }
-  .category-tile {
+  .category {
     position: relative;
-    height: 128px;
-    cursor: pointer;
+    height: 84px;
+    background: var(--background-hover);
   }
-  .category-tile img {
+  .category img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: var(--radius-sm);
   }
-  .category-label {
+  .category span {
     position: absolute;
     inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     background: rgb(10 10 12 / 0.58);
-    border-radius: var(--radius-sm);
     color: #fff;
-    font-size: 16px;
     font-weight: 700;
+    text-transform: capitalize;
   }
-  .gif {
-    width: 100%;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
+  .sentinel {
+    height: 1px;
+  }
+  .hint,
+  .note {
+    margin: 0;
+    padding: 20px 8px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .note p {
+    margin: 0 0 10px;
+  }
+  .retry {
+    min-height: 36px;
+    padding: 0 14px;
+    background: none;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    font-weight: 600;
+  }
+  .retry:hover {
+    border-color: var(--muted);
+    background: var(--background-hover);
+  }
+  .foot {
+    flex: none;
+    margin: 0;
+    padding: 6px 12px;
+    border-top: 1px solid var(--rule);
+    color: var(--muted);
+    font-size: var(--fs-label);
   }
 </style>

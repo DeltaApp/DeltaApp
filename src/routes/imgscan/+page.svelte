@@ -116,7 +116,7 @@
   }
   h1 {
     margin: 0;
-    font-size: 24px;
+    font-size: var(--fs-display);
     font-weight: 800;
   }
   .lede,

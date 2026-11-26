@@ -233,7 +233,7 @@
     align-items: center;
     gap: 6px;
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 400;
     color: var(--muted);
     white-space: nowrap;
@@ -277,7 +277,7 @@
     border: 1px solid var(--danger);
     border-radius: var(--radius-sm);
     color: var(--danger);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 700;
     letter-spacing: 0.06em;
     line-height: 20px;
@@ -294,7 +294,7 @@
     color: var(--accent-ink);
     border: 0;
     border-radius: var(--radius);
-    font-size: 13px;
+    font-size: var(--fs-label);
     font-weight: 700;
   }
   @media (max-width: 440px) {

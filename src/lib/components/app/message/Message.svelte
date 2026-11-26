@@ -30,7 +30,9 @@
       date.getTime() - new Date(lastMessage.createdAt).getTime() < 600000,
   );
 
-  const shortTime = $derived(date.toLocaleTimeString(undefined, { timeStyle: 'short' }));
+  const shortTime = $derived(
+    date.toLocaleTimeString(undefined, { timeStyle: 'short', hour12: false }),
+  );
   const lastMessageDate = $derived((lastMessage && new Date(lastMessage?.createdAt || 0)) || date);
   const isSameDay = $derived(
     lastMessageDate.getDate() === date.getDate() &&
@@ -111,7 +113,7 @@
     gap: 12px;
     margin: 14px 16px 6px 16px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 600;
     pointer-events: none;
     user-select: none;
@@ -153,9 +155,9 @@
     display: block;
     padding-right: 10px;
     color: transparent;
-    font-size: 10px;
+    font-size: var(--fs-label);
     line-height: 22px;
-    text-align: right;
+    text-align: center;
     white-space: nowrap;
     user-select: none;
     transition: color 0.1s var(--ease-out);
@@ -189,14 +191,14 @@
   }
   .when {
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .tag {
     padding: 0 5px;
     border: 1px solid var(--muted);
     border-radius: var(--radius-sm);
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 700;
     letter-spacing: 0.06em;
     line-height: 18px;

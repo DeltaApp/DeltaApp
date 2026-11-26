@@ -2,6 +2,7 @@
   import SideMenu from '$lib/components/app/menus/SideMenu.svelte';
   import ContextMenu from '$lib/components/app/menus/ContextMenu.svelte';
   import { onDestroy, onMount } from 'svelte';
+  import { socketUrl } from '$lib/api/server';
   import type { LayoutProps } from './$types';
   import { sendTauriNotification, showMessageOverlay } from '$lib/api/notification';
   import { appearance, connected, currentUser, messages, sidemenu, theme } from '$lib/store.svelte';
@@ -35,7 +36,7 @@
     // connect to the websocket if not connected
     if (!$socket || !$socket.connected)
       socket.set(
-        io('wss://api.deltaapp.net', {
+        io(socketUrl(), {
           auth: {
             token: data.token,
           },

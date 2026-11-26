@@ -77,7 +77,7 @@
   }
   .drawer-head h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 700;
   }
   .count {
@@ -134,7 +134,7 @@
     border: 1px solid var(--muted);
     border-radius: var(--radius-sm);
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 700;
     letter-spacing: 0.06em;
     line-height: 18px;

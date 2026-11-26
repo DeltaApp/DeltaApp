@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import native from './native';
+import { getServer } from './server';
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check } from '@tauri-apps/plugin-updater';
@@ -9,6 +10,7 @@ async function login(params: Parameters<typeof native.login>[0]): ReturnType<typ
     username: params.username,
     handle: params.handle,
     password: params.password,
+    server: getServer(),
   });
 
   return response;
@@ -21,6 +23,7 @@ async function register(
     username: params.username,
     handle: params.handle,
     password: params.password,
+    server: getServer(),
   });
 
   return response;

@@ -11,6 +11,27 @@ silly version @ https://s.ily.cat
 
 then compile and run the app!
 
+# Network permissions (Tauri)
+
+The desktop and Android shell only lets the webview use the Tauri HTTP plugin for hosts listed in `src-tauri/capabilities/default.json`. Keep that list to the hosts the app really talks to:
+
+```json
+"identifier": "http:default",
+"allow": [
+  { "url": "https://api.deltaapp.net/*" }
+]
+```
+
+What goes where:
+
+- **REST, GIF search and `/info`** use the HTTP plugin and are covered by this scope.
+- **The realtime socket** is opened by the webview, not the plugin, so it is not covered by this scope.
+- **Login and register** are sent from Rust (`src-tauri/src/commands.rs`), which is outside the plugin scope.
+- **Images and avatars** load as plain `<img>` tags.
+- **Opening links** is limited separately by `opener:allow-open-url`, which only allows `deltaapp://open/*`.
+
+Using a different server (self-hosting): the sign-in screen has a "Login server" option. In the Tauri app, also add that server's exact origin to the list above, for example `{ "url": "https://chat.example.org/*" }`, and rebuild. Do not use wildcard hosts such as `https://*/*`: they let any page the webview loads send requests anywhere.
+
 # Prometheus metrics (optional)
 
 The native shell (desktop and Android) can expose client-side metrics for Prometheus. It is **off by default**.

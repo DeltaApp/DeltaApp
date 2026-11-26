@@ -23,7 +23,7 @@
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     overflow-x: auto;
-    font-size: 13px;
+    font-size: 0.9em;
     line-height: 1.5;
   }
   code {

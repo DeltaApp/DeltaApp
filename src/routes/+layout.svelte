@@ -8,12 +8,15 @@
   import { NSFWClient } from '$lib/api/nsfw/nsfw.client';
   import '@fontsource-variable/public-sans';
   import { isTauri } from '@tauri-apps/api/core';
+  import { loadServerInfo } from '$lib/api/server';
 
   let { children } = $props();
   let mounted = $state(false);
 
   onMount(async () => {
     mounted = true;
+    // what the configured server says about itself (name, GIF search); defaults when it says nothing
+    loadServerInfo();
     // load nsfw client
     new NSFWClient();
 
@@ -104,7 +107,7 @@
     align-items: center;
     gap: 12px;
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--fs-ui);
   }
   .boot-ring {
     width: 18px;

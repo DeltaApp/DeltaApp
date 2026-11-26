@@ -36,6 +36,21 @@ typography:
     fontSize: "19px"
     fontWeight: 800
     lineHeight: 1.2
+  heading-1:
+    fontFamily: "Public Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "22px"
+    fontWeight: 800
+    lineHeight: 1.2
+  heading-3:
+    fontFamily: "Public Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "16px"
+    fontWeight: 800
+    lineHeight: 1.2
+  ui:
+    fontFamily: "Public Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.45
   title:
     fontFamily: "Public Sans Variable, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "15px"
@@ -189,14 +204,16 @@ A graphite ground lit by a single evidence-orange, with warm seal-white text and
 **Character:** One grotesque, carried by weight (400, 600, 700, 800) rather than by a second family. Time and counts use tabular figures so the gutter lines up.
 
 ### Hierarchy
-- **Display** (800, 24px, 1.2): the `/imgscan` page title.
-- **Headline** (800, 19px and 22px, 1.2): message `h1`/`h2`/`h3` markdown headings (22, 19, 16px).
+- **Display** (800, 24px, 1.2): the landing and `/imgscan` titles.
+- **Headline** (800, 19px, 1.2): message `h2` and empty-state titles. Message `h1` is 22px and `h3` is 16px (Heading 1 and Heading 3).
 - **Title** (800, 15px, 0.01em tracking): rail header and auth panel header, on raised graphite.
 - **Body** (400, 15px, 1.45): message text, capped at 75ch; channel and member names at 600-700.
-- **Label** (600, 12px, tabular figures): message times, date separators, ScanSeal. Form labels are 14px at 600.
+- **Label** (600, 12px, tabular figures): message times, date separators, ScanSeal. Form labels use the 14px UI step at 600.
+- **UI** (400, 14px, 1.45): form fields, helper text, notices and secondary lines.
 - **Code** (mono, 0.9em): inline code in a raised 2px-cornered box.
 
 ### Named Rules
+**The Seven-Step Rule.** Type sizes come from the ramp tokens `--fs-label` 12, `--fs-ui` 14, `--fs-body` 15, `--fs-h3` 16, `--fs-h2` 19, `--fs-h1` 22 and `--fs-display` 24, never from literal pixel values. Add a step here before adding one in code.
 **The Tabular Time Rule.** Time and aligned numbers use tabular figures (`time`, `.tnum`).
 
 **The No Tiny Type Rule.** The working floor is 12px. Smaller sizes in the build (10px tag, 11px small text) are carried defects, not tokens.

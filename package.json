@@ -23,6 +23,8 @@
     "@tauri-apps/plugin-os": "~2.3.2",
     "@tauri-apps/plugin-process": "~2.3.1",
     "@tauri-apps/plugin-updater": "~2.10.0",
+    "@twemoji/api": "^17.0.3",
+    "@twemoji/svg": "15.0.0",
     "highlight.js": "^11.11.1",
     "nsfwjs": "^4.2.1",
     "socket.io-client": "^4.8.3"

@@ -5,6 +5,7 @@
   import User from './content/User.svelte';
   import { isTauri } from '@tauri-apps/api/core';
   import { goto } from '$app/navigation';
+  import { emojiSrc, splitEmoji } from '$lib/emoji';
 
   const { parse }: { parse: { type: string } & Record<string, unknown> } = $props();
 
@@ -27,7 +28,7 @@
 </script>
 
 {#if parse.type === 'text'}
-  {parse.content}
+  {#each splitEmoji(String(parse.content)) as part}{#if 'glyph' in part}<img class="emoji" src={emojiSrc(part.file)} alt={part.glyph} draggable="false" />{:else}{part.text}{/if}{/each}
 {:else if parse.type === 'blockQuote'}
   <blockquote class="quote">
     {#each parse.content as (typeof parse)[] as p}
@@ -137,6 +138,14 @@
 {/if}
 
 <style>
+  .emoji {
+    display: inline-block;
+    width: 1.3em;
+    height: 1.3em;
+    margin: -0.1em 0.05em;
+    vertical-align: -0.28em;
+    user-select: all;
+  }
   .quote {
     margin: 2px 0;
     padding-left: 10px;
@@ -152,11 +161,11 @@
   }
   .sub {
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--fs-label);
   }
   .smol {
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .h1,
   .h2,
@@ -166,13 +175,13 @@
     font-weight: 800;
   }
   .h1 {
-    font-size: 22px;
+    font-size: var(--fs-h1);
   }
   .h2 {
-    font-size: 19px;
+    font-size: var(--fs-h2);
   }
   .h3 {
-    font-size: 16px;
+    font-size: var(--fs-h3);
   }
   .spoiler {
     padding: 0 3px;

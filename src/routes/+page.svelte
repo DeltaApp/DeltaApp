@@ -2,6 +2,7 @@
   import { page } from '$app/state';
   import LoginForm from '../lib/components/LoginForm.svelte';
   import RegisterForm from '../lib/components/RegisterForm.svelte';
+  import ServerPicker from '../lib/components/ServerPicker.svelte';
 
   let ShowRegister = $state(false);
   const siteName = $derived(page.url.hostname === 's.ily.cat' ? 's.ily.cat' : 'Delta');
@@ -30,6 +31,8 @@
       </button>
     </LoginForm>
   {/if}
+
+  <ServerPicker />
 </main>
 
 <style>
@@ -56,7 +59,7 @@
   }
   h1 {
     margin: 0;
-    font-size: 28px;
+    font-size: var(--fs-display);
     line-height: 1.1;
     font-weight: 800;
     letter-spacing: -0.01em;

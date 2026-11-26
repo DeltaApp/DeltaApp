@@ -7,28 +7,56 @@ use tauri_plugin_http::reqwest;
 #[cfg(desktop)]
 use tauri_plugin_updater::UpdaterExt;
 
+const DEFAULT_SERVER: &str = "https://api.deltaapp.net";
+
+/// Accepts only an http(s) origin; anything else falls back to the default server.
+fn server_base(server: Option<String>) -> String {
+    server
+        .map(|s| s.trim().trim_end_matches('/').to_string())
+        .filter(|s| s.starts_with("https://") || s.starts_with("http://"))
+        .unwrap_or_else(|| DEFAULT_SERVER.to_string())
+}
+
+async fn auth_request(
+    kind: &str,
+    server: Option<String>,
+    username: Option<String>,
+    handle: Option<String>,
+    password: String,
+) -> serde_json::Value {
+    let url = format!("{}/auth/{kind}", server_base(server));
+    let sent = reqwest::Client::new()
+        .post(url)
+        .header("Content-Type", "application/json")
+        .json(&json!(
+            {
+                "username": username,
+                "handle": handle,
+                "password": password
+            }
+        ))
+        .send()
+        .await;
+    // an unreachable or misbehaving server is an ordinary outcome now that the server is configurable
+    let body: serde_json::Value = match sent {
+        Ok(res) => res
+            .json()
+            .await
+            .unwrap_or_else(|_| json!({ "message": "The server sent an unexpected response." })),
+        Err(_) => json!({ "message": "Could not reach the server." }),
+    };
+    record_auth(kind, &body);
+    body
+}
+
 #[tauri::command]
 pub async fn login(
     username: Option<String>,
     handle: Option<String>,
     password: String,
+    server: Option<String>,
 ) -> serde_json::Value {
-    let res = reqwest::Client::new()
-        .post("https://api.deltaapp.net/auth/login")
-        .header("Content-Type", "application/json")
-        .json(&json!(
-            {
-                "username": Some(username),
-                "handle": Some(handle),
-                "password": password
-            }
-        ))
-        .send()
-        .await
-        .unwrap();
-    let body: serde_json::Value = res.json().await.unwrap();
-    record_auth("login", &body);
-    return body;
+    auth_request("login", server, username, handle, password).await
 }
 
 #[tauri::command]
@@ -36,23 +64,9 @@ pub async fn register(
     username: Option<String>,
     handle: Option<String>,
     password: String,
+    server: Option<String>,
 ) -> serde_json::Value {
-    let res = reqwest::Client::new()
-        .post("https://api.deltaapp.net/auth/register")
-        .header("Content-Type", "application/json")
-        .json(&json!(
-            {
-                "username": Some(username),
-                "handle": Some(handle),
-                "password": password
-            }
-        ))
-        .send()
-        .await
-        .unwrap();
-    let body: serde_json::Value = res.json().await.unwrap();
-    record_auth("register", &body);
-    return body;
+    auth_request("register", server, username, handle, password).await
 }
 
 /// Counts the outcome only: never the username, handle, password or token.

@@ -1,6 +1,8 @@
 <script lang="ts">
   import Tenor from './menus/TenorMenu.svelte';
-  import { SendHorizontal } from '@lucide/svelte';
+  import EmojiMenu from './menus/EmojiMenu.svelte';
+  import { serverInfo } from '$lib/api/server';
+  import { SendHorizontal, Smile } from '@lucide/svelte';
   import { sendMessage } from '$lib/api/message';
   import { chatBox, draft, heights } from '$lib/store.svelte';
 
@@ -22,36 +24,103 @@
     return;
   }
 
-  // handle GIF tab click
-  async function OnClickGifsTab() {
-    const tab = document.getElementById('gifs-tab');
-    if (!tab) return;
+  // one popover at a time above the composer
+  let panel = $state<'gif' | 'emoji' | null>(null);
+  let composer = $state<HTMLDivElement>();
+  let saved: Range | null = null;
 
-    if (tab.style.display === 'none') {
-      tab.style.display = 'block';
-      await new Promise((r) => setTimeout(r, 1));
-      tab?.querySelector('input')?.focus();
-    } else tab.style.display = 'none';
+  function toggle(which: 'gif' | 'emoji') {
+    if (panel === which) return close();
+    // remember the caret: opening the picker moves focus away from the input
+    const sel = window.getSelection();
+    saved =
+      sel && sel.rangeCount && $chatBox?.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+    panel = which;
   }
+
+  // the server can switch GIF search off while a picker is open
+  $effect(() => {
+    if (!$serverInfo.gif.enabled && panel === 'gif') panel = null;
+  });
+
+  function close(refocus = true) {
+    panel = null;
+    if (refocus) $chatBox?.focus();
+  }
+
+  function insertEmoji(glyph: string) {
+    const box = $chatBox;
+    if (!box) return;
+    box.focus();
+    const sel = window.getSelection();
+    if (saved && sel) {
+      sel.removeAllRanges();
+      sel.addRange(saved);
+    }
+    // execCommand keeps the caret, undo history and the bound draft in sync
+    if (!document.execCommand('insertText', false, glyph)) draft.set(($draft ?? '') + glyph);
+    const cur = window.getSelection();
+    saved = cur && cur.rangeCount ? cur.getRangeAt(0).cloneRange() : null;
+  }
+
+  $effect(() => {
+    if (!panel) return;
+    const away = (e: PointerEvent) => {
+      if (!composer?.contains(e.target as Node)) close(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  });
 </script>
 
-<div bind:clientHeight={heights[1]} class="composer">
+<div bind:clientHeight={heights[1]} bind:this={composer} class="composer">
+  <button
+    type="button"
+    title="Emoji"
+    class="tool"
+    class:on={panel === 'emoji'}
+    aria-label="Emoji"
+    aria-haspopup="dialog"
+    aria-expanded={panel === 'emoji'}
+    onclick={() => toggle('emoji')}
+  >
+    <Smile size={20} style="pointer-events: none" />
+  </button>
+  {#if $serverInfo.gif.enabled}
   <button
     type="button"
     title="Search GIFs"
     class="tool"
+    class:on={panel === 'gif'}
     aria-label="GIFs"
-    onclick={OnClickGifsTab}
+    aria-haspopup="dialog"
+    aria-expanded={panel === 'gif'}
+    onclick={() => toggle('gif')}
   >
     <span class="gif-tag">GIF</span>
   </button>
-  <div
-    id="gifs-tab"
-    class="gifs"
-    style="display: none; max-height: calc(100dvh - {heights[1]}px); bottom: {heights[1]}px;"
-  >
-    <Tenor {guildId} {channelId} />
-  </div>
+  {/if}
+  {#if panel}
+    <div
+      class="popover"
+      role="dialog"
+      aria-label={panel === 'gif' ? 'GIF picker' : 'Emoji picker'}
+      style="max-height: min(440px, calc(100dvh - {heights[1]}px - var(--bar-h) - 16px));"
+    >
+      {#if panel === 'gif'}
+        <Tenor {guildId} {channelId} onclose={() => close()} />
+      {:else}
+        <EmojiMenu onpick={insertEmoji} />
+      {/if}
+    </div>
+  {/if}
   <div
     role="textbox"
     aria-multiline="true"
@@ -102,6 +171,7 @@
 
 <style>
   .composer {
+    position: relative;
     display: flex;
     align-items: flex-end;
     gap: 6px;
@@ -135,7 +205,7 @@
     padding: 0 5px;
     border: 1px solid currentColor;
     border-radius: var(--radius-sm);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 800;
     letter-spacing: 0.06em;
     line-height: 20px;
@@ -148,15 +218,31 @@
   .send:hover {
     filter: brightness(1.1);
   }
-  .gifs {
+  .tool.on {
+    background: var(--background-hover);
+    color: var(--text-color);
+  }
+  .popover {
     position: absolute;
     left: 12px;
-    width: min(32rem, calc(100vw - 24px));
-    overflow-y: auto;
+    bottom: calc(100% + 8px);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    width: min(26rem, calc(100vw - 24px));
+    height: 440px;
+    overflow: hidden;
     background: var(--higher-color);
     border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.32);
+    animation: pop 0.14s var(--ease-out);
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
   }
   .input {
     position: relative;

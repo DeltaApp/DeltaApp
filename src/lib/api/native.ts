@@ -1,3 +1,5 @@
+import { apiUrl } from './server';
+
 // TODO: add native functions here
 
 async function login(params: {
@@ -12,7 +14,7 @@ async function login(params: {
   if (!username && !handle) return { message: 'No login method provided ' };
   if (!password) return { message: 'No password provided' };
 
-  const auth = await fetch('https://api.deltaapp.net/auth/login', {
+  const auth = await fetch(apiUrl('/auth/login'), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -22,7 +24,7 @@ async function login(params: {
 
   const data = await auth?.json().catch(console.error);
 
-  if (!data || !data.token) return { message: data.message || 'Internal Server Error' };
+  if (!data || !data.token) return { message: data?.message || 'Internal Server Error' };
 
   return { message: data.message, token: data.token };
 }
@@ -39,7 +41,7 @@ async function register(params: {
   if (!username && !handle) return { message: 'No login method provided' };
   if (!password) return { message: 'No password provided' };
 
-  const auth = await fetch('https://api.deltaapp.net/auth/register', {
+  const auth = await fetch(apiUrl('/auth/register'), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -49,7 +51,7 @@ async function register(params: {
 
   const data = await auth?.json().catch(console.error);
 
-  if (!data || !data.token) return { message: data.message || 'Internal Server Error' };
+  if (!data || !data.token) return { message: data?.message || 'Internal Server Error' };
 
   return { message: data.message, token: data.token };
 }

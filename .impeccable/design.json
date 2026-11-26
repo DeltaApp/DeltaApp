@@ -355,7 +355,7 @@
       },
       {
         "name": "The No Tiny Type Rule",
-        "body": "The working floor is 12px. Smaller sizes in the build (10px tag, 11px small text) are carried defects, not tokens.",
+        "body": "The working floor is 12px. Type sizes come from the seven ramp tokens (--fs-label 12, --fs-ui 14, --fs-body 15, --fs-h3 16, --fs-h2 19, --fs-h1 22, --fs-display 24); literal pixel sizes are defects.",
         "section": "typography"
       },
       {

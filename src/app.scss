@@ -30,6 +30,15 @@
   --font-sans: 'Public Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
+  /* type ramp (DESIGN.md typography) */
+  --fs-label: 12px;
+  --fs-ui: 14px;
+  --fs-body: 15px;
+  --fs-h3: 16px;
+  --fs-h2: 19px;
+  --fs-h1: 22px;
+  --fs-display: 24px;
+
   --bar-h: 44px;
   --rail-w: 220px;
   --lane-w: 48px;
@@ -74,7 +83,7 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: var(--fs-body);
   line-height: 1.45;
   font-optical-sizing: auto;
   background: var(--background-color);
@@ -252,7 +261,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-ui);
   & > label {
     font-weight: 600;
   }
@@ -288,7 +297,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--fs-ui);
   & input {
     width: 18px;
     height: 18px;
@@ -337,5 +346,5 @@ kbd {
   border: 1px solid var(--danger);
   border-radius: var(--radius);
   color: var(--danger);
-  font-size: 14px;
+  font-size: var(--fs-ui);
 }

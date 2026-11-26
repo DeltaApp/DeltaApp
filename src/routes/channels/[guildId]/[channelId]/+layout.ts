@@ -2,6 +2,7 @@ export const prerender = false;
 export const ssr = false;
 import { error, redirect } from '@sveltejs/kit';
 import { getMessages } from '$lib/api/message.js';
+import { apiUrl } from '$lib/api/server';
 import type { LayoutLoad } from './$types';
 import { currentUser } from '$lib/store.svelte';
 import { ChannelPermissions } from '$lib/types/values';
@@ -13,7 +14,7 @@ export const load: LayoutLoad = async ({ params, fetch }) => {
   if (!token) return redirect(303, '/');
 
   const user: IUser | void = await (
-    await fetch('https://api.deltaapp.net/users/@me', {
+    await fetch(apiUrl('/users/@me'), {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -33,7 +34,7 @@ export const load: LayoutLoad = async ({ params, fetch }) => {
 
   // Fetch guild
   const guild = (await (
-    await fetch(`https://api.deltaapp.net/guilds/${guildId}`, {
+    await fetch(apiUrl(`/guilds/${guildId}`), {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -59,7 +60,7 @@ export const load: LayoutLoad = async ({ params, fetch }) => {
   // Fetch guild members
   // TODO: use the member interface in guilds, backend-wise too
   let members: { members?: IUser[] } | undefined = await (
-    await fetch(`https://api.deltaapp.net/guilds/${guildId}/members`, {
+    await fetch(apiUrl(`/guilds/${guildId}/members`), {
       headers: {
         Authorization: `Bearer ${token}`,
       },

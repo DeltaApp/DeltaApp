@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import functions from './tauri';
+import { apiUrl } from './server';
 import { inc } from './metrics';
 
 export async function sendMessage({
@@ -19,7 +20,7 @@ export async function sendMessage({
   if (!token) return error(401, 'Unauthorized');
 
   const result = await fetch(
-    `https://api.deltaapp.net/channels/${guildId || '@me'}/${channelId}/messages`,
+    apiUrl(`/channels/${guildId || '@me'}/${channelId}/messages`),
     {
       method: 'POST',
       headers: {
@@ -67,7 +68,7 @@ export async function getMessages({
 
   if (!(page || around || before || after)) page = 1;
   const result = await fetch(
-    `https://api.deltaapp.net/channels/${guildId || '@me'}/${channelId}/messages?${page ? `page=${page}&` : ''}${around ? `around=${around}&` : ''}${before ? `before=${before}&` : ''}${after ? `after=${after}&` : ''}`,
+    apiUrl(`/channels/${guildId || '@me'}/${channelId}/messages?${page ? `page=${page}&` : ''}${around ? `around=${around}&` : ''}${before ? `before=${before}&` : ''}${after ? `after=${after}&` : ''}`),
     {
       method: 'GET',
       headers: {
@@ -113,7 +114,7 @@ export async function deleteMessage({
   if (!token) return error(401, 'Unauthorized');
 
   const result = await fetch(
-    `https://api.deltaapp.net/channels/${guildId || '@me'}/${channelId}/messages/${id}`,
+    apiUrl(`/channels/${guildId || '@me'}/${channelId}/messages/${id}`),
     {
       method: 'DELETE',
       headers: {
