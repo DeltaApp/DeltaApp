@@ -31,7 +31,7 @@
     {#each visible as member (member.id)}
       <li>
         <button class="member" onclick={() => console.log(`Clicked on member: ${member.username}`)}>
-          <UserAvatar author={member} size={28} />
+          <UserAvatar author={member} size={32} />
           <span class="name">{member.username}</span>
           {#if member.bot}<span class="tag">BOT</span>{/if}
         </button>
@@ -107,9 +107,11 @@
   }
   .member {
     display: flex;
+    width: calc(100% - 8px);
+    margin: 0 4px;
+    border-radius: var(--radius);
     align-items: center;
     gap: 10px;
-    width: 100%;
     min-height: 40px;
     padding: 0 12px;
     background: none;
@@ -130,7 +132,7 @@
     flex: none;
     padding: 0 5px;
     border: 1px solid var(--muted);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     color: var(--muted);
     font-size: 12px;
     font-weight: 700;

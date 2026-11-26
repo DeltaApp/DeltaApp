@@ -243,7 +243,7 @@
   .skeleton {
     height: 128px;
     background: var(--background-hover);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     animation: pulse 1.4s ease-in-out infinite;
   }
   @keyframes pulse {
@@ -260,7 +260,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
   }
   .category-label {
     position: absolute;
@@ -269,14 +269,14 @@
     align-items: center;
     justify-content: center;
     background: rgb(10 10 12 / 0.58);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     color: #fff;
     font-size: 16px;
     font-weight: 700;
   }
   .gif {
     width: 100%;
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
   }
 </style>

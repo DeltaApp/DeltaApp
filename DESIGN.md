@@ -58,8 +58,9 @@ typography:
     fontSize: "0.9em"
     fontWeight: 400
 rounded:
-  sm: "2px"
-  md: "4px"
+  sm: "4px"
+  md: "8px"
+  lg: "12px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -67,7 +68,7 @@ spacing:
   lg: "16px"
   bar: "44px"
   rail: "220px"
-  gutter: "64px"
+  lane: "48px"
 components:
   button-primary:
     backgroundColor: "{colors.evidence-orange}"
@@ -116,7 +117,7 @@ components:
     padding: "8px 12px"
   message-entry:
     textColor: "{colors.seal-white}"
-    padding: "1px 12px 1px 0"
+    padding: "1px 12px"
   author-tag:
     textColor: "{colors.muted-steel}"
     rounded: "{rounded.sm}"
@@ -138,14 +139,14 @@ components:
 
 **Creative North Star: "The Custody Log"**
 
-Delta reads like an evidence label sheet. Every run of messages is a logged entry: a fixed tabular-figure time gutter on the left, the author on a tag-like line, and grouped continuation lines beneath. Graphite ground, one committed evidence-orange, seal-white text, 1px steel rules, 4px corners. The conversation is the interface; chrome stays flat, quiet and predictable.
+Delta reads like an evidence label sheet. Every run of messages is a logged entry: a 36px avatar in a 48px lane, the author name with a tabular-figure time beside it, and grouped continuation lines beneath, each revealing its time in the lane on hover or focus. Graphite ground, one committed evidence-orange, seal-white text, 1px steel rules, 8px corners (4px for tags and inline marks). The conversation is the interface; chrome stays flat, quiet and predictable.
 
 Density is label-sheet: one-line 44px bars, 36px channel rows, 15px body text on a 1.45 line height, message lines capped at 75ch. Orange is spent on the 4px rail edge, the auth panel's top rule, primary actions, focus, selection, mentions and the active channel, and nowhere else. Privacy marks appear only where the code really does the thing, which today means the on-device ScanSeal on `/imgscan`.
 
-The world refuses the avatar-bubble chat clone: no rounded bubbles, no per-message cards, no decorative gradients. Dark is the default; a light theme remaps the same roles.
+Avatars are rounded squares, never circles; the world still refuses chat bubbles, per-message cards and decorative gradients. Avatars come from the user's own avatar URL or the bundled mark; no remote default image is ever requested. Dark is the default; a light theme remaps the same roles.
 
 **Key Characteristics:**
-- Numbered-time custody gutter (64px) on every message run.
+- Avatar lane (48px) on every message run, with tabular times kept on the name line and revealed on continuations.
 - One committed accent, evidence-orange, as the 4px rail edge and on primary actions.
 - Flat tonal layering with 1px rules; shadows only on floating menus.
 - Public Sans Variable throughout, tabular figures for time and numbers, system mono for code.
@@ -192,7 +193,7 @@ A graphite ground lit by a single evidence-orange, with warm seal-white text and
 - **Headline** (800, 19px and 22px, 1.2): message `h1`/`h2`/`h3` markdown headings (22, 19, 16px).
 - **Title** (800, 15px, 0.01em tracking): rail header and auth panel header, on raised graphite.
 - **Body** (400, 15px, 1.45): message text, capped at 75ch; channel and member names at 600-700.
-- **Label** (600, 12px, tabular figures): time gutter stamps, date separators, ScanSeal. Form labels are 14px at 600.
+- **Label** (600, 12px, tabular figures): message times, date separators, ScanSeal. Form labels are 14px at 600.
 - **Code** (mono, 0.9em): inline code in a raised 2px-cornered box.
 
 ### Named Rules
@@ -266,7 +267,7 @@ Ease-out `cubic-bezier(0.22, 1, 0.36, 1)`. Hover transitions run 0.1-0.15s, the 
 - **Do** name component classes with words that are not utility-like. The UnoCSS svelte-scoped plugin hashes bare class names that match utilities (`me`, `ring`, `grid`, `start`), which breaks the selector. Use `entry`, `stamp`, `rail`, `grip`, `tool`, and the like.
 
 ### Don't:
-- **Don't** use avatar bubbles, per-message cards or rounded chat bubbles.
+- **Don't** use circular avatars, per-message cards or chat bubbles.
 - **Don't** put the ScanSeal, or any "on device" claim, on chat images.
 - **Don't** rename, remove or repurpose `--background-color`, `--higher-color`, `--background-hover`, `--other-background`, `--text-color`, `--link-color`, `--link-hover`.
 - **Don't** hard-code hex values in components.

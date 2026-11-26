@@ -32,8 +32,10 @@
 
   --bar-h: 44px;
   --rail-w: 220px;
-  --gutter-w: 64px;
-  --radius: 4px;
+  --lane-w: 48px;
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -154,7 +156,7 @@ kbd {
   color: var(--accent-text);
   background: var(--accent-soft);
   padding: 0 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   white-space: nowrap;
 }
 

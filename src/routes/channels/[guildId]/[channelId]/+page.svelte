@@ -338,7 +338,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 32px 12px 16px calc(var(--gutter-w) + 12px);
+    padding: 32px 12px 16px calc(var(--lane-w) + 24px);
     color: var(--muted);
   }
   .empty :global(svg) {

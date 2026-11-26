@@ -275,7 +275,7 @@
     flex: none;
     padding: 0 6px;
     border: 1px solid var(--danger);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     color: var(--danger);
     font-size: 12px;
     font-weight: 700;

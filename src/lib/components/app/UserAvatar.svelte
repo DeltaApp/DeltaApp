@@ -28,7 +28,7 @@
   .avatar {
     flex: none;
     display: block;
-    border-radius: var(--radius);
+    border-radius: 10px;
     background: var(--background-hover);
     object-fit: cover;
     user-select: none;

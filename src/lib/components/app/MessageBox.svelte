@@ -134,7 +134,7 @@
   .gif-tag {
     padding: 0 5px;
     border: 1px solid currentColor;
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.06em;

@@ -275,7 +275,7 @@
     padding: 0 10px;
     background: none;
     border: 0;
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     font-size: 14px;
     text-align: left;
     user-select: none;

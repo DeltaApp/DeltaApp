@@ -147,7 +147,7 @@
     padding: 1px 5px;
     background: var(--higher-color);
     border: 1px solid var(--rule);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     font-size: 0.9em;
   }
   .sub {
@@ -177,7 +177,7 @@
   .spoiler {
     padding: 0 3px;
     background: var(--rule);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     filter: blur(5px);
     cursor: pointer;
     transition: filter 0.12s var(--ease-out);

@@ -2,6 +2,7 @@
   import { chatBox } from '$lib/store.svelte';
   import { error } from '@sveltejs/kit';
   import AstTree from './ASTTree.svelte';
+  import UserAvatar from '../UserAvatar.svelte';
   import parse from './parser/index';
   import type { IMessage } from '$lib/types/delta';
 
@@ -18,7 +19,10 @@
       lastMessage?: IMessage;
     } = $props();
 
-  const date = new Date(createdAt);
+  // svelte-ignore state_referenced_locally
+  if (!content && (embeds?.length || 0) === 0) error(400, 'Message missing content and embeds');
+
+  const date = $derived(new Date(createdAt));
 
   // if same author and there is a time difference of 10 minutes
   const GroupUp = $derived(
@@ -26,9 +30,8 @@
       date.getTime() - new Date(lastMessage.createdAt).getTime() < 600000,
   );
 
-  if (!content && (embeds?.length || 0) === 0) error(400, 'Message missing content and embeds');
-  const shortTime = date.toLocaleTimeString(undefined, { timeStyle: 'short' });
-  const lastMessageDate = (lastMessage && new Date(lastMessage?.createdAt || 0)) || date;
+  const shortTime = $derived(date.toLocaleTimeString(undefined, { timeStyle: 'short' }));
+  const lastMessageDate = $derived((lastMessage && new Date(lastMessage?.createdAt || 0)) || date);
   const isSameDay = $derived(
     lastMessageDate.getDate() === date.getDate() &&
       lastMessageDate.getMonth() === date.getMonth() &&
@@ -46,9 +49,15 @@
 
 <!-- TODO: finish ephemeral shiz -->
 <div {id} class="entry" class:lead={!GroupUp} style={ephemeral ? 'display: none;' : ''}>
-  <time class="stamp" datetime={date.toISOString()} title={date.toLocaleString()}>
-    {shortTime}
-  </time>
+  <div class="lane">
+    {#if !GroupUp}
+      <UserAvatar {author} size={36} />
+    {:else}
+      <time class="stamp" datetime={date.toISOString()} title={date.toLocaleString()}>
+        {shortTime}
+      </time>
+    {/if}
+  </div>
   <div class="body">
     {#if !GroupUp}
       <div id={author.id} class="author">
@@ -63,6 +72,9 @@
           {author.username}
         </button>
         {#if author.bot}<span class="tag">BOT</span>{/if}
+        <time class="when" datetime={date.toISOString()} title={date.toLocaleString()}>
+          {shortTime}
+        </time>
       </div>
     {/if}
 
@@ -97,7 +109,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: 14px 12px 6px 12px;
+    margin: 14px 16px 6px 16px;
     color: var(--muted);
     font-size: 12px;
     font-weight: 600;
@@ -113,71 +125,76 @@
   }
   .day::before {
     flex: none;
-    width: calc(var(--gutter-w) - 12px);
+    width: calc(var(--lane-w) - 12px);
   }
 
   .entry {
     display: grid;
-    grid-template-columns: var(--gutter-w) minmax(0, 1fr);
-    column-gap: 0;
-    padding: 1px 12px 1px 0;
+    grid-template-columns: var(--lane-w) minmax(0, 1fr);
+    padding: 1px 12px 1px 12px;
+    margin: 0 4px;
+    border-radius: var(--radius);
     transition: background-color 0.1s var(--ease-out);
   }
   .entry.lead {
-    padding-top: 8px;
+    margin-top: 8px;
+    padding-top: 4px;
   }
   .entry:hover,
   .entry:focus-within {
-    background: var(--background-hover);
+    background: color-mix(in oklab, var(--background-hover) 70%, transparent);
   }
 
-  /* the custody gutter: every line carries its time, a rule marks the log edge */
+  /* avatar lane: the avatar leads a run, a continuation shows its time on hover */
+  .lane {
+    padding-top: 2px;
+  }
   .stamp {
-    padding: 3px 10px 0 12px;
-    border-right: 1px solid var(--rule);
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 20px;
+    display: block;
+    padding-right: 10px;
+    color: transparent;
+    font-size: 10px;
+    line-height: 22px;
     text-align: right;
     white-space: nowrap;
     user-select: none;
-  }
-  .entry:not(.lead) .stamp {
-    color: color-mix(in oklab, var(--muted) 75%, transparent);
     transition: color 0.1s var(--ease-out);
   }
-  .entry:not(.lead):hover .stamp,
-  .entry:not(.lead):focus-within .stamp {
-    color: var(--text-color);
+  .entry:hover .stamp,
+  .entry:focus-within .stamp {
+    color: var(--muted);
   }
 
   .body {
     min-width: 0;
-    padding-left: 12px;
   }
   .author {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 8px;
     min-height: 22px;
   }
   .name {
-    padding: 0 6px;
+    padding: 0;
     background: none;
-    border: 1px solid var(--rule);
-    border-radius: 2px;
+    border: 0;
     font-weight: 700;
-    line-height: 20px;
+    line-height: 22px;
     color: var(--text-color);
   }
   .name:hover {
-    background: var(--background-hover);
-    border-color: var(--muted);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .when {
+    color: var(--muted);
+    font-size: 12px;
   }
   .tag {
     padding: 0 5px;
     border: 1px solid var(--muted);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     color: var(--muted);
     font-size: 12px;
     font-weight: 700;
@@ -197,7 +214,7 @@
     display: block;
     max-width: min(100%, 420px);
     height: auto;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     border: 1px solid var(--rule);
     pointer-events: none;
   }
