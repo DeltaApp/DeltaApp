@@ -2,6 +2,8 @@
   import SideMenu from '$lib/components/app/menus/SideMenu.svelte';
   import ContextMenu from '$lib/components/app/menus/ContextMenu.svelte';
   import { onDestroy, onMount } from 'svelte';
+  import { navigating } from '$app/state';
+  import AppSkeleton from '$lib/components/AppSkeleton.svelte';
   import { socketUrl } from '$lib/api/server';
   import type { LayoutProps } from './$types';
   import { sendTauriNotification, showMessageOverlay } from '$lib/api/notification';
@@ -14,6 +16,7 @@
   import { WebSocketOP } from '$lib/types/values';
   import type { IMessage } from '$lib/types/delta';
   import { inc, setGauge } from '$lib/api/metrics';
+  import { markRead, noteMention, noteMessage, showTotals, totals } from '$lib/api/unread';
 
   // registering highlight languages
   import hljs from 'highlight.js';
@@ -23,6 +26,38 @@
   // end registering
 
   let { children, data }: LayoutProps = $props();
+
+  // opening a channel (or coming back to its window) reads it
+  $effect(() => {
+    markRead(data.channel.id);
+  });
+  onMount(() => {
+    const read = () => !document.hidden && markRead(data.channel.id);
+    document.addEventListener('visibilitychange', read);
+    window.addEventListener('focus', read);
+    return () => {
+      document.removeEventListener('visibilitychange', read);
+      window.removeEventListener('focus', read);
+    };
+  });
+  $effect(() => {
+    showTotals($totals);
+  });
+
+  // Switching channels waits on the server. After a short grace period (fast switches never flash)
+  // the chat area shows the loading skeleton while the rail and top bar stay put.
+  const switching = $derived(
+    !!navigating.to && navigating.to.params?.channelId !== data.channel?.id,
+  );
+  let showSkeleton = $state(false);
+  $effect(() => {
+    if (!switching) {
+      showSkeleton = false;
+      return;
+    }
+    const t = setTimeout(() => (showSkeleton = true), 120);
+    return () => clearTimeout(t);
+  });
   const socket = writable<Socket>();
 
   theme.subscribe(async (theme) => {
@@ -79,6 +114,8 @@
             break;
           }
           case WebSocketOP.MESSAGE_CREATE: {
+            // other channels (and this one while the window is hidden) count as unread
+            noteMessage(message.d, data.channel.id, $currentUser?.id);
             // channel checks ig
             // if channelId is provided and it doesn't match the current channelId, ignore
             if (message.d.channelId && message.d.channelId !== data.channel.id) return;
@@ -120,6 +157,7 @@
 
       $socket.on('mention', async (message: IMessage) => {
         const { author, content, guildId, channelId } = message;
+        noteMention(channelId, data.channel.id);
         // send a notification if the overlay errored out
         const result = await showMessageOverlay(message);
         if (!result) {
@@ -154,15 +192,25 @@
 <ConnectionBanner />
 <MembersMenu {...data} />
 <SideMenu {...data} />
-<div class="view">
+<div class="view" aria-busy={switching}>
   {@render children()}
+  {#if showSkeleton}
+    <div class="veil"><AppSkeleton pane /></div>
+  {/if}
 </div>
 <ContextMenu />
 
 <style>
   /* the pinned rail is fixed, so the view just leaves room for it (see SideMenu) */
   .view {
+    position: relative;
     margin-left: var(--pin-w, 0px);
     min-width: 0;
+  }
+  .veil {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: var(--background-color);
   }
 </style>

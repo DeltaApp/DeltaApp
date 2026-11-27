@@ -3,6 +3,7 @@
   import { appearance, currentUser, sidemenu, theme } from '$lib/store.svelte';
   import AccountMenu from './AccountMenu.svelte';
   import { writable } from 'svelte/store';
+  import { unread } from '$lib/api/unread';
   import { Hash, Moon, Pin, PinOff, Sun, X } from '@lucide/svelte';
 
   const {
@@ -127,10 +128,17 @@
         <a
           href={`/channels/${guild.id}/${id}`}
           class="channel {id === channel.id ? 'active' : ''}"
+          class:unread={!!$unread[id] && id !== channel.id}
           aria-current={id === channel.id ? 'page' : undefined}
         >
           <Hash size={16} aria-hidden="true" />
           <span>{name}</span>
+          {#if $unread[id] && id !== channel.id}
+            <b class="badge" class:mention={$unread[id].mention}>
+              {$unread[id].mention ? '@' : ''}{$unread[id].count > 99 ? '99+' : $unread[id].count}
+              <span class="sr-only">{$unread[id].mention ? 'unread, you were mentioned' : 'unread messages'}</span>
+            </b>
+          {/if}
         </a>
       {/each}
     {/if}
@@ -247,6 +255,28 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .channel.unread {
+    color: var(--text-color);
+    font-weight: 700;
+  }
+  .badge {
+    flex: none;
+    margin-left: auto;
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--background-hover);
+    color: var(--text-color);
+    font-size: var(--fs-label);
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .badge.mention {
+    background: var(--accent);
+    color: var(--accent-ink);
   }
   .channel:hover {
     background: var(--background-hover);

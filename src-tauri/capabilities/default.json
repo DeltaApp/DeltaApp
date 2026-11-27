@@ -5,6 +5,7 @@
   "windows": ["main", "message_overlay"],
   "permissions": [
     "core:default",
+    "core:window:allow-set-badge-count",
     {
       "identifier": "http:default",
       "allow": [

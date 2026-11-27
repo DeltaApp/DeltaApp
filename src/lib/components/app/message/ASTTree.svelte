@@ -5,7 +5,7 @@
   import User from './content/User.svelte';
   import { isTauri } from '@tauri-apps/api/core';
   import { goto } from '$app/navigation';
-  import { emojiSrc, splitEmoji } from '$lib/emoji';
+  import { emojiSrc, splitEmoji, useNative } from '$lib/emoji';
 
   const { parse }: { parse: { type: string } & Record<string, unknown> } = $props();
 
@@ -28,7 +28,7 @@
 </script>
 
 {#if parse.type === 'text'}
-  {#each splitEmoji(String(parse.content)) as part}{#if 'glyph' in part}<img class="emoji" src={emojiSrc(part.file)} alt={part.glyph} draggable="false" />{:else}{part.text}{/if}{/each}
+  {#each splitEmoji(String(parse.content)) as part}{#if 'glyph' in part}<img class="emoji" src={emojiSrc(part.file)} alt={part.glyph} width="22" height="22" loading="lazy" decoding="async" draggable="false" onerror={useNative} />{:else}{part.text}{/if}{/each}
 {:else if parse.type === 'blockQuote'}
   <blockquote class="quote">
     {#each parse.content as (typeof parse)[] as p}
@@ -60,21 +60,21 @@
   </span>
 {:else if parse.type === 'heading'}
   {#if parse.level === 1}
-    <h1 class="h1">
+    <h1 class="hd1">
       {#each parse.content as (typeof parse)[] as p}
         {@const subParse = p as typeof parse}
         <ASTTree parse={subParse} />
       {/each}
     </h1>
   {:else if parse.level === 2}
-    <h2 class="h2">
+    <h2 class="hd2">
       {#each parse.content as (typeof parse)[] as p}
         {@const subParse = p as typeof parse}
         <ASTTree parse={subParse} />
       {/each}
     </h2>
   {:else if parse.level === 3}
-    <h3 class="h3">
+    <h3 class="hd3">
       {#each parse.content as (typeof parse)[] as p}
         {@const subParse = p as typeof parse}
         <ASTTree parse={subParse} />
@@ -167,20 +167,20 @@
     color: var(--muted);
     font-size: var(--fs-label);
   }
-  .h1,
-  .h2,
-  .h3 {
+  .hd1,
+  .hd2,
+  .hd3 {
     margin: 4px 0 2px;
     line-height: 1.2;
     font-weight: 800;
   }
-  .h1 {
+  .hd1 {
     font-size: var(--fs-h1);
   }
-  .h2 {
+  .hd2 {
     font-size: var(--fs-h2);
   }
-  .h3 {
+  .hd3 {
     font-size: var(--fs-h3);
   }
   .spoiler {

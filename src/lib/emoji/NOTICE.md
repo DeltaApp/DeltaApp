@@ -7,3 +7,10 @@ fetched from a CDN. The `@twemoji/api` package (MIT) finds emoji in text. Attrib
 wherever the artwork is distributed.
 
 `data.json` (names, search tags, categories) is derived from emojibase-data (MIT).
+
+## How the graphics are served
+
+The SVGs are not bundled. `vite.config.ts` (plugin `delta-twemoji-files`) serves them from
+`node_modules/@twemoji/svg` in dev and copies them to `/emoji/<codepoints>.svg` in the build, so the
+browser fetches only the emoji on screen. Hosted deployments should send
+`Cache-Control: public, max-age=31536000, immutable` for `/emoji/*` (the Tauri app serves them locally).

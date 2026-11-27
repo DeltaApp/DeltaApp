@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { emojiGroups, emojiList, emojiSrc, searchEmoji, type EmojiEntry } from '$lib/emoji';
+  import { emojiSrc } from '$lib/emoji';
+  import { loadCatalog, searchEmoji, type Catalog, type EmojiEntry } from '$lib/emoji/catalog';
   import { Search, X } from '@lucide/svelte';
   import { onMount } from 'svelte';
 
@@ -14,14 +15,39 @@
   let recent = $state<string[]>([]);
   let hovered = $state<EmojiEntry | undefined>();
 
-  const byGlyph = new Map(emojiList.map((e) => [e[0], e]));
-  const found = $derived(query.trim() ? searchEmoji(query) : undefined);
+  // the catalogue loads on first open (a separate chunk), then stays in memory
+  let catalog = $state<Catalog>();
+  const emojiGroups = $derived(catalog?.groups ?? []);
+  const found = $derived(catalog && query.trim() ? searchEmoji(catalog.list, query) : undefined);
   const recentEntries = $derived(
-    recent.map((g) => byGlyph.get(g)).filter((e): e is EmojiEntry => !!e),
+    catalog ? recent.map((g) => catalog!.byGlyph.get(g)).filter((e): e is EmojiEntry => !!e) : [],
   );
   const sections = $derived(
-    emojiGroups.map((name, i) => ({ name, items: emojiList.filter((e) => e[3] === i) })),
+    catalog
+      ? catalog.groups.map((name, i) => ({ name, items: catalog!.list.filter((e) => e[3] === i) }))
+      : [],
   );
+
+  // Only the sections near the viewport render their <img>s, so opening the picker asks for a few
+  // dozen graphics instead of ~1900. Sections stay rendered once seen.
+  let seen = $state<Record<number, boolean>>({ 0: true });
+  function lazySection(node: HTMLElement, i: number) {
+    if (typeof IntersectionObserver === 'undefined') {
+      seen[i] = true;
+      return;
+    }
+    const io = new IntersectionObserver(
+      (hits) => {
+        if (hits.some((h) => h.isIntersecting)) {
+          seen[i] = true;
+          io.disconnect();
+        }
+      },
+      { root: scroller, rootMargin: '300px 0px' },
+    );
+    io.observe(node);
+    return { destroy: () => io.disconnect() };
+  }
 
   onMount(() => {
     try {
@@ -30,6 +56,7 @@
       recent = [];
     }
     input?.focus();
+    loadCatalog().then((c) => (catalog = c));
   });
 
   function pick(entry: EmojiEntry) {
@@ -43,6 +70,7 @@
   }
 
   function jump(i: number) {
+    seen[i] = true;
     scroller?.querySelector(`[data-group="${i}"]`)?.scrollIntoView({ block: 'start' });
   }
 </script>
@@ -57,7 +85,7 @@
     onpointerenter={() => (hovered = entry)}
     onfocus={() => (hovered = entry)}
   >
-    <img src={emojiSrc(entry[1])} alt="" loading="lazy" draggable="false" />
+    <img src={emojiSrc(entry[1])} alt="" width="26" height="26" loading="lazy" decoding="async" draggable="false" />
   </button>
 {/snippet}
 
@@ -88,7 +116,7 @@
     {/if}
   </div>
 
-  {#if !found}
+  {#if !found && catalog}
     <nav class="tabs" aria-label="Emoji categories">
       {#each emojiGroups as name, i (name)}
         <button type="button" class="tab" onclick={() => jump(i)}>{name.split(' ')[0]}</button>
@@ -97,7 +125,9 @@
   {/if}
 
   <div bind:this={scroller} class="scroller">
-    {#if found}
+    {#if !catalog}
+      <p class="hint">Loading emoji…</p>
+    {:else if found}
       {#if found.length}
         <div class="tiles">
           {#each found as entry (entry[1])}{@render cell(entry)}{/each}
@@ -114,8 +144,8 @@
       {/if}
       {#each sections as section, i (section.name)}
         <h3 class="label" data-group={i}>{section.name}</h3>
-        <div class="tiles">
-          {#each section.items as entry (entry[1])}{@render cell(entry)}{/each}
+        <div class="tiles" use:lazySection={i} style:min-height={seen[i] ? undefined : '320px'}>
+          {#if seen[i]}{#each section.items as entry (entry[1])}{@render cell(entry)}{/each}{/if}
         </div>
       {/each}
     {/if}

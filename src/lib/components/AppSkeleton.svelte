@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
+  /** `pane`: only the chat area (used over the view while switching channels; the real rail and top bar stay). */
+  let { pane = false }: { pane?: boolean } = $props();
+
   // [name bar %, [line bar %...], redacted line?]
   const rows: [number, number[], boolean?][] = [
     [14, [62]],
@@ -32,9 +35,10 @@
   }
 </script>
 
-<div class="sk" role="status" aria-live="polite">
+<div class="sk" class:pane role="status" aria-live="polite">
   <span class="sr-only">Loading Delta</span>
 
+  {#if !pane}
   <aside class="sk-rail" aria-hidden="true">
     <div class="sk-rail-head">
       <button type="button" class="sk-mark" class:tilt tabindex="-1" onclick={tap} aria-hidden="true">
@@ -52,12 +56,15 @@
       <span class="bar" style="width: 34%"></span>
     </div>
   </aside>
+  {/if}
 
   <div class="sk-main" aria-hidden="true">
+    {#if !pane}
     <div class="sk-bar">
       <span class="bar" style="width: 96px"></span>
       <span class="bar faint" style="width: 64px"></span>
     </div>
+    {/if}
 
     <div class="sk-log">
       {#each rows as [name, lines, redacted], i (i)}
@@ -83,12 +90,16 @@
     </div>
   </div>
 
-  {#if slow}
+  {#if slow && !pane}
     <p class="sk-slow">Still loading. If this keeps up, check your connection or the server.</p>
   {/if}
 </div>
 
 <style>
+  .sk.pane {
+    min-height: 0;
+    height: 100%;
+  }
   .sk {
     position: relative;
     display: flex;
