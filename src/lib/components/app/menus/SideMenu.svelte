@@ -1,6 +1,7 @@
 <script lang="ts">
+  import type { IChannel, IGuild } from '$lib/types/delta';
   import { appearance, currentUser, sidemenu, theme } from '$lib/store.svelte';
-  import UserAvatar from '../UserAvatar.svelte';
+  import AccountMenu from './AccountMenu.svelte';
   import { writable } from 'svelte/store';
   import { Hash, Moon, Pin, PinOff, Sun, X } from '@lucide/svelte';
 
@@ -15,6 +16,29 @@
   } = $props();
 
   const resizer = writable<HTMLDivElement>();
+
+  // The pin button is hidden on phones, so a pinned flag saved on a desktop window is ignored there.
+  let wide = $state(typeof window === 'undefined' || window.innerWidth > 500);
+  const pinned = $derived(!!$appearance?.sideMenuPinned && wide);
+
+  // Publish the pinned rail's width as --pin-w. The top bar and the chat view read it, so they
+  // follow every change (pin, unpin, drag-resize, window resize) with no stale measurements.
+  $effect(() => {
+    const el = $sidemenu;
+    const root = document.documentElement;
+    if (!el || !pinned) {
+      root.style.setProperty('--pin-w', '0px');
+      return;
+    }
+    const sync = () => root.style.setProperty('--pin-w', el.offsetWidth + 'px');
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.setProperty('--pin-w', '0px');
+    };
+  });
 
   /// Menu Resizing Logic
   let firstLeft = 0;
@@ -55,14 +79,16 @@
   };
 </script>
 
+<svelte:window onresize={() => (wide = window.innerWidth > 500)} />
+
 <aside
   bind:this={$sidemenu}
-  data-open={$appearance?.sideMenuPinned ? 'true' : $sidemenu?.dataset.open || 'false'}
+  data-open={pinned ? 'true' : $sidemenu?.dataset.open || 'false'}
   class="rail"
   aria-label="sidemenu"
 >
   <div class="rail-head">
-    {#if !$appearance?.sideMenuPinned}
+    {#if !pinned}
       <button
         title="Close channels"
         class="rail-btn"
@@ -74,8 +100,8 @@
       </button>
     {/if}
     <h2>{guild.name}</h2>
-    {#if window.innerWidth > 500}
-      {#if $appearance?.sideMenuPinned}
+    {#if wide}
+      {#if pinned}
         <button
           title="Unpin channels"
           class="rail-btn"
@@ -111,8 +137,7 @@
   </nav>
 
   <div id="user-settings" class="account">
-    <UserAvatar author={$currentUser} size={28} />
-    <span class="account-name">{$currentUser.username}</span>
+    <AccountMenu />
     <button
       class="rail-btn"
       title={$theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
@@ -126,14 +151,14 @@
     </button>
   </div>
 </aside>
-{#if $appearance?.sideMenuPinned}
+{#if pinned}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
     bind:this={$resizer}
     role="separator"
     aria-orientation="vertical"
     class="grip"
-    style="transform: translateX({$sidemenu?.getBoundingClientRect().right - 5.5 || 0}px)"
+    style="transform: translateX(calc(var(--pin-w, 0px) - 5.5px))"
     onmousedown={handleMouseDown}
   ></div>
 {/if}
@@ -247,17 +272,9 @@
     align-items: center;
     gap: 8px;
     height: 52px;
-    padding: 0 6px 0 12px;
+    padding: 0 6px 0 8px;
     background: var(--background-color);
     border-top: 1px solid var(--rule);
-  }
-  .account-name {
-    flex: 1;
-    min-width: 0;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .account .rail-btn {
     color: var(--muted);

@@ -3,7 +3,8 @@
   import EmojiMenu from './menus/EmojiMenu.svelte';
   import { serverInfo } from '$lib/api/server';
   import { SendHorizontal, Smile } from '@lucide/svelte';
-  import { sendMessage } from '$lib/api/message';
+  import { queueSend } from '$lib/api/outbox';
+  import Outbox from './Outbox.svelte';
   import { chatBox, draft, heights } from '$lib/store.svelte';
 
   let { guildId, channelId } = $props();
@@ -15,13 +16,8 @@
     if (!message) return;
     draft.set('');
 
-    await sendMessage({
-      content: message,
-      guildId,
-      channelId,
-    });
-
-    return;
+    // tracked in the outbox: a failure shows Retry/Edit instead of losing the message
+    queueSend({ content: message, guildId, channelId });
   }
 
   // one popover at a time above the composer
@@ -107,6 +103,7 @@
     <span class="gif-tag">GIF</span>
   </button>
   {/if}
+  <Outbox {channelId} />
   {#if panel}
     <div
       class="popover"
@@ -174,6 +171,7 @@
     position: relative;
     display: flex;
     align-items: flex-end;
+    flex-wrap: wrap;
     gap: 6px;
     width: 100%;
     padding: 8px 12px;

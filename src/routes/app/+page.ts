@@ -1,7 +1,8 @@
+import { getToken } from '$lib/api/session';
 import { redirect } from '@sveltejs/kit';
 
 export function load() {
-  const token = localStorage.getItem('token');
+  const token = getToken();
 
   if (!token) return redirect(303, '/');
 

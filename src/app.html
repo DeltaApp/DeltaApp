@@ -5,11 +5,31 @@
     <link rel="icon" href="%sveltekit.assets%/delta.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
+    <link rel="stylesheet" href="/boot.css" />
     <title>DeltaApp</title>
     %sveltekit.head%
   </head>
 
   <body data-sveltekit-preload-data="tap">
+    <div id="boot" aria-hidden="true">
+      <div class="rail">
+        <div class="head"><span class="b" style="width: 40%"></span></div>
+        <div class="chans">
+          <span class="b" style="width: 52%"></span><span class="b" style="width: 68%"></span>
+          <span class="b" style="width: 44%"></span><span class="b" style="width: 58%"></span>
+        </div>
+      </div>
+      <div class="main">
+        <div class="bar-top"><span class="b" style="width: 96px"></span></div>
+        <div class="log">
+          <div class="row"><span class="a"></span><div class="body"><span class="b" style="width: 120px"></span><span class="b" style="width: 62%"></span></div></div>
+          <div class="row"><span class="a"></span><div class="body"><span class="b" style="width: 90px"></span><span class="b" style="width: 78%"></span><span class="b" style="width: 41%"></span></div></div>
+          <div class="row"><span class="a"></span><div class="body"><span class="b" style="width: 110px"></span><span class="b" style="width: 54%"></span></div></div>
+        </div>
+        <div class="comp"><span class="b" style="width: 120px"></span></div>
+      </div>
+    </div>
     <div style="display: contents">%sveltekit.body%</div>
+    <script src="/theme-init.js"></script>
   </body>
 </html>

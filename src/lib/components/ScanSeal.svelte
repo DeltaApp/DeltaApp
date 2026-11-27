@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
-   * Shown only where the on-device classifier really ran (the /imgscan page today).
-   * It never appears on chat images, which are not scanned.
+   * Shown only where the on-device classifier really ran: the /imgscan page, and chat images when
+   * the person has turned on image scanning in Settings. It is never shown for unscanned images.
    */
   let { state }: { state: 'scanning' | 'clear' | 'flagged' } = $props();
 

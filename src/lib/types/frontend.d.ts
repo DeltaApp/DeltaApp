@@ -1,5 +1,7 @@
 type IAppearance = Partial<{
   sideMenuPinned: boolean;
+  /** check message images with the on-device classifier (opt-in) */
+  scanImages: boolean;
   css: Partial<{
     '--background-color': string;
     '--other-background': string;

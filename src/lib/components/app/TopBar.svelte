@@ -15,10 +15,10 @@
     channels: Pick<IChannel, 'id' | 'name' | 'type'>[];
   } = $props();
 
-  let updateAvailable = $state<boolean>();
+  // same rule as SideMenu: the pin only applies on windows wider than a phone
+  const railPinned = () => !!$appearance?.sideMenuPinned && window.innerWidth > 500;
 
-  // when the channel rail is pinned it sits over the left edge, so the bar content clears it
-  const padLeft = $derived(($appearance?.sideMenuPinned && $sidemenu?.clientWidth) || 0);
+  let updateAvailable = $state<boolean>();
 
   onMount(async () => {
     // mostly a check for development, but who knows if it'll be useful in the future for prod
@@ -64,7 +64,7 @@
       target.role === 'separator'
     )
       return;
-    if (target.ariaLabel !== 'sidemenu-button' && !$appearance?.sideMenuPinned)
+    if (target.ariaLabel !== 'sidemenu-button' && !railPinned())
       $sidemenu.dataset.open = 'false';
     if (target.ariaLabel !== 'membersmenu-button') $membersmenu.dataset.open = 'false';
   }
@@ -102,7 +102,7 @@
     [$sidemenu, $membersmenu].map((CurrentMenu, i, arr) => {
       // if the other menu is opened, ignore the swipe
       if (arr[(i + 1) % arr.length].dataset.open === 'true') return;
-      if (CurrentMenu.ariaLabel === 'sidemenu' && $appearance?.sideMenuPinned) return;
+      if (CurrentMenu.ariaLabel === 'sidemenu' && railPinned()) return;
 
       let newX = firstPos[i] + deltaX;
 
@@ -133,7 +133,7 @@
     menu.style.transform = '';
 
     // check if the menu is the sidemenu & if it is pinned
-    if (menu.ariaLabel === 'sidemenu' && $appearance?.sideMenuPinned) return;
+    if (menu.ariaLabel === 'sidemenu' && railPinned()) return;
 
     let bounding = Math.abs(
       menu.ariaLabel === 'membersmenu'
@@ -174,7 +174,7 @@
   }
 </script>
 
-<header bind:clientHeight={heights[0]} class="topbar" style="padding-left: calc({padLeft}px + 8px)">
+<header bind:clientHeight={heights[0]} class="topbar" style="padding-left: calc(var(--pin-w, 0px) + 8px)">
   <button
     aria-label="sidemenu-button"
     title="Toggle channels"

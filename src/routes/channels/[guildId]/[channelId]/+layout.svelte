@@ -9,6 +9,7 @@
   import { io, type Socket } from 'socket.io-client';
   import { writable } from 'svelte/store';
   import TopBar from '$lib/components/app/TopBar.svelte';
+  import ConnectionBanner from '$lib/components/app/ConnectionBanner.svelte';
   import MembersMenu from '$lib/components/app/menus/MembersMenu.svelte';
   import { WebSocketOP } from '$lib/types/values';
   import type { IMessage } from '$lib/types/delta';
@@ -147,15 +148,21 @@
     $socket?.disconnect();
   });
 
-  const MainSideMenuPinned = $derived(($appearance?.sideMenuPinned && $sidemenu?.clientWidth) || 0);
 </script>
 
 <TopBar {...data} />
+<ConnectionBanner />
 <MembersMenu {...data} />
 <SideMenu {...data} />
-<div
-  style="width: calc(100dvw - {MainSideMenuPinned}px); transform: translateX({MainSideMenuPinned}px);"
->
+<div class="view">
   {@render children()}
 </div>
 <ContextMenu />
+
+<style>
+  /* the pinned rail is fixed, so the view just leaves room for it (see SideMenu) */
+  .view {
+    margin-left: var(--pin-w, 0px);
+    min-width: 0;
+  }
+</style>

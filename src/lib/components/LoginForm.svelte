@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { setToken } from '$lib/api/session';
   import functions from '$lib/api/tauri';
 
   let { children } = $props();
@@ -27,7 +28,7 @@
       const response = await functions.login({ username, handle, password });
 
       if (response.token) {
-        localStorage.setItem('token', response.token);
+        await setToken(response.token);
         location.assign('/app');
         return;
       }

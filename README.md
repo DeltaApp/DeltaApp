@@ -1,5 +1,3 @@
-# ⚠️ Project is now on **Standby** to focus on Delta rewrite ⚠️
-
 # Delta App
 silly version @ https://s.ily.cat
 
@@ -10,6 +8,33 @@ silly version @ https://s.ily.cat
 - Create an update key pair, change the key in /src-tauri/config/ with your own and create environment variables in your system for the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if set
 
 then compile and run the app!
+
+# Session storage
+
+The sign-in token is stored differently in the two builds (`src/lib/api/session.ts`):
+
+- **Tauri app:** the operating system keyring (Keychain, Credential Manager or Secret Service). A token left in `localStorage` by an older version is moved there on first launch. If the keyring is not available (for example Linux without a Secret Service), the app falls back to `localStorage` so sign-in still works.
+- **Web build:** `localStorage`. A static page has no secure store. A safer web setup needs the backend to issue an HttpOnly cookie.
+
+Run the storage tests with `npx tsx tests/session.test.mts`.
+
+# Content security policy and allowed servers
+
+Production builds ship a Content-Security-Policy `<meta>` tag, defined in `svelte.config.js`. It applies to the web build and the Tauri app alike, so one policy covers both. In short:
+
+- Scripts only from the app itself (`'self'` plus WebAssembly for the on-device image classifier). No inline or remote scripts, no `eval`.
+- Requests only to the app itself, the Tauri command channel and the allowed servers (below).
+- Images from any `https:` host (avatars and shared images), nothing else cross-origin.
+- No plugins, frames or `<base>` changes.
+- It is off in `pnpm dev`, which needs inline scripts and a hot-reload socket.
+
+By default the only allowed server is `https://api.deltaapp.net`. To build for another server, list its origin when building. This extends both the CSP and the sign-in screen's "Login server" choice:
+
+```sh
+DELTA_SERVERS="https://chat.example.org https://chat2.example.org" pnpm build
+```
+
+If you build the Tauri app for a custom server, also add the same origin to the HTTP permission list in `src-tauri/capabilities/default.json` (see "Network permissions" above). Typing an address that is not in the list shows an error that names the allowed hosts.
 
 # Network permissions (Tauri)
 

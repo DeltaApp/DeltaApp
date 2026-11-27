@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { IChannel, IUser } from '$lib/types/delta';
   import { membersmenu } from '$lib/store.svelte';
   import { X } from '@lucide/svelte';
   import UserAvatar from '../UserAvatar.svelte';

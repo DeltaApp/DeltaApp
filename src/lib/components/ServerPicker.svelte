@@ -2,6 +2,8 @@
   import {
     DEFAULT_SERVER,
     getServer,
+    ALLOWED_SERVERS,
+    isAllowed,
     isInsecure,
     loadServerInfo,
     normalizeServer,
@@ -25,11 +27,16 @@
   }
 
   async function apply(next: string) {
-    const base = setServer(next);
-    if (!base) {
+    const wanted = normalizeServer(next);
+    if (!wanted) {
       error = 'Enter a web address such as https://chat.example.org';
       return;
     }
+    if (!isAllowed(wanted)) {
+      error = `This build can only connect to: ${ALLOWED_SERVERS.map((s) => new URL(s).host).join(', ')}. A server host can add more when building the app.`;
+      return;
+    }
+    const base = setServer(wanted)!;
     busy = true;
     current = base;
     await loadServerInfo(base);

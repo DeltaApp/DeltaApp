@@ -3,6 +3,7 @@
   import { error } from '@sveltejs/kit';
   import AstTree from './ASTTree.svelte';
   import UserAvatar from '../UserAvatar.svelte';
+  import MessageImage from './MessageImage.svelte';
   import parse from './parser/index';
   import type { IMessage } from '$lib/types/delta';
 
@@ -92,12 +93,11 @@
         <div class="embeds">
           {#each embeds as embed}
             {#if embed.type === 'image'}
-              <img
+              <MessageImage
                 src={embed.image!.url}
                 alt="Image shared by {author.username}"
                 width={embed.image!.width}
                 height={embed.image!.height}
-                loading="lazy"
               />
             {/if}
           {/each}
@@ -219,13 +219,5 @@
   }
   .embeds {
     padding: 4px 0 6px;
-  }
-  .embeds img {
-    display: block;
-    max-width: min(100%, 420px);
-    height: auto;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--rule);
-    pointer-events: none;
   }
 </style>

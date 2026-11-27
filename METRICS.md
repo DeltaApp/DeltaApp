@@ -64,11 +64,12 @@ scrape_configs:
   `outcome="ok"` means the server's response contained a token. Any other result, including an unreachable
   server, is `error`. The username, handle, password and token are never recorded. It only counts attempts made
   through the Tauri commands.
-- **`delta_image_scans_total`** and **`delta_image_scan_duration_seconds`**: `src/routes/imgscan/+page.svelte`,
-  for images checked on the standalone scanner page. A result with a combined score above `0.7` is `flagged`,
-  otherwise `clear`. If the image could not be read or scanned, it counts as `error`. Duration is
-  measured in the browser, from the start of a scan to the classifier's answer. The scanner is not yet wired
-  into message images, so these metrics only move when the scanner page is used.
+- **`delta_image_scans_total`** and **`delta_image_scan_duration_seconds`**: recorded for images checked on the
+  standalone scanner page (`src/routes/imgscan/+page.svelte`) and, when the person turns on "Check images on
+  this device" in Settings, for images in messages (`src/lib/api/nsfw/scanner.ts`). A combined score above `0.7`
+  is `flagged`, otherwise `clear`. A scan that fails or times out counts as `error`. Images that cannot be read
+  because their server does not allow it are not scanned and are not counted. Duration is measured from sending
+  the pixels to the classifier until its answer. With the setting off, message images are never scanned.
 
 ### Example output (excerpt)
 

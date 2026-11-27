@@ -57,3 +57,16 @@ export const draft = writable<string | undefined>();
  * used for navigating to a certain message
  */
 export const messageLinking = writable<string>();
+
+/** A message the person sent that the server has not confirmed yet, or that failed. */
+export type OutboxItem = {
+  id: string;
+  guildId: string;
+  channelId: string;
+  content?: string;
+  embeds?: IMessage['embeds'];
+  status: 'sending' | 'failed';
+  error?: string;
+};
+
+export const outbox = writable<OutboxItem[]>([]);

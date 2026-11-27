@@ -1,3 +1,5 @@
+import { getToken } from '$lib/api/session';
+import type { IMessage } from '$lib/types/delta';
 import { error } from '@sveltejs/kit';
 import functions from './tauri';
 import { apiUrl } from './server';
@@ -16,7 +18,7 @@ export async function sendMessage({
   if (!content && !embeds) return error(400, 'No content or embeds provided');
   if (!channelId) return error(400, 'Invalid channel ID');
 
-  const token = localStorage.getItem('token');
+  const token = getToken();
   if (!token) return error(401, 'Unauthorized');
 
   const result = await fetch(
@@ -34,8 +36,8 @@ export async function sendMessage({
     },
   ).catch(console.error);
 
-  if (!result || !result.ok)
-    return error(result?.status || 500, result?.statusText || 'Internal Server Error');
+  if (!result) return error(503, 'Could not reach the server.');
+  if (!result.ok) return error(result.status || 500, result.statusText || 'Internal Server Error');
 
   const data: IMessage = await result.json().catch(console.error);
 
@@ -63,7 +65,7 @@ export async function getMessages({
 }): Promise<{ currentPage: number; pages: number; messages: IMessage[] }> {
   if (!guildId || !channelId) return error(400, 'Invalid guild or channel ID');
 
-  const token = localStorage.getItem('token');
+  const token = getToken();
   if (!token) return error(401, 'Unauthorized');
 
   if (!(page || around || before || after)) page = 1;
@@ -78,8 +80,8 @@ export async function getMessages({
     },
   ).catch(console.error);
 
-  if (!result || !result.ok)
-    return error(result?.status || 500, result?.statusText || 'Internal Server Error');
+  if (!result) return error(503, 'Could not reach the server.');
+  if (!result.ok) return error(result.status || 500, result.statusText || 'Internal Server Error');
 
   const data = await result.json().catch(console.error);
 
@@ -110,7 +112,7 @@ export async function deleteMessage({
   channelId,
   id,
 }: Pick<IMessage, 'guildId' | 'channelId' | 'id'>) {
-  const token = localStorage.getItem('token');
+  const token = getToken();
   if (!token) return error(401, 'Unauthorized');
 
   const result = await fetch(
@@ -123,8 +125,8 @@ export async function deleteMessage({
     },
   ).catch(console.error);
 
-  if (!result || !result.ok)
-    return error(result?.status || 500, result?.statusText || 'Internal Server Error');
+  if (!result) return error(503, 'Could not reach the server.');
+  if (!result.ok) return error(result.status || 500, result.statusText || 'Internal Server Error');
 
   return;
 }

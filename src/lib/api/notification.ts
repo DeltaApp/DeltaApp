@@ -1,3 +1,4 @@
+import type { IMessage } from '$lib/types/delta';
 import {
   isPermissionGranted,
   requestPermission,
@@ -29,7 +30,7 @@ export async function sendTauriNotification(
     });
 }
 
-let lastNotification: number;
+let lastNotification: ReturnType<typeof setTimeout> | undefined;
 
 export async function showMessageOverlay(message: IMessage) {
   if (!isTauri()) return false;

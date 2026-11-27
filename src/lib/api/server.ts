@@ -5,6 +5,16 @@ export const DEFAULT_SERVER = 'https://api.deltaapp.net';
 
 const KEY = 'server';
 
+/** Servers this build may talk to: the default plus origins listed in DELTA_SERVERS at build time. */
+export const ALLOWED_SERVERS: string[] = [
+  DEFAULT_SERVER,
+  ...(typeof __DELTA_SERVERS__ === 'string' ? __DELTA_SERVERS__ : '').split(/\s+/).filter(Boolean),
+]
+  .map((s) => normalizeServer(s))
+  .filter((s): s is string => !!s);
+
+export const isAllowed = (base: string) => ALLOWED_SERVERS.includes(base);
+
 /** What a server may say about itself. Every field is optional; see `loadServerInfo`. */
 export interface ServerInfo {
   /** Display name of the service, e.g. "Delta". Falls back to the host name. */
@@ -47,7 +57,8 @@ export function isInsecure(base: string): boolean {
 export function getServer(): string {
   try {
     const saved = localStorage.getItem(KEY);
-    return (saved && normalizeServer(saved)) || DEFAULT_SERVER;
+    const base = saved && normalizeServer(saved);
+    return base && isAllowed(base) ? base : DEFAULT_SERVER;
   } catch {
     return DEFAULT_SERVER;
   }
@@ -56,7 +67,7 @@ export function getServer(): string {
 /** Remember the server (or forget it, when given the default). Returns the normalised URL. */
 export function setServer(input: string): string | undefined {
   const base = normalizeServer(input);
-  if (!base) return undefined;
+  if (!base || !isAllowed(base)) return undefined;
   try {
     if (base === DEFAULT_SERVER) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, base);

@@ -44,9 +44,10 @@
     }
 
     // observe chatbox for resizing
-    new ResizeObserver(ChatLength).observe($chatBox!);
+    const chatObserver = new ResizeObserver(ChatLength);
+    chatObserver.observe($chatBox!);
     // body resize observer
-    new ResizeObserver(() => {
+    const bodyObserver = new ResizeObserver(() => {
       if (
         $messageContainer && // if user scrolled up 2x their viewport or more, don't scroll down
         $messageContainer.scrollHeight - 3 * window.innerHeight <= $messageContainer.scrollTop
@@ -56,7 +57,13 @@
           behavior: 'instant',
         });
       }
-    }).observe(document.body);
+    });
+    bodyObserver.observe(document.body);
+    // stop observing when leaving the channel (settings, scanner, logout)
+    stopObservers = () => {
+      chatObserver.disconnect();
+      bodyObserver.disconnect();
+    };
 
     // on keydown focus chatbox
     document.onkeydown = (e) => {
@@ -87,7 +94,11 @@
   });
 
   // remove the message linking on page change
-  onDestroy(() => messageLinking.set(''));
+  let stopObservers = () => {};
+  onDestroy(() => {
+    stopObservers();
+    messageLinking.set('');
+  });
 
   messageLinking.subscribe(async (messageId) => {
     if (!messageId) return;
@@ -184,7 +195,7 @@
   });
 
   function ChatLength() {
-    if (!$messageContainer.parentElement) return;
+    if (!$messageContainer?.parentElement) return;
 
     $messageContainer.parentElement.style.height = `calc(100dvh - ${heights[0]}px - ${heights[1]}px)`;
 

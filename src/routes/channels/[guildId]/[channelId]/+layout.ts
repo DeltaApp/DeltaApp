@@ -1,3 +1,4 @@
+import { getToken } from '$lib/api/session';
 export const prerender = false;
 export const ssr = false;
 import { error, redirect } from '@sveltejs/kit';
@@ -9,7 +10,7 @@ import { ChannelPermissions } from '$lib/types/values';
 import type { IUser, IGuild } from '$lib/types/delta';
 
 export const load: LayoutLoad = async ({ params, fetch }) => {
-  const token = localStorage.getItem('token');
+  const token = getToken();
 
   if (!token) return redirect(303, '/');
 

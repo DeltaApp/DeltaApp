@@ -3,10 +3,13 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import UnoCSS from 'unocss/vite';
 
 const host = process.env.TAURI_DEV_HOST;
+// extra server origins this build may talk to (space separated), also used for the CSP in svelte.config.js
+const servers = (process.env.DELTA_SERVERS ?? '').trim();
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [UnoCSS({}), sveltekit()],
+  define: { __DELTA_SERVERS__: JSON.stringify(servers) },
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent vite from obscuring rust errors

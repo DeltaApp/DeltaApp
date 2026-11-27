@@ -6,7 +6,7 @@
   import { deleteUser } from '$lib/api/user';
   import { AtSign, ClipboardPen, Eye, Moon, PencilOff, Sun, Trash2, UserX } from '@lucide/svelte';
   import { Roles } from '$lib/types/values';
-  import type { IUser } from '$lib/types/delta';
+  import type { IMessage, IUser } from '$lib/types/delta';
 
   let menu = writable<HTMLElement | undefined>();
   let dialog = writable<HTMLDialogElement | undefined>();

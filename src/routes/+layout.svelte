@@ -8,13 +8,23 @@
   import { NSFWClient } from '$lib/api/nsfw/nsfw.client';
   import '@fontsource-variable/public-sans';
   import { isTauri } from '@tauri-apps/api/core';
+  import { navigating, page } from '$app/state';
+  import AppSkeleton from '$lib/components/AppSkeleton.svelte';
   import { loadServerInfo } from '$lib/api/server';
 
   let { children } = $props();
   let mounted = $state(false);
+  // first entry into the chat (sign-in or reload) waits on several requests; channel switches do not
+  const entering = $derived(
+    !!navigating.to?.url.pathname.startsWith('/channels') &&
+      !page.url.pathname.startsWith('/channels'),
+  );
+  const skeleton = $derived(!mounted || entering);
 
   onMount(async () => {
     mounted = true;
+    // hand over from the static first-paint skeleton in app.html (the Svelte one takes over if still loading)
+    document.getElementById('boot')?.remove();
     // what the configured server says about itself (name, GIF search); defaults when it says nothing
     loadServerInfo();
     // load nsfw client
@@ -79,17 +89,9 @@
   }
 </script>
 
-<div
-  class="shell"
-  style={!mounted || !$appearance?.sideMenuPinned
-    ? 'justify-content: center; align-items: center;'
-    : ''}
->
-  {#if !mounted}
-    <div class="boot" role="status" aria-live="polite">
-      <span class="boot-ring" aria-hidden="true"></span>
-      <span>Loading Delta</span>
-    </div>
+<div class="shell">
+  {#if skeleton}
+    <AppSkeleton />
   {:else}
     {@render children()}
   {/if}
@@ -101,20 +103,5 @@
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
-  }
-  .boot {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--muted);
-    font-size: var(--fs-ui);
-  }
-  .boot-ring {
-    width: 18px;
-    height: 18px;
-    border: 2px solid var(--rule);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.9s linear infinite;
   }
 </style>

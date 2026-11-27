@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { NSFWClient } from '$lib/api/nsfw/nsfw.client';
   import { fileToImageData } from '$lib/api/nsfw/utils';
+  import { classify } from '$lib/api/nsfw/scanner';
   import ScanSeal from '$lib/components/ScanSeal.svelte';
   import { inc, observe } from '$lib/api/metrics';
 
@@ -19,13 +20,7 @@
     worker.onResult = (predictions) => {
       scanning = false;
 
-      const porn = predictions.find((p) => p.className === 'Porn')?.probability ?? 0;
-      const hentai = predictions.find((p) => p.className === 'Hentai')?.probability ?? 0;
-      const sexy = predictions.find((p) => p.className === 'Sexy')?.probability ?? 0;
-
-      const score = porn + hentai + sexy;
-
-      outcome = score > 0.7 ? 'flagged' : 'clear';
+      outcome = classify(predictions);
 
       observe('delta_image_scan_duration_seconds', (performance.now() - startedAt) / 1000);
       inc('delta_image_scans_total', { result: outcome });
@@ -64,6 +59,7 @@
 </svelte:head>
 
 <main class="scanner">
+  <p class="back"><a href="/app">← Back to chat</a></p>
   <h1>Image scanner</h1>
   <p class="lede">
     The image is classified by a model that runs in this app. It is not uploaded anywhere.
@@ -106,6 +102,9 @@
 </main>
 
 <style>
+  .back {
+    margin: 0;
+  }
   .scanner {
     display: flex;
     flex-direction: column;

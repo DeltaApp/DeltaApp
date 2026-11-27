@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { sendMessage } from '$lib/api/message';
+  import { queueSend } from '$lib/api/outbox';
   import functions from '$lib/api/tauri';
   import { apiUrl, serverInfo } from '$lib/api/server';
   import { Search, X } from '@lucide/svelte';
@@ -109,7 +109,7 @@
   async function send(gif: GIF_OBJECT) {
     const full = gif.media_formats.gif;
     onclose();
-    await sendMessage({
+    queueSend({
       embeds: [
         {
           type: 'image',
