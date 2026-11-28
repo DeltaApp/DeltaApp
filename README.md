@@ -92,3 +92,25 @@ Guard rails (see `src-tauri/src/metrics.rs`):
 - Nothing about users, channels, guilds, message text or tokens is recorded.
 - Only loopback addresses are accepted. To scrape from another machine, also set `DELTA_METRICS_ALLOW_REMOTE=1` and put the port behind your own network controls.
 - This repo has no API server. Server-side metrics (request rates, latency, socket counts) belong in the Delta backend; this exporter covers what only the client can see.
+## Donations
+
+The app has a quiet **Support Delta** page (`/donate`, reachable from the account menu and Settings).
+There are no pop-ups or banners. The official link is a fixed, frozen constant in `src/lib/donate.ts`
+(`https://deltaapp.net/donate`); it is not read from env, settings or the server.
+
+An API host can show its **own** link above it by serving `GET /donate` on the API origin:
+
+```json
+{ "name": "Chat Co", "url": "https://ko-fi.com/chatco" }
+```
+
+| Field  | Required | Notes |
+| ------ | -------- | ----- |
+| `url`  | yes      | Must be `https://`, no username or password. Anything else is ignored. |
+| `name` | no       | Shown as "Support {name}" (max 60 characters). Defaults to the link's host. |
+
+The link is requested only when the Support page opens (never at app start) and fades in when it arrives; the page doesn't wait for it. The short "Hosting your own?" tip is shown only when the person signed in to a server of their own (the sign-in "Login server" picker).
+
+If the route is missing, errors, times out (4 s) or returns another shape, no host link is shown and
+nothing else changes. The route should send the same CORS headers as `/info`. It is the API server's
+link, not a per-guild one; a per-guild link is not supported yet.

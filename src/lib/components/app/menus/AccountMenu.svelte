@@ -2,7 +2,7 @@
   import { currentUser } from '$lib/store.svelte';
   import UserAvatar from '../UserAvatar.svelte';
   import { goto } from '$app/navigation';
-  import { ChevronUp, LogOut, ScanEye, Settings } from '@lucide/svelte';
+  import { ChevronUp, Heart, LogOut, ScanEye, Settings } from '@lucide/svelte';
   import { tick } from 'svelte';
 
   let root = $state<HTMLDivElement>();
@@ -82,6 +82,10 @@
       <button type="button" role="menuitem" class="item" onclick={() => go('/imgscan')}>
         <ScanEye size={16} />
         <span>Image scanner</span>
+      </button>
+      <button type="button" role="menuitem" class="item" onclick={() => go('/donate')}>
+        <Heart size={16} />
+        <span>Support Delta</span>
       </button>
       <hr class="sep" />
       <button type="button" role="menuitem" class="item danger" onclick={logout}>

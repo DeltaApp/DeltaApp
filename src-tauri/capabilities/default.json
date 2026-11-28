@@ -23,6 +23,9 @@
       "allow": [
         {
           "url": "deltaapp://open/*"
+        },
+        {
+          "url": "https://deltaapp.net/donate"
         }
       ]
     }

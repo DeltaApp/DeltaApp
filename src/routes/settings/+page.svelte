@@ -86,6 +86,17 @@
     </label>
   </section>
 
+  <section aria-labelledby="s-support">
+    <h2 id="s-support">Support</h2>
+    <a class="row link" href="/donate">
+      <span>
+        Support Delta
+        <small>Optional. Delta is free to use either way.</small>
+      </span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </section>
+
   <section aria-labelledby="s-account">
     <h2 id="s-account">Account</h2>
     <dl class="facts">
@@ -184,6 +195,13 @@
     background: var(--higher-color);
     border: 1px solid var(--rule);
     border-radius: var(--radius);
+  }
+  a.row {
+    color: inherit;
+    text-decoration: none;
+  }
+  a.row:hover {
+    border-color: var(--muted);
   }
   .row span {
     display: flex;
