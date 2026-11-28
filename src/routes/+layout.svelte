@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../app.scss';
-  import { hideBoot } from '$lib/boot';
+  import { hideBoot, needsSkeleton } from '$lib/boot';
   import 'virtual:uno.css';
   import { onMount } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
@@ -20,7 +20,8 @@
     !!navigating.to?.url.pathname.startsWith('/channels') &&
       !page.url.pathname.startsWith('/channels'),
   );
-  const skeleton = $derived(!mounted || entering);
+  // pages that load nothing (settings, donate, terms...) render straight away, with no skeleton
+  const skeleton = $derived((!mounted && needsSkeleton(page.url.pathname)) || entering);
 
   onMount(async () => {
     mounted = true;
