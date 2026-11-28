@@ -1,5 +1,6 @@
 <script lang="ts">
   import '../app.scss';
+  import { hideBoot } from '$lib/boot';
   import 'virtual:uno.css';
   import { onMount } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
@@ -23,8 +24,8 @@
 
   onMount(async () => {
     mounted = true;
-    // hand over from the static first-paint skeleton in app.html (the Svelte one takes over if still loading)
-    document.getElementById('boot')?.remove();
+    // the in-place skeleton above is showing the same thing, so the early one can go
+    hideBoot();
     // what the configured server says about itself (name, GIF search); defaults when it says nothing
     loadServerInfo();
     // load nsfw client
