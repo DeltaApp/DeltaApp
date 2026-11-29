@@ -11,6 +11,10 @@ export enum WebSocketOP {
   MESSAGE_CREATE = 3,
   MESSAGE_UPDATE = 4,
   MESSAGE_DELETE = 5,
+  /** sent only to a mentioned user, with the message as payload */
+  MENTION = 6,
+  /** client -> server, must be the first frame: { type: 'Bearer', token } */
+  IDENTIFY = 7,
 }
 
 export enum ChannelTypes {

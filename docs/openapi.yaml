@@ -1,0 +1,720 @@
+openapi: 3.1.0
+info:
+  title: Delta server API (as used by the Delta client)
+  version: 1.0.0
+  summary: Every HTTP route and realtime event the Delta web and desktop client calls.
+  description: |
+    This document describes the contract the **client** relies on. It was written from the client code,
+    not generated from the server, so treat `x-delta-status` as the source of truth for how sure we are:
+
+    | `x-delta-status` | Meaning |
+    | ---------------- | ------- |
+    | `required`       | The client cannot work without it. |
+    | `optional`       | The client asks for it and falls back silently when it is missing, errors or times out (4 s). |
+    | `staff`          | Used only for staff accounts; the server must enforce permissions itself. |
+    | `proposed`       | The client calls it, but the server side is a proposal that may not exist yet. |
+
+    ## Conventions
+
+    - **Base URL.** The "server" is whatever API origin the person chose at sign-in (default
+      `https://api.deltaapp.net`). All paths below are relative to it. Origins must be listed at build
+      time (`DELTA_SERVERS`, see README "CSP and allowed servers").
+    - **Reference backend.** The server side is [`DeltaApp/DeltaGO`](https://github.com/DeltaApp/DeltaGO)
+      (branch `feat/claude-test-rewrite`: Go, Gin, PostgreSQL, native WebSockets). Where this file and that
+      code differ, the code wins; open an issue or fix this file. The API is served at the root **and** under
+      `/v1`; the client uses the root. Default port `7831`.
+    - **Same code, two clients.** The web build calls the API with the browser's `fetch`; the Tauri app uses
+      `@tauri-apps/plugin-http` for most calls and a Rust command for `/auth/*`. The wire format is the same.
+      Browser calls need CORS (`Authorization`, `Content-Type`; methods `GET POST DELETE`); the Tauri HTTP
+      plugin does not.
+    - **Auth.** `Authorization: Bearer <token>`, with the token returned by login/register. The client stores
+      it in the OS keyring (Tauri) or `localStorage` (web).
+    - **Errors.** Any non-2xx response may carry `{ "message": "..." }`. The client shows `message` when it
+      is a string, otherwise the HTTP status text.
+    - **IDs.** Opaque strings. `@me` is accepted wherever a guild id is expected (direct messages) and as a
+      user id for the current user.
+    - **Future-proofing.** The client ignores unknown fields, so servers may add fields freely. Do not
+      remove or retype a documented field without bumping `info.version`. Optional routes may be added
+      later under the same rules.
+  license:
+    name: Same as the Delta repository
+    identifier: NOASSERTION
+servers:
+  - url: https://api.deltaapp.net
+    description: Default server. Replaced by the "Login server" chosen at sign-in.
+tags:
+  - name: Server
+    description: Information a server publishes about itself.
+  - name: Auth
+    description: Sign in and account creation. Called from Rust on the desktop app.
+  - name: Users
+    description: The current user, and staff-only user actions.
+  - name: Guilds
+    description: Guilds, their channels and members.
+  - name: Messages
+    description: Reading, sending and deleting messages.
+  - name: GIF
+    description: Provider-backed GIF search, proxied by the server so API keys stay server-side.
+  - name: Realtime
+    description: Plain WebSocket at `GET /ws` (see `/ws` and `x-realtime`).
+security:
+  - bearer: []
+paths:
+  /info:
+    get:
+      tags: [Server]
+      operationId: getServerInfo
+      summary: Server self-description
+      description: |
+        Lets a server brand itself and describe optional features. Requested without credentials on app
+        start and when a server is picked at sign-in. Missing, failing or malformed answers fall back to
+        `{ name: <hostname>, gif: { enabled: true, endpoint: "/tenor" } }`.
+      x-delta-status: optional
+      security: []
+      responses:
+        '200':
+          description: Server information.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServerInfo' }
+              example:
+                name: My Server
+                gif: { enabled: true, provider: Tenor, endpoint: /tenor }
+        '404': { description: Not implemented by this server. The client uses defaults. }
+  /donate:
+    get:
+      tags: [Server]
+      operationId: getHostDonate
+      summary: The server host's donation link
+      description: |
+        Requested lazily, only when the Support page is opened, and without credentials. The link is
+        shown above the fixed Delta donation link. Missing route, errors, timeouts or any other shape
+        mean "no host link".
+      x-delta-status: optional
+      security: []
+      responses:
+        '200':
+          description: Donation link.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HostDonate' }
+              example: { name: Chat Co, url: 'https://ko-fi.com/chatco' }
+        '404': { description: Not implemented by this server. No host link is shown. }
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Sign in
+      description: Provide `password` and either `username` or `handle`.
+      x-delta-status: required
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Create an account
+      x-delta-status: required
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '201':
+          description: Account created and signed in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /users/@me:
+    get:
+      tags: [Users]
+      operationId: getCurrentUser
+      summary: The signed-in user
+      description: |
+        Called on every chat load. A missing `id` in the answer, or no answer, signs the person out
+        ("401 Unauthorized | Redirecting to login"). `guilds` is used to name the guild in notifications.
+      x-delta-status: required
+      responses:
+        '200':
+          description: The current user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
+  /users/{userId}:
+    get:
+      tags: [Users]
+      operationId: getUser
+      summary: A user (`@me` for the caller's private data)
+      x-delta-status: required
+      parameters:
+        - $ref: '#/components/parameters/userId'
+      responses:
+        '200':
+          description: The user. For `@me` this includes `handle` and `guilds`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Users]
+      operationId: deleteUser
+      summary: Delete a user (staff only)
+      description: |
+        Used by the "Delete user" context-menu item after the staff member types the username. DeltaGO
+        requires the `STAFF` role (bit `1`) and soft-deletes the user (`deleted`, `disabled`).
+      x-delta-status: staff
+      parameters:
+        - $ref: '#/components/parameters/userId'
+      responses:
+        '204': { description: Deleted. }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+  /guilds/{guildId}:
+    get:
+      tags: [Guilds]
+      operationId: getGuild
+      summary: A guild with its channels
+      description: |
+        The client keeps only the channels the person may see: a channel is shown when the user's id is in
+        `members` or `permissions` has the `PUBLIC` bit (`1`). An empty or invalid answer is shown as
+        "Guild not found".
+      x-delta-status: required
+      parameters:
+        - $ref: '#/components/parameters/guildId'
+      responses:
+        '200':
+          description: The guild.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Guild' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /guilds/{guildId}/channels:
+    get:
+      tags: [Guilds]
+      operationId: listGuildChannels
+      summary: Channels of a guild (paged)
+      description: Not called by the client yet; the channels come with `GET /guilds/{guildId}`.
+      x-delta-client: false
+      x-delta-status: optional
+      parameters:
+        - $ref: '#/components/parameters/guildId'
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Channels.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Error' }
+  /guilds/{guildId}/members:
+    post:
+      tags: [Guilds]
+      operationId: joinGuild
+      summary: Join a guild
+      description: Not called by the client yet (the path is shared with the member list).
+      x-delta-status: optional
+      parameters:
+        - $ref: '#/components/parameters/guildId'
+      responses:
+        '200': { description: Joined. }
+        '401': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [Guilds]
+      operationId: listGuildMembers
+      summary: Members of a guild
+      description: Wrapped in an object (`members`), not a bare array. Used for the member list and mentions.
+      x-delta-status: required
+      parameters:
+        - $ref: '#/components/parameters/guildId'
+      responses:
+        '200':
+          description: The members.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [members]
+                properties:
+                  members:
+                    type: array
+                    items: { $ref: '#/components/schemas/PublicUser' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /channels/{guildId}/{channelId}/messages:
+    get:
+      tags: [Messages]
+      operationId: listMessages
+      summary: Messages of a channel
+      description: |
+        The client sends `cache: no-store`. With none of the paging parameters it requests `page=1`.
+        Exactly one of `page`, `after`, `before` or `around` may be given (more than one is a 400). Messages
+        come back sorted oldest-first; `pages` is the total and `currentPage` the one returned. The client
+        treats `currentPage === pages` as "no older messages".
+      x-delta-status: required
+      parameters:
+        - $ref: '#/components/parameters/guildId'
+        - $ref: '#/components/parameters/channelId'
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: around
+          in: query
+          description: Message id to centre the window on (used when jumping to a linked message).
+          schema: { type: string }
+        - name: before
+          in: query
+          description: Only messages older than this message id.
+          schema: { type: string }
+        - name: after
+          in: query
+          description: Only messages newer than this message id.
+          schema: { type: string }
+      responses:
+        '200':
+          description: A page of messages.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessagePage' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Messages]
+      operationId: sendMessage
+      summary: Send a message
+      description: |
+        At least one of `content` or `embeds` is required (the client checks this before calling).
+        Before sending, the client rewrites plain `@name` words to `<@name>`; the server resolves
+        `<@...>` tokens into `mentions`. The sent message is also broadcast over the socket as
+        `MESSAGE_CREATE`; the client uses the HTTP response only to confirm success. Failures are kept
+        in the client's outbox with a Retry button: `401`/`403`/`429`/`5xx` get specific wording.
+      x-delta-status: required
+      parameters:
+        - $ref: '#/components/parameters/guildId'
+        - $ref: '#/components/parameters/channelId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewMessage' }
+      responses:
+        '200':
+          description: The stored message.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '500': { $ref: '#/components/responses/Error' }
+  /channels/{guildId}/{channelId}/messages/{messageId}:
+    delete:
+      tags: [Messages]
+      operationId: deleteMessage
+      summary: Delete a message
+      description: The server decides who may delete (author or staff). Others see it vanish via `MESSAGE_DELETE`.
+      x-delta-status: required
+      parameters:
+        - $ref: '#/components/parameters/guildId'
+        - $ref: '#/components/parameters/channelId'
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Deleted. The body is ignored. }
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /channels/{guildId}/{channelId}/{messageId}:
+    get:
+      tags: [Messages]
+      operationId: getMessage
+      summary: One message
+      description: Not called by the client yet.
+      x-delta-client: false
+      x-delta-status: optional
+      parameters:
+        - $ref: '#/components/parameters/guildId'
+        - $ref: '#/components/parameters/channelId'
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The message.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /healthz:
+    get:
+      tags: [Server]
+      operationId: health
+      summary: Readiness probe
+      description: 200 only while the database and cache both answer. For orchestrators, not the client.
+      x-delta-client: false
+      x-delta-status: optional
+      security: []
+      responses:
+        '200': { description: Ready. }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { description: Not ready. }
+  /ws:
+    get:
+      tags: [Realtime]
+      operationId: connectRealtime
+      summary: WebSocket upgrade for realtime events
+      description: |
+        Upgrade to a plain WebSocket (`ws://` or `wss://`, same origin as the API). Authentication is **not**
+        a header or query parameter: the first frame must be `IDENTIFY` (see `x-realtime`). The server
+        accepts any `Origin`. Frames are JSON text `{ "op": <int>, "d": <payload> }`.
+      x-delta-status: required
+      security: []
+      responses:
+        '101': { description: Switching protocols. }
+        '400': { description: Not a valid WebSocket handshake. }
+  /tenor:
+    get:
+      tags: [GIF]
+      operationId: listGifCategories
+      summary: GIF categories
+      description: |
+        The path is **configurable**: it is `gif.endpoint` from `GET /info` (default `/tenor`) and must be
+        a relative path on the same server. Not called when `gif.enabled` is `false`. The payload mirrors
+        Tenor v2 so a Tenor proxy works unchanged.
+      x-delta-status: optional
+      responses:
+        '200':
+          description: Categories.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GifCategories' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [GIF]
+      operationId: searchGifs
+      summary: Search GIFs, or open a category
+      description: |
+        Send `query` for a text search (client requires 2 or more characters, debounced 400 ms) or `path`
+        for a category taken from the categories answer. `next` is the cursor from the previous answer;
+        the client loads at most 100 results per search.
+      x-delta-status: optional
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query: { type: string, minLength: 2 }
+                path: { type: string, description: A category `path`. }
+                next: { type: string, description: Cursor from the previous answer. }
+      responses:
+        '200':
+          description: Results.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GifSearch' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: Token from `/auth/login` or `/auth/register`.
+  parameters:
+    userId:
+      name: userId
+      in: path
+      required: true
+      description: A user id. `@me` means the caller on `GET /users/@me`.
+      schema: { type: string }
+    guildId:
+      name: guildId
+      in: path
+      required: true
+      description: A guild id, or `@me` for direct messages.
+      schema: { type: string }
+    channelId:
+      name: channelId
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Error:
+      description: Failure. The body is `{ message }`, but clients must not depend on it.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        message: { type: string }
+    ServerInfo:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 40
+          description: Shown instead of the hostname (longer values are cut).
+        gif:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+              default: true
+              description: Only an explicit `false` disables the GIF menu.
+            provider:
+              type: string
+              maxLength: 40
+              description: Display name for the GIF source, for example `Tenor`.
+            endpoint:
+              type: string
+              pattern: '^/[\w\-./]*$'
+              default: /tenor
+              description: Relative path only. Absolute URLs are ignored on purpose.
+    HostDonate:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          pattern: '^https://'
+          description: https only, no username or password; anything else is ignored.
+        name:
+          type: string
+          maxLength: 60
+          description: Shown as "Support {name}". Defaults to the host of `url`.
+    Credentials:
+      type: object
+      required: [password]
+      description: '`username` or `handle` (at least one) plus `password`.'
+      properties:
+        username: { type: string }
+        handle: { type: string }
+        password: { type: string, format: password }
+    AuthResult:
+      type: object
+      properties:
+        token: { type: string, description: 'Signed token (HS256 JWT). Absent on failure.' }
+        message: { type: string }
+    Roles:
+      type: integer
+      description: |
+        Bit field. `1` STAFF, `2` BOT, `4` VERIFIED.
+    PublicUser:
+      type: object
+      required: [id, username]
+      properties:
+        id: { type: string }
+        username: { type: string }
+        handle: { type: string }
+        avatar: { type: [string, 'null'], description: Image URL or null. }
+        roles: { $ref: '#/components/schemas/Roles' }
+        disabled: { type: boolean }
+        deleted: { type: boolean }
+        bot: { type: boolean }
+        system: { type: boolean }
+    User:
+      allOf:
+        - $ref: '#/components/schemas/PublicUser'
+        - type: object
+          description: Never include the password or token in this answer.
+          properties:
+            guilds:
+              type: array
+              items: { $ref: '#/components/schemas/Guild' }
+    ChannelType:
+      type: integer
+      description: '`0` DM, `1` text, `2` voice.'
+      enum: [0, 1, 2]
+    Channel:
+      type: object
+      required: [id, name, members, permissions]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        guildId: { type: string, description: Not sent by DeltaGO; the guild is known from the URL. }
+        members: { type: array, items: { type: string }, description: User ids. }
+        type: { $ref: '#/components/schemas/ChannelType', description: Not sent by DeltaGO. }
+        permissions:
+          type: integer
+          description: 'Bit field. `1` PUBLIC (visible to everyone in the guild).'
+        messages: { type: integer, description: Message count. }
+        stickyMessage: { $ref: '#/components/schemas/Message' }
+    Guild:
+      type: object
+      required: [id, name, channels]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        icon: { type: [string, 'null'] }
+        memberCount: { type: integer }
+        members: { type: array, items: { type: string } }
+        ownerId: { type: string }
+        deleted: { type: boolean }
+        channels:
+          type: array
+          items: { $ref: '#/components/schemas/Channel' }
+    Embed:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [image, video, link] }
+        title: { type: string }
+        url: { type: string }
+        description: { type: string }
+        thumbnail: { type: string }
+        image:
+          type: object
+          required: [url]
+          properties:
+            url: { type: string }
+            width: { type: integer }
+            height: { type: integer }
+    Message:
+      type: object
+      required: [id, content, author, channelId, createdAt]
+      properties:
+        id: { type: string }
+        content:
+          type: string
+          description: Markdown-style text. Mentions are `<@id>`; fenced code blocks are supported.
+        embeds: { type: array, items: { $ref: '#/components/schemas/Embed' } }
+        system: { type: boolean }
+        author: { $ref: '#/components/schemas/PublicUser' }
+        channelId: { type: string }
+        guildId: { type: [string, 'null'], description: Null for direct messages. }
+        ephemeral: { type: boolean }
+        readBy: { type: array, items: { type: string } }
+        createdAt: { type: string, format: date-time }
+        mentions:
+          type: object
+          description: Mentioned user id mapped to the name to display.
+          additionalProperties: { type: string }
+    NewMessage:
+      type: object
+      description: At least one of `content` or `embeds`.
+      properties:
+        content: { type: string }
+        embeds: { type: array, items: { $ref: '#/components/schemas/Embed' } }
+    MessagePage:
+      type: object
+      required: [pages, messages]
+      properties:
+        currentPage: { type: integer, description: Only present when requested with `page`. }
+        pages: { type: integer }
+        messages: { type: array, items: { $ref: '#/components/schemas/Message' } }
+    GifCategories:
+      type: object
+      required: [tags]
+      properties:
+        tags:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              searchterm: { type: string }
+              path: { type: string }
+              image: { type: string, description: Preview image URL. }
+    GifSearch:
+      type: object
+      required: [results]
+      properties:
+        next: { type: string, description: Cursor for the next page; empty when there is none. }
+        results:
+          type: array
+          items:
+            type: object
+            required: [id, media_formats]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              content_description: { type: string }
+              url: { type: string }
+              itemurl: { type: string }
+              preview: { type: string }
+              media_formats:
+                type: object
+                description: |
+                  Keyed by format (`gif`, `tinygif`, `mp4`, `webm`, ...). The client prefers small formats.
+                additionalProperties:
+                  type: object
+                  properties:
+                    url: { type: string }
+                    dims: { type: array, items: { type: integer }, minItems: 2, maxItems: 2 }
+                    duration: { type: number }
+                    size: { type: integer }
+
+# ---------------------------------------------------------------------------------------------------
+# Not expressible as OpenAPI paths. Kept here so this file stays the single contract.
+# ---------------------------------------------------------------------------------------------------
+x-realtime:
+  transport: WebSocket (RFC 6455), not socket.io
+  url: 'GET /ws on the API origin, scheme ws:// or wss:// (the client turns http into ws and https into wss).'
+  frames: 'JSON text frames { "op": <int>, "d": <payload> }. Unknown opcodes must be ignored by both sides.'
+  auth: |
+    The first frame from the client must be IDENTIFY within 10 seconds, otherwise the server closes the socket with
+    code 4001. A rejected token (or a disabled or deleted user) also closes with 4001. The client does not retry
+    after 4001; any other close is retried with exponential backoff (1 s doubling to 30 s, with jitter, reset on
+    HELLO), and immediately when the browser comes back online or the tab becomes visible.
+  liveness: |
+    Native WebSocket ping/pong. The server pings every 5 s and drops a client that does not pong within 4 s.
+    Browsers answer automatically; no application heartbeat exists.
+  opcodes:
+    0: { name: HELLO, direction: server to client, d: '{ "unreadMessages": { "<channelId>": <count> } | 0 }', notes: 'Authentication succeeded. The client then sends JOIN. unreadMessages is currently not used by the client: the server only marks a user''s own messages as read, so the counts only grow.' }
+    1: { name: JOIN, direction: both, d: 'client: { "channels": ["c..."] }; server reply: { "joined": ["c..."] }', notes: 'The server keeps only channels the user belongs to or that are PUBLIC, and ignores ids that do not start with c. The client joins every channel of the open guild after HELLO and any new ones when it opens another guild.' }
+    2: { name: LEAVE, direction: client to server, d: '{ "channels": ["c..."] }', notes: 'Not sent by the client yet.' }
+    3: { name: MESSAGE_CREATE, direction: server to client, d: 'Message (schema Message)', notes: 'Counts toward unread badges unless the author is the current user or the channel is open with the window visible.' }
+    4: { name: MESSAGE_UPDATE, direction: server to client, d: 'Message (schema Message)', notes: 'Reserved. DeltaGO does not emit it yet; the client already replaces the message with the same id.' }
+    5: { name: MESSAGE_DELETE, direction: server to client, d: '{ "id": "m..." }', notes: 'Removes the message with that id.' }
+    6: { name: MENTION, direction: server to client, d: 'Message (schema Message)', notes: 'Sent only to a mentioned user (not the author), just before the MESSAGE_CREATE for the same message. Marks the channel as mentioned and raises a desktop notification.' }
+    7: { name: IDENTIFY, direction: client to server, d: '{ "type": "Bearer", "token": "<token>" }', notes: 'Must be the first frame.' }
+  closeCodes:
+    4001: 'Unauthorized: missing, late or invalid IDENTIFY. Do not reconnect without a new token.'
+x-external:
+  - name: Desktop updater
+    url: https://github.com/norowachi/DeltaApp/releases/latest/download/latest.json
+    description: 'Tauri updater manifest, fetched by the desktop app (not part of the Delta server).'
+  - name: Message images and embeds
+    description: |
+      Image URLs inside messages are loaded directly by the browser (`crossorigin="anonymous"`) from
+      whatever host they point to, so those hosts must send CORS headers for on-device image scanning to
+      work; otherwise the image is still shown, unscanned. This is separate from the API.

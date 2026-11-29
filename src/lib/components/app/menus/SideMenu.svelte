@@ -135,7 +135,7 @@
           <span>{name}</span>
           {#if $unread[id] && id !== channel.id}
             <b class="badge" class:mention={$unread[id].mention}>
-              {$unread[id].mention ? '@' : ''}{$unread[id].count > 99 ? '99+' : $unread[id].count}
+              {$unread[id].mention ? '@' : ''}{$unread[id].count > 99 ? '99+' : Math.max(1, $unread[id].count)}
               <span class="sr-only">{$unread[id].mention ? 'unread, you were mentioned' : 'unread messages'}</span>
             </b>
           {/if}

@@ -26,8 +26,7 @@
     "@twemoji/api": "^17.0.3",
     "@twemoji/svg": "15.0.0",
     "highlight.js": "^11.11.1",
-    "nsfwjs": "^4.2.1",
-    "socket.io-client": "^4.8.3"
+    "nsfwjs": "^4.2.1"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.10",

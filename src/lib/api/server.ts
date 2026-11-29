@@ -79,8 +79,8 @@ export function setServer(input: string): string | undefined {
 
 export const apiUrl = (path: string) => `${getServer()}${path.startsWith('/') ? path : `/${path}`}`;
 
-/** socket.io base URL: same host, websocket scheme. */
-export const socketUrl = () => getServer().replace(/^http/, 'ws');
+/** WebSocket endpoint: the API origin with the websocket scheme, at `/ws` (http -> ws, https -> wss). */
+export const wsUrl = () => `${getServer().replace(/^http/, 'ws')}/ws`;
 
 const fallback = (base: string): ServerInfo => ({
   name: new URL(base).hostname,

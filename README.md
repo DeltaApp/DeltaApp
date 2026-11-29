@@ -92,6 +92,13 @@ Guard rails (see `src-tauri/src/metrics.rs`):
 - Nothing about users, channels, guilds, message text or tokens is recorded.
 - Only loopback addresses are accepted. To scrape from another machine, also set `DELTA_METRICS_ALLOW_REMOTE=1` and put the port behind your own network controls.
 - This repo has no API server. Server-side metrics (request rates, latency, socket counts) belong in the Delta backend; this exporter covers what only the client can see.
+## API reference
+
+[`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.1) documents every route and WebSocket event the client uses,
+which ones are optional (`/info`, `/donate`, the GIF endpoint) and which are only proposed. It is written
+from the client code, so servers are free to add fields. `npx tsx tests/openapi.test.mts` fails when the
+client starts calling a route the file doesn't describe, so keep both in step.
+
 ## Donations
 
 The app has a quiet **Support Delta** page (`/donate`, reachable from the account menu and Settings).

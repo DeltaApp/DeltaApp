@@ -1,0 +1,132 @@
+import { WebSocketOP } from '../types/values';
+
+/**
+ * Plain WebSocket client for the Delta server (`GET /ws`), the same code on web and in Tauri.
+ *
+ * Frames are JSON text `{ op, d }`:
+ *   client -> server  IDENTIFY (7) { type: 'Bearer', token }   first frame, within 10 s
+ *   server -> client  HELLO (0)    { unreadMessages }          authenticated; we then JOIN our channels
+ *   client -> server  JOIN (1)     { channels: [...] }         server answers JOIN { joined: [...] }
+ *   server -> client  MESSAGE_CREATE (3) / MESSAGE_UPDATE (4) / MESSAGE_DELETE (5) / MENTION (6)
+ * Liveness is native ping/pong, which the browser answers on its own. Close code 4001 means the token was
+ * refused: we stop instead of retrying forever. Any other close reconnects with exponential backoff.
+ */
+export type RealtimeState = 'connecting' | 'open' | 'closed' | 'unauthorized';
+export type RealtimeMessage = { op: number; d: any };
+
+export interface RealtimeOptions {
+  url: string;
+  token: () => string | undefined | null;
+  /** channel ids to receive events for; asked again on every (re)connect */
+  channels: () => string[];
+  onEvent: (message: RealtimeMessage) => void;
+  onState?: (state: RealtimeState) => void;
+  /** injectable for tests */
+  WebSocketImpl?: typeof WebSocket;
+  minDelay?: number;
+  maxDelay?: number;
+}
+
+export interface Realtime {
+  /** subscribe to more channels (e.g. after moving to another guild); already joined ids are skipped */
+  join(ids: string[]): void;
+  close(): void;
+}
+
+export const CLOSE_UNAUTHORIZED = 4001;
+
+export function connectRealtime(o: RealtimeOptions): Realtime {
+  const WS = o.WebSocketImpl ?? WebSocket;
+  const min = o.minDelay ?? 1000;
+  const max = o.maxDelay ?? 30_000;
+
+  let ws: WebSocket | undefined;
+  let ready = false; // IDENTIFY accepted (HELLO seen)
+  let stopped = false;
+  let attempts = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const joined = new Set<string>();
+
+  const send = (op: number, d: unknown) => ws?.send(JSON.stringify({ op, d }));
+  const state = (s: RealtimeState) => o.onState?.(s);
+
+  function open() {
+    clearTimeout(timer);
+    timer = undefined;
+    const token = o.token();
+    if (stopped || ws || !token) {
+      if (!token) state('unauthorized');
+      return;
+    }
+    state('connecting');
+    const socket = new WS(o.url);
+    ws = socket;
+    socket.onopen = () => send(WebSocketOP.IDENTIFY, { type: 'Bearer', token });
+    socket.onmessage = (ev) => {
+      let msg: RealtimeMessage;
+      try {
+        msg = JSON.parse(String(ev.data));
+      } catch {
+        return;
+      }
+      if (typeof msg?.op !== 'number') return;
+      if (msg.op === WebSocketOP.HELLO) {
+        ready = true;
+        attempts = 0;
+        joined.clear();
+        join(o.channels());
+        state('open');
+      } else if (msg.op === WebSocketOP.JOIN) return; // acknowledgement only
+      if (ready) o.onEvent(msg);
+    };
+    socket.onclose = (ev) => {
+      if (ws !== socket) return;
+      ws = undefined;
+      ready = false;
+      if (stopped) return;
+      if (ev.code === CLOSE_UNAUTHORIZED) return state('unauthorized');
+      state('closed');
+      const delay = Math.min(max, min * 2 ** attempts++) * (0.5 + Math.random() / 2);
+      timer = setTimeout(open, delay);
+    };
+    // an error is always followed by a close event, which does the work
+    socket.onerror = () => {};
+  }
+
+  function join(ids: string[]) {
+    const fresh = ids.filter((id) => !joined.has(id));
+    if (!ready || !fresh.length) return;
+    fresh.forEach((id) => joined.add(id));
+    send(WebSocketOP.JOIN, { channels: fresh });
+  }
+
+  // coming back online or to the tab: retry right away instead of waiting out the backoff
+  const wake = () => {
+    if (!ws && !stopped && (typeof document === 'undefined' || !document.hidden)) {
+      attempts = 0;
+      open();
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', wake);
+    document.addEventListener('visibilitychange', wake);
+  }
+
+  open();
+
+  return {
+    join,
+    close() {
+      stopped = true;
+      clearTimeout(timer);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', wake);
+        document.removeEventListener('visibilitychange', wake);
+      }
+      const socket = ws;
+      ws = undefined;
+      ready = false;
+      socket?.close(1000);
+    },
+  };
+}

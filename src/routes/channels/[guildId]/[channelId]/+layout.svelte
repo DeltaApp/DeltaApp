@@ -4,12 +4,11 @@
   import { onDestroy, onMount } from 'svelte';
   import { navigating } from '$app/state';
   import AppSkeleton from '$lib/components/AppSkeleton.svelte';
-  import { socketUrl } from '$lib/api/server';
+  import { wsUrl } from '$lib/api/server';
+  import { connectRealtime, type Realtime, type RealtimeMessage } from '$lib/api/realtime';
   import type { LayoutProps } from './$types';
   import { sendTauriNotification, showMessageOverlay } from '$lib/api/notification';
   import { appearance, connected, currentUser, messages, sidemenu, theme } from '$lib/store.svelte';
-  import { io, type Socket } from 'socket.io-client';
-  import { writable } from 'svelte/store';
   import TopBar from '$lib/components/app/TopBar.svelte';
   import ConnectionBanner from '$lib/components/app/ConnectionBanner.svelte';
   import MembersMenu from '$lib/components/app/menus/MembersMenu.svelte';
@@ -58,7 +57,7 @@
     const t = setTimeout(() => (showSkeleton = true), 120);
     return () => clearTimeout(t);
   });
-  const socket = writable<Socket>();
+  let realtime: Realtime | undefined;
 
   theme.subscribe(async (theme) => {
     if (theme === 'light') {
@@ -68,124 +67,114 @@
     }
   });
 
-  onMount(async () => {
-    // connect to the websocket if not connected
-    if (!$socket || !$socket.connected)
-      socket.set(
-        io(socketUrl(), {
-          auth: {
-            token: data.token,
-          },
-        }),
-      );
+  // opening another guild brings channels we haven't subscribed to yet
+  $effect(() => {
+    realtime?.join(data.channels.map((c) => c.id));
+  });
 
-    // register events if not registered
-    if ($socket && !$socket.hasListeners('message')) {
-      // connection health for the optional Prometheus exporter
-      $socket.on('connect', () => {
-        connected.set(true);
-        setGauge('delta_websocket_connected', 1);
-      });
-      $socket.on('disconnect', () => {
-        connected.set(false);
-        setGauge('delta_websocket_connected', 0);
-      });
-      $socket.on('connect_error', () => connected.set(false));
-      $socket.io.on('reconnect', () => inc('delta_websocket_reconnects_total'));
-
-      // heartbeat/ping
-      $socket.on('ping', (callback) => {
-        // ack ping
-        if ($socket.disconnected) callback(null);
-        else callback($socket.id);
-      });
-
-      // on new messages add to the $messages store
-      $socket.on('message', (message) => {
-        // add message to store
-        switch (message.op) {
-          case WebSocketOP.HELLO: {
-            console.log('[WS] Connected to the server');
-
-            $socket.send({
-              op: WebSocketOP.JOIN,
-              d: { channels: data.channels.map((c) => c.id) },
-            });
-            break;
-          }
-          case WebSocketOP.MESSAGE_CREATE: {
-            // other channels (and this one while the window is hidden) count as unread
-            noteMessage(message.d, data.channel.id, $currentUser?.id);
-            // channel checks ig
-            // if channelId is provided and it doesn't match the current channelId, ignore
-            if (message.d.channelId && message.d.channelId !== data.channel.id) return;
-
-            const md: IMessage = message.d;
-            inc('delta_messages_total', { direction: 'received' });
-            // TODO: add a way to make messages show with gray text or so if they're still not sent
-            messages.update((oldmsgs) => {
-              const dupMsg = oldmsgs?.find((msg) => msg.id === md.id);
-              return dupMsg
-                ? $messages
-                : [...($messages || []), md]?.sort(
-                    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-                  );
-            });
-            break;
-          }
-          case WebSocketOP.MESSAGE_DELETE: {
-            // delete message from store
-            const md: Pick<IMessage, 'id'> = message.d;
-            messages.update((oldmsgs) => {
-              return oldmsgs?.filter((msg) => msg.id !== md.id);
-            });
-            break;
-          }
-          case WebSocketOP.MESSAGE_UPDATE: {
-            // update the message in the store
-            const md: IMessage = message.d;
-            messages.update((oldmsgs) => {
-              // return new message data if IDs match
-              return oldmsgs?.map((msg) => (msg.id === md.id ? md : msg));
-            });
-            break;
-          }
-          default:
-            console.warn('[WS] Unknown message op:', message.op);
+  onMount(() => {
+    let wasOpen = false;
+    realtime = connectRealtime({
+      url: wsUrl(),
+      token: () => data.token,
+      channels: () => data.channels.map((c) => c.id),
+      // connection health for the optional Prometheus exporter and the reconnect banner
+      onState: (state) => {
+        connected.set(state === 'open');
+        setGauge('delta_websocket_connected', state === 'open' ? 1 : 0);
+        if (state === 'open') {
+          if (wasOpen) inc('delta_websocket_reconnects_total');
+          wasOpen = true;
         }
-      });
+      },
+      onEvent: onSocketMessage,
+    });
+  });
 
-      $socket.on('mention', async (message: IMessage) => {
-        const { author, content, guildId, channelId } = message;
-        noteMention(channelId, data.channel.id);
-        // send a notification if the overlay errored out
-        const result = await showMessageOverlay(message);
-        if (!result) {
-          const largeContent = content.replace(/<@\w+>/g, (match) => match.slice(1, -1)).trim();
-          const guild = $currentUser.guilds.find((g) => g.id === guildId);
-          await sendTauriNotification({
-            title: author.username,
-            body: largeContent.substring(0, 40),
-            largeBody: largeContent,
-            summary: guild
-              ? `${guild.name} (#${guild.channels.find((c) => c.id === channelId)?.name})`
-              : author.username,
-            extra: {
-              guildId,
-              channelId,
-              type: 'mention',
-            },
-          });
-        }
+  // on new messages add to the $messages store
+  function onSocketMessage(message: RealtimeMessage) {
+    // add message to store
+    switch (message.op) {
+      case WebSocketOP.HELLO: {
+        // authenticated; the realtime client joins our channels on its own
+        console.log('[WS] Connected to the server');
+        break;
+      }
+      case WebSocketOP.MESSAGE_CREATE: {
+        // other channels (and this one while the window is hidden) count as unread
+        noteMessage(message.d, data.channel.id, $currentUser?.id);
+        // channel checks ig
+        // if channelId is provided and it doesn't match the current channelId, ignore
+        if (message.d.channelId && message.d.channelId !== data.channel.id) return;
+
+        const md: IMessage = message.d;
+        inc('delta_messages_total', { direction: 'received' });
+        // TODO: add a way to make messages show with gray text or so if they're still not sent
+        messages.update((oldmsgs) => {
+          const dupMsg = oldmsgs?.find((msg) => msg.id === md.id);
+          return dupMsg
+            ? $messages
+            : [...($messages || []), md]?.sort(
+                (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+              );
+        });
+        break;
+      }
+      case WebSocketOP.MESSAGE_DELETE: {
+        // delete message from store
+        const md: Pick<IMessage, 'id'> = message.d;
+        messages.update((oldmsgs) => {
+          return oldmsgs?.filter((msg) => msg.id !== md.id);
+        });
+        break;
+      }
+      case WebSocketOP.MESSAGE_UPDATE: {
+        // update the message in the store
+        const md: IMessage = message.d;
+        messages.update((oldmsgs) => {
+          // return new message data if IDs match
+          return oldmsgs?.map((msg) => (msg.id === md.id ? md : msg));
+        });
+        break;
+      }
+      case WebSocketOP.MENTION: {
+        onMention(message.d);
+        break;
+      }
+      default:
+        // newer servers may add opcodes; ignoring them keeps this client compatible
+        console.warn('[WS] Unknown message op:', message.op);
+    }
+  }
+
+  async function onMention(message: IMessage) {
+    const { author, content, guildId, channelId } = message;
+    noteMention(channelId, data.channel.id);
+    // send a notification if the overlay errored out
+    const result = await showMessageOverlay(message);
+    if (!result) {
+      const largeContent = content.replace(/<@\w+>/g, (match) => match.slice(1, -1)).trim();
+      const guild = $currentUser.guilds.find((g) => g.id === guildId);
+      await sendTauriNotification({
+        title: author.username,
+        body: largeContent.substring(0, 40),
+        largeBody: largeContent,
+        summary: guild
+          ? `${guild.name} (#${guild.channels.find((c) => c.id === channelId)?.name})`
+          : author.username,
+        extra: {
+          guildId,
+          channelId,
+          type: 'mention',
+        },
       });
     }
-  });
+  }
 
   onDestroy(() => {
-    console.log('[WS] Destroying socket');
-    $socket?.disconnect();
+    console.log('[WS] Closing realtime connection');
+    realtime?.close();
   });
-
 </script>
 
 <TopBar {...data} />

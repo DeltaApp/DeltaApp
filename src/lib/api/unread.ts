@@ -62,7 +62,8 @@ export function noteMessage(m: IMessage, current: string | undefined, selfId: st
 export function noteMention(channelId: string, current: string | undefined) {
   if (channelId === current && typeof document !== 'undefined' && !document.hidden) return;
   unread.update((u) => {
-    const prev = u[channelId] ?? { count: 1, mention: false };
+    // the server sends MENTION just before MESSAGE_CREATE, which does the counting
+    const prev = u[channelId] ?? { count: 0, mention: false };
     return { ...u, [channelId]: { ...prev, mention: true } };
   });
 }
