@@ -1,5 +1,4 @@
 <script lang="ts">
-  import 'virtual:uno.css';
   import functions from '$lib/api/tauri';
   import { appearance, connected, heights, membersmenu, sidemenu } from '$lib/store.svelte';
   import { onDestroy, onMount } from 'svelte';

@@ -1,7 +1,6 @@
 <script lang="ts">
   import '../app.scss';
   import { hideBoot, needsSkeleton } from '$lib/boot';
-  import 'virtual:uno.css';
   import { onMount } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
   import { goto } from '$app/navigation';
@@ -105,5 +104,6 @@
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
+    overflow-y: hidden;
   }
 </style>

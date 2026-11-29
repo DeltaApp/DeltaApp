@@ -28,7 +28,17 @@
 </script>
 
 {#if parse.type === 'text'}
-  {#each splitEmoji(String(parse.content)) as part}{#if 'glyph' in part}<img class="emoji" src={emojiSrc(part.file)} alt={part.glyph} width="22" height="22" loading="lazy" decoding="async" draggable="false" onerror={useNative} />{:else}{part.text}{/if}{/each}
+  {#each splitEmoji(String(parse.content)) as part}{#if 'glyph' in part}<img
+        class="emoji"
+        src={emojiSrc(part.file)}
+        alt={part.glyph}
+        width="22"
+        height="22"
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+        onerror={useNative}
+      />{:else}{part.text}{/if}{/each}
 {:else if parse.type === 'blockQuote'}
   <blockquote class="quote">
     {#each parse.content as (typeof parse)[] as p}
@@ -165,7 +175,8 @@
   }
   .smol {
     color: var(--muted);
-    font-size: var(--fs-label);
+    /* lonely ass style */
+    font-size: 8px;
   }
   .hd1,
   .hd2,

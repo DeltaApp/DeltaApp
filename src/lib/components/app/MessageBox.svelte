@@ -261,7 +261,7 @@
     flex-wrap: wrap;
     gap: 6px;
     width: 100%;
-    padding: 8px 12px;
+    padding: 6px 12px;
     background: var(--higher-color);
     border-top: 1px solid var(--rule);
   }
