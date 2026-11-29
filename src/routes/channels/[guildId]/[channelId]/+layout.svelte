@@ -15,6 +15,8 @@
   import { WebSocketOP } from '$lib/types/values';
   import type { IMessage } from '$lib/types/delta';
   import { inc, setGauge } from '$lib/api/metrics';
+  import { announce, announcement, describeMessage } from '$lib/a11y';
+  import { chatBox } from '$lib/store.svelte';
   import { markRead, noteMention, noteMessage, showTotals, totals } from '$lib/api/unread';
 
   // registering highlight languages
@@ -109,6 +111,7 @@
 
         const md: IMessage = message.d;
         inc('delta_messages_total', { direction: 'received' });
+        if (md.author?.id !== $currentUser?.id) announce(describeMessage(md));
         // TODO: add a way to make messages show with gray text or so if they're still not sent
         messages.update((oldmsgs) => {
           const dupMsg = oldmsgs?.find((msg) => msg.id === md.id);
@@ -150,6 +153,7 @@
   async function onMention(message: IMessage) {
     const { author, content, guildId, channelId } = message;
     noteMention(channelId, data.channel.id);
+    announce(`${author.username} mentioned you`);
     // send a notification if the overlay errored out
     const result = await showMessageOverlay(message);
     if (!result) {
@@ -177,6 +181,15 @@
   });
 </script>
 
+<a
+  class="skip"
+  href="#composer-input"
+  onclick={(e) => {
+    e.preventDefault();
+    $chatBox?.focus();
+  }}>Skip to message box</a
+>
+<div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{$announcement}</div>
 <TopBar {...data} />
 <ConnectionBanner />
 <MembersMenu {...data} />

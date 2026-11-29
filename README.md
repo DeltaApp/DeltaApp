@@ -92,6 +92,25 @@ Guard rails (see `src-tauri/src/metrics.rs`):
 - Nothing about users, channels, guilds, message text or tokens is recorded.
 - Only loopback addresses are accepted. To scrape from another machine, also set `DELTA_METRICS_ALLOW_REMOTE=1` and put the port behind your own network controls.
 - This repo has no API server. Server-side metrics (request rates, latency, socket counts) belong in the Delta backend; this exporter covers what only the client can see.
+## Server info (`GET /info`)
+
+A server can tell the app how to present it. The route is optional and public (no token), requested once
+after start-up and again when the server changes, with a 4 s timeout:
+
+```json
+{ "name": "Chat Co", "gif": { "enabled": true, "provider": "Tenor", "endpoint": "/tenor" } }
+```
+
+| Field          | Required | Notes |
+| -------------- | -------- | ----- |
+| `name`         | no       | Display name in Settings and the sign-in screen (max 40 characters). Defaults to the host name. |
+| `gif.enabled`  | no       | `false` hides the GIF button. Anything else counts as available. |
+| `gif.provider` | no       | Shown as "GIFs by …" only when stated (max 40 characters). |
+| `gif.endpoint` | no       | Path of the GIF search route on this server. Relative paths only (`/tenor`); other values are ignored. Default `/tenor`. |
+
+If the route is missing, errors, times out or returns another shape, the defaults above are used and
+nothing else changes. Send the same CORS headers as the other routes.
+
 ## API reference
 
 [`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.1) documents every route and WebSocket event the client uses,
@@ -121,3 +140,14 @@ The link is requested only when the Support page opens (never at app start) and 
 If the route is missing, errors, times out (4 s) or returns another shape, no host link is shown and
 nothing else changes. The route should send the same CORS headers as `/info`. It is the API server's
 link, not a per-guild one; a per-guild link is not supported yet.
+
+## Tests and CI
+
+```sh
+pnpm test:unit      # session, donate, realtime and OpenAPI tests (tsx, no browser)
+pnpm test:e2e       # browser tests against a mocked server (Playwright; first run: npx playwright install chromium)
+```
+
+The e2e tests build the app, serve it with `vite preview` and answer every API and WebSocket call from
+mocks, so no server is needed. `.github/workflows/ci.yml` runs `pnpm check`, `pnpm build`, the unit tests
+and the browser tests on every push and pull request.

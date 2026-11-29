@@ -184,6 +184,7 @@
     </div>
   {/if}
   <div
+    id="composer-input"
     role="textbox"
     aria-multiline="true"
     aria-label="Message"

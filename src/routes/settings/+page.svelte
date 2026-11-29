@@ -3,6 +3,25 @@
   import { appearance, currentUser, theme } from '$lib/store.svelte';
   import { getServer, serverInfo } from '$lib/api/server';
   import { Moon, Sun } from '@lucide/svelte';
+  import { COLOR_LABELS, DEFAULTS, isHex, warnings, type ColorKey } from '$lib/appearance';
+
+  // the editor changes the colours of the theme that is showing
+  const current = $derived(($theme === 'light' ? 'light' : 'dark') as 'light' | 'dark');
+  const custom = $derived($appearance?.colors?.[current] ?? {});
+  const keys = Object.keys(COLOR_LABELS) as ColorKey[];
+  const notes = $derived(warnings(custom, current));
+  const edited = $derived(Object.keys(custom).length > 0);
+
+  function setColor(key: ColorKey, value: string) {
+    if (!isHex(value)) return;
+    appearance.update((a) => ({
+      ...a,
+      colors: { ...a?.colors, [current]: { ...a?.colors?.[current], [key]: value } },
+    }));
+  }
+  function resetColors() {
+    appearance.update((a) => ({ ...a, colors: { ...a?.colors, [current]: {} } }));
+  }
 
   const server = getServer();
   const host = new URL(server).host;
@@ -46,6 +65,30 @@
         <span>Light</span>
       </label>
     </fieldset>
+    <div class="colors" role="group" aria-labelledby="colors-title">
+      <p id="colors-title" class="colors-title">
+        Colours for the {current} theme
+        <small>Each theme keeps its own. Changes apply as you pick.</small>
+      </p>
+      <div class="swatches">
+        {#each keys as key (key)}
+          <label class="swatch">
+            <input
+              type="color"
+              value={custom[key] ?? DEFAULTS[current][key]}
+              oninput={(e) => setColor(key, e.currentTarget.value)}
+            />
+            <span>{COLOR_LABELS[key]}</span>
+          </label>
+        {/each}
+      </div>
+      {#if notes.length}
+        <p class="note" role="status">{notes.join(' ')}</p>
+      {/if}
+      <button type="button" class="btn-link" onclick={resetColors} disabled={!edited}>
+        Reset {current} colours
+      </button>
+    </div>
     <button type="button" class="btn-link" onclick={resetAppearance}>Reset appearance</button>
   </section>
 
@@ -112,6 +155,55 @@
 </main>
 
 <style>
+  .colors {
+    margin: 0 0 8px;
+    padding: 12px;
+    background: var(--higher-color);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .colors-title {
+    margin: 0 0 10px;
+    font-weight: 700;
+  }
+  .colors-title small {
+    display: block;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .swatch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .swatch input {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .note {
+    margin: 0 0 8px;
+    color: var(--danger);
+    font-size: var(--fs-ui);
+  }
+  .btn-link:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
   .settings {
     width: 100%;
     max-width: 640px;

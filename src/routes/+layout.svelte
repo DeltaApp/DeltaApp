@@ -11,6 +11,8 @@
   import { navigating, page } from '$app/state';
   import AppSkeleton from '$lib/components/AppSkeleton.svelte';
   import { loadServerInfo } from '$lib/api/server';
+  import { applyAppearance } from '$lib/appearance';
+  import { get } from 'svelte/store';
 
   let { children } = $props();
   let mounted = $state(false);
@@ -43,6 +45,8 @@
       document.body.classList.toggle('dark', value === 'dark');
       // toggle the "light" class
       document.body.classList.toggle('light', value === 'light');
+      // each theme has its own custom colours
+      applyAppearance(get(appearance), value);
     });
 
     // appearance settings
@@ -57,12 +61,8 @@
       const str = JSON.stringify(settings);
       localStorage.setItem('appearance', str);
 
-      // load the custom CSS if it exists
-      if (settings.css) {
-        Object.entries(settings.css).forEach(([key, value]) => {
-          document.documentElement.style.setProperty(key, value);
-        });
-      }
+      const t = get(theme);
+      if (t) applyAppearance(settings, t);
     });
 
     if (isTauri()) {

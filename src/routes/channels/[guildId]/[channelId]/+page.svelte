@@ -283,7 +283,7 @@
   {#if showScrollButton}
     <button
       class="jump"
-      style="bottom: {heights[1]}px"
+      style="bottom: calc({heights[1]}px-1px)"
       onclick={async () => {
         if (!tempAround) {
           $messageContainer.scrollTo({

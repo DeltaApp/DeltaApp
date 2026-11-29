@@ -117,7 +117,10 @@
   let deleteError = $state('');
   let target = $state<Pick<IUser, 'id' | 'username'> | undefined>();
   const isStaff = $derived(!!($currentUser.roles & Roles.STAFF));
-  const canDeleteUser = $derived(isStaff && !!ClickedUser && ClickedUser.id !== $currentUser.id);
+  // other staff accounts are not offered for deletion, only regular users
+  const canDeleteUser = $derived(
+    isStaff && !!ClickedUser && ClickedUser.id !== $currentUser.id && !(ClickedUser.roles & Roles.STAFF),
+  );
   const matches = $derived(!!target && typed === target.username);
 
   function askDeleteUser() {
