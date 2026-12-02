@@ -16,6 +16,7 @@
   import type { IMessage } from '$lib/types/delta';
   import { inc, setGauge } from '$lib/api/metrics';
   import { announce, announcement, describeMessage } from '$lib/a11y';
+  import { dmDeviceId, handleDmFrame, onRemoved, startDm } from '$lib/dm/store';
   import { chatBox } from '$lib/store.svelte';
   import { markRead, noteMention, noteMessage, showTotals, totals } from '$lib/api/unread';
 
@@ -79,9 +80,12 @@
     realtime = connectRealtime({
       url: wsUrl(),
       token: () => data.token,
+      // with a device id the server also sends this device its encrypted direct messages
+      deviceId: dmDeviceId,
       channels: () => data.channels.map((c) => c.id),
       // connection health for the optional Prometheus exporter and the reconnect banner
       onState: (state) => {
+        if (state === 'revoked') void onRemoved();
         connected.set(state === 'open');
         setGauge('delta_websocket_connected', state === 'open' ? 1 : 0);
         if (state === 'open') {
@@ -91,10 +95,13 @@
       },
       onEvent: onSocketMessage,
     });
+    // first run registers this device; if that changed the id, connect again so DMs arrive
+    startDm().then(() => realtime?.reidentify());
   });
 
   // on new messages add to the $messages store
   function onSocketMessage(message: RealtimeMessage) {
+    if (handleDmFrame(message)) return;
     // add message to store
     switch (message.op) {
       case WebSocketOP.HELLO: {

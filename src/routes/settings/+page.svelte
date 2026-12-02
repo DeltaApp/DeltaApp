@@ -3,6 +3,8 @@
   import { appearance, currentUser, theme } from '$lib/store.svelte';
   import { getServer, serverInfo } from '$lib/api/server';
   import { Moon, Sun } from '@lucide/svelte';
+  import DeviceList from '$lib/components/app/DeviceList.svelte';
+  import { getProvider } from '$lib/dm/crypto';
   import { COLOR_LABELS, DEFAULTS, isHex, warnings, type ColorKey } from '$lib/appearance';
 
   // the editor changes the colours of the theme that is showing
@@ -89,6 +91,7 @@
         Reset {current} colours
       </button>
     </div>
+    {#if getProvider().available}<DeviceList />{/if}
     <button type="button" class="btn-link" onclick={resetAppearance}>Reset appearance</button>
   </section>
 

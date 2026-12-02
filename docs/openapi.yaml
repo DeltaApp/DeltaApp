@@ -43,6 +43,8 @@ servers:
   - url: https://api.deltaapp.net
     description: Default server. Replaced by the "Login server" chosen at sign-in.
 tags:
+  - { name: Direct messages, description: 'End-to-end encrypted 1:1 messages' }
+  - { name: Encryption, description: 'Device keys for end-to-end encryption' }
   - name: Server
     description: Information a server publishes about itself.
   - name: Auth
@@ -450,6 +452,188 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+  /devices:
+    post:
+      tags: [Encryption]
+      operationId: registerDevice
+      summary: Register this install as an encrypted-messaging device
+      description: |
+        Send the public keys of a new device (at most 10 per user). The private keys never leave the device.
+        All binary values are standard base64.
+      x-delta-status: required
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceRegistration' }
+      responses:
+        '201':
+          description: Registered. Keep the id with the private keys.
+          content:
+            application/json:
+              schema: { type: object, required: [id], properties: { id: { type: string, example: d123 } } }
+        '409': { description: Too many devices. }
+    get:
+      tags: [Encryption]
+      operationId: listDevices
+      summary: This user's devices
+      x-delta-status: required
+      responses:
+        '200':
+          description: Devices, with how many one-time prekeys each still has.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  devices:
+                    type: array
+                    items: { $ref: '#/components/schemas/Device' }
+  /devices/{deviceId}:
+    delete:
+      tags: [Encryption]
+      operationId: removeDevice
+      summary: Remove (revoke) a device
+      x-delta-status: required
+      parameters:
+        - { name: deviceId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Removed. A socket identified with it is closed with code 4004. }
+  /devices/{deviceId}/keys:
+    put:
+      tags: [Encryption]
+      operationId: replenishKeys
+      summary: Add one-time prekeys and/or rotate the signed prekey
+      description: Replenish when `oneTimePreKeyCount` drops below about 25 (at most 100 per call); rotate the signed prekey about weekly.
+      x-delta-status: required
+      parameters:
+        - { name: deviceId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                signedPreKey: { $ref: '#/components/schemas/SignedKey' }
+                oneTimePreKeys:
+                  type: array
+                  maxItems: 100
+                  items: { $ref: '#/components/schemas/OneTimeKey' }
+      responses:
+        '200': { description: Stored. }
+  /users/{userId}/keys:
+    get:
+      tags: [Encryption]
+      operationId: getUserKeys
+      summary: Key bundles for every device of a user
+      description: Consumes one one-time prekey per device on every call, so ask only when a session is needed. Only for users you share a guild with.
+      x-delta-status: required
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: One bundle per device.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  devices:
+                    type: array
+                    items: { $ref: '#/components/schemas/DeviceBundle' }
+        '403': { description: No guild in common. }
+  /direct:
+    get:
+      tags: [Direct messages]
+      operationId: listDirect
+      summary: Your direct-message channels
+      x-delta-status: required
+      responses:
+        '200':
+          description: Channels. `members` lists the two participants.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  channels:
+                    type: array
+                    items: { $ref: '#/components/schemas/DirectChannel' }
+    post:
+      tags: [Direct messages]
+      operationId: openDirect
+      summary: Open (or fetch) the DM with a user
+      description: Idempotent. Both users must share a guild.
+      x-delta-status: required
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [userId], properties: { userId: { type: string } } }
+      responses:
+        '200': { description: The channel., content: { application/json: { schema: { $ref: '#/components/schemas/DirectChannel' } } } }
+        '403': { description: No guild in common. }
+  /direct/{channelId}/messages:
+    parameters:
+      - { name: channelId, in: path, required: true, schema: { type: string } }
+      - { name: X-Delta-Device, in: header, required: true, schema: { type: string }, description: The sending or reading device (`d…`). }
+    get:
+      tags: [Direct messages]
+      operationId: listDirectMessages
+      summary: History for this device, oldest first
+      description: Messages sent from this device, or from before it existed, come without `ciphertext`.
+      x-delta-status: required
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 50 } }
+        - { name: before, in: query, schema: { type: string }, description: Message id to page back from. }
+      responses:
+        '200':
+          description: A page.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items: { $ref: '#/components/schemas/DirectMessage' }
+                  hasMore: { type: boolean }
+    post:
+      tags: [Direct messages]
+      operationId: sendDirectMessage
+      summary: Send one ciphertext per receiving device
+      description: |
+        One envelope for every device of the peer and every other device of yours (not the sender).
+        `409` lists `missing` and `extra` devices when the list was stale; nothing is stored, so refetch
+        keys and resend. The envelope `body` is base64 of `0x01 | len | senderDeviceId | signalMessage`
+        in this client, because the server does not tell a receiver which device sent a message.
+      x-delta-status: required
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [envelopes, commitment]
+              properties:
+                envelopes:
+                  type: array
+                  items: { $ref: '#/components/schemas/Envelope' }
+                commitment: { type: string, description: 'base64 HMAC-SHA256(frankingKey, padded plaintext), 32 bytes' }
+                expiresIn: { type: integer, minimum: 5, maximum: 31536000, description: Seconds until the message disappears. }
+      responses:
+        '201': { description: Stored (without ciphertext)., content: { application/json: { schema: { $ref: '#/components/schemas/DirectMessage' } } } }
+        '409':
+          description: Stale device list.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  missing: { type: array, items: { type: string } }
+                  extra: { type: array, items: { type: string } }
 components:
   securitySchemes:
     bearer:
@@ -481,6 +665,66 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    SignedKey:
+      type: object
+      required: [id, publicKey, signature]
+      properties: { id: { type: integer }, publicKey: { type: string }, signature: { type: string } }
+    OneTimeKey:
+      type: object
+      required: [id, publicKey]
+      properties: { id: { type: integer }, publicKey: { type: string } }
+    DeviceRegistration:
+      type: object
+      required: [name, registrationId, identityKey, signedPreKey, oneTimePreKeys]
+      properties:
+        name: { type: string, example: Delta app on Linux }
+        registrationId: { type: integer }
+        identityKey: { type: string }
+        signedPreKey: { $ref: '#/components/schemas/SignedKey' }
+        kyberPreKey: { $ref: '#/components/schemas/SignedKey' }
+        oneTimePreKeys: { type: array, items: { $ref: '#/components/schemas/OneTimeKey' } }
+    Device:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        oneTimePreKeyCount: { type: integer }
+        lastSeen: { type: string, format: date-time }
+    DeviceBundle:
+      type: object
+      required: [id, identityKey, signedPreKey]
+      properties:
+        id: { type: string }
+        registrationId: { type: integer }
+        identityKey: { type: string }
+        signedPreKey: { $ref: '#/components/schemas/SignedKey' }
+        kyberPreKey: { $ref: '#/components/schemas/SignedKey' }
+        oneTimePreKey: { $ref: '#/components/schemas/OneTimeKey' }
+    DirectChannel:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+        members: { type: array, items: { type: string } }
+    Envelope:
+      type: object
+      required: [deviceId, type, body]
+      properties:
+        deviceId: { type: string }
+        type: { type: integer, description: '3 = prekey message, 1 = ordinary' }
+        body: { type: string }
+    DirectMessage:
+      type: object
+      properties:
+        id: { type: string }
+        channelId: { type: string }
+        author: { type: object }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: [string, 'null'], format: date-time }
+        encrypted: { type: boolean }
+        frankingTag: { type: string }
+        ciphertext: { $ref: '#/components/schemas/Envelope' }
     Error:
       type: object
       properties:

@@ -3,6 +3,7 @@ use tauri::Manager;
 
 mod commands;
 mod metrics;
+mod signal;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -38,6 +39,7 @@ pub fn run() {
     }
 
     builder
+        .manage(signal::SignalState::default())
         .plugin(tauri_plugin_opener::init())
         // TODO: register a custom protocol handler
         .plugin(tauri_plugin_deep_link::init())
@@ -52,6 +54,21 @@ pub fn run() {
             commands::metrics_inc,
             commands::metrics_set,
             commands::metrics_observe,
+            signal::signal_open,
+            signal::signal_register,
+            signal::signal_replenish,
+            signal::signal_rotate_signed,
+            signal::signal_has_session,
+            signal::signal_process_bundle,
+            signal::signal_encrypt,
+            signal::signal_decrypt,
+            signal::signal_identity_of,
+            signal::signal_trust_identity,
+            signal::signal_forget_device,
+            signal::signal_vault_get,
+            signal::signal_vault_put,
+            signal::signal_vault_delete,
+            signal::signal_wipe,
             #[cfg(desktop)]
             commands::create_notification_window,
             #[cfg(desktop)]

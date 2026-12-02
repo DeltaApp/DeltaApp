@@ -24,6 +24,8 @@ serde_json = "1"
 tauri-plugin-http = { version = "2", features = ["json"] }
 # source: https://github.com/LightraysTech/tauri-plugin-keyring/tree/932c076af6efa72c2bc520ab0b6d2ca6b97a7b79
 tauri-plugin-keyring = { path = "../plugins/tauri-plugin-keyring" }
+delta-signal = { path = "../plugins/delta-signal" }
+base64 = "0.22"
 tauri-plugin-notification = "2"
 tauri-plugin-os = "2"
 tauri-plugin-process = "2"

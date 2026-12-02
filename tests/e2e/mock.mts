@@ -51,9 +51,12 @@ export interface Options {
   /** make `/info` fail, as a server without the route would */
   noInfo?: boolean;
   donate?: { name?: string; url: string };
+  /** serve the encrypted-DM routes */
+  dm?: boolean;
 }
 
 async function handler(route: Route, o: Options) {
+  if (o.dm && (await dmRoutes(route))) return;
   const u = route.request().url();
   if (u.endsWith('/users/@me')) return json(route, me);
   if (u.includes('/guilds/g1/members')) return json(route, { members: Object.values(U).map((x) => ({ ...x, guilds: [] })) });
@@ -63,6 +66,28 @@ async function handler(route: Route, o: Options) {
   if (u.endsWith('/donate')) return o.donate ? json(route, o.donate) : route.fulfill({ status: 404, body: '' });
   if (u.includes('/avatars/')) return route.fulfill({ status: 200, contentType: 'image/png', body: png(), headers: { 'access-control-allow-origin': '*' } });
   return route.fulfill({ status: 404, body: '' });
+}
+
+/** What the fake server saw on the DM routes. */
+export const dmLog: { sends: { device: string | null; body: any }[]; registered: any[] } = { sends: [], registered: [] };
+
+async function dmRoutes(route: Route): Promise<boolean> {
+  const req = route.request(); const u = new URL(req.url()); const m = req.method();
+  const body = req.postData() ? JSON.parse(req.postData()!) : undefined;
+  if (u.pathname === '/devices' && m === 'POST') { dmLog.registered.push(body); await json(route, { id: 'dme' }); return true; }
+  if (u.pathname === '/devices' && m === 'GET') { await json(route, { devices: [{ id: 'dme', name: 'Delta app on Linux', oneTimePreKeyCount: 100 }, { id: 'dold', name: 'Old phone', oneTimePreKeyCount: 40 }] }); return true; }
+  const k = u.pathname.match(/^\/users\/(\w+)\/keys$/);
+  if (k) { const id = k[1] === 'u1' ? 'dme' : 'dpeer'; await json(route, { devices: [{ id, registrationId: 1, identityKey: 'ik-' + id, signedPreKey: { id: 1, publicKey: 'a', signature: 'b' }, kyberPreKey: { id: 2, publicKey: 'a', signature: 'b' }, oneTimePreKey: null }] }); return true; }
+  if (u.pathname === '/direct' && m === 'GET') { await json(route, { channels: [{ id: 'dm1', members: ['u1', 'u2'] }] }); return true; }
+  if (u.pathname === '/direct' && m === 'POST') { await json(route, { id: 'dm1', members: ['u1', body.userId] }); return true; }
+  if (u.pathname === '/direct/dm1/messages' && m === 'GET') { await json(route, { messages: [], hasMore: false }); return true; }
+  if (u.pathname === '/direct/dm1/messages' && m === 'POST') {
+    dmLog.sends.push({ device: await req.headerValue('x-delta-device'), body });
+    await json(route, { id: 'mdm' + dmLog.sends.length, createdAt: new Date().toISOString() }); return true;
+  }
+  const one = u.pathname.match(/^\/users\/(u\d)$/);
+  if (one && one[1] !== 'u1') { await json(route, { ...U[one[1] as keyof typeof U] }); return true; }
+  return false;
 }
 
 export interface Socket {

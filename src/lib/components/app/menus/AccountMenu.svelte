@@ -2,7 +2,10 @@
   import { currentUser } from '$lib/store.svelte';
   import UserAvatar from '../UserAvatar.svelte';
   import { goto } from '$app/navigation';
-  import { ChevronUp, Heart, LogOut, ScanEye, Settings } from '@lucide/svelte';
+  import { ChevronUp, Heart, LockKeyhole, LogOut, ScanEye, Settings } from '@lucide/svelte';
+  import { getProvider } from '$lib/dm/crypto';
+  import { dmUnreadTotal } from '$lib/dm/store';
+  const dmAvailable = getProvider().available;
   import { tick } from 'svelte';
 
   let root = $state<HTMLDivElement>();
@@ -75,6 +78,13 @@
         <strong>{$currentUser.username}</strong>
         <span>{$currentUser.handle}</span>
       </p>
+      {#if dmAvailable}
+        <button type="button" role="menuitem" class="item" onclick={() => go('/dm')}>
+          <LockKeyhole size={16} />
+          <span>Direct messages</span>
+          {#if $dmUnreadTotal}<span class="pill" aria-label={`${$dmUnreadTotal} unread`}>{$dmUnreadTotal}</span>{/if}
+        </button>
+      {/if}
       <button type="button" role="menuitem" class="item" onclick={() => go('/settings')}>
         <Settings size={16} />
         <span>Settings</span>
@@ -97,6 +107,17 @@
 </div>
 
 <style>
+  .pill {
+    margin-left: auto;
+    min-width: 20px;
+    padding: 0 6px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+  }
   .account-menu {
     position: relative;
     flex: 1;

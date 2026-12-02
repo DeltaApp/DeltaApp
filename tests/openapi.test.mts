@@ -34,6 +34,9 @@ for (const f of files) {
   const text = readFileSync(f, 'utf8');
   for (const m of text.matchAll(/apiUrl\(\s*(?:`(\/[^`]*)`|'(\/[^']*)'|"(\/[^"]*)")/g)) used.add(norm(m[1] ?? m[2] ?? m[3]));
   for (const m of text.matchAll(/\$\{base\}(\/\w+)/g)) used.add(norm(m[1]));
+  // the DM client builds its paths as req('METHOD', `/path`, ...) with a shared request helper
+  if (f.endsWith('dm/api.ts'))
+    for (const m of text.matchAll(/req<[^>]*(?:>[^(]*)?\(\s*'[A-Z]+',\s*(?:`(\/[^`]*)`|'(\/[^']*)')/g)) used.add(norm(m[1] ?? m[2]));
   for (const m of text.matchAll(/\{\}\/auth\/\{kind\}/g)) {
     used.add('/auth/login');
     used.add('/auth/register');

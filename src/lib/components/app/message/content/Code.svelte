@@ -3,14 +3,16 @@
 
   const { parse }: { parse: Record<string, unknown> } = $props();
 
-  const language = (parse.lang || 'plaintext') as string;
-  const code = (parse.content || '') as string;
+  const language = $derived(parse.lang || 'plaintext') as string;
+  const code = $derived(parse.content || '') as string;
 
-  const result = hljs.autoDetection(language)
-    ? hljs.highlight(code, {
-        language,
-      })
-    : hljs.highlightAuto(code);
+  const result = $derived(
+    hljs.autoDetection(language)
+      ? hljs.highlight(code, {
+          language,
+        })
+      : hljs.highlightAuto(code),
+  );
 </script>
 
 <pre><code>{@html result.value.trim()}</code></pre>

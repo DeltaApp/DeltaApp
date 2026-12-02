@@ -141,6 +141,40 @@ If the route is missing, errors, times out (4 s) or returns another shape, no ho
 nothing else changes. The route should send the same CORS headers as `/info`. It is the API server's
 link, not a per-guild one; a per-guild link is not supported yet.
 
+## Encrypted direct messages
+
+1:1 direct messages are end-to-end encrypted with the Signal protocol (X3DH with a Kyber prekey, Double
+Ratchet). The server stores public keys and one ciphertext per receiving device; it never sees text or keys.
+Server channels are unchanged and stay plaintext.
+
+**Where it runs.** Only in the Tauri app. The cryptography is the libsignal Rust core
+(`plugins/delta-signal`), called through Tauri commands. libsignal has no browser build, so on the web the
+DM screens show "Encrypted messages need the Delta app", the *Message* menu item and the device list are
+hidden, and nothing is registered with the server. Everything else works the same in both.
+
+**What is stored.** One sealed file per account holds keys, sessions and pinned identities, and a *vault* holds
+the decrypted history (a ratchet can read each message once, so the app keeps its own copy). Both are encrypted
+with ChaCha20-Poly1305 under a random 32-byte key kept in the OS keyring. If no keyring is available the feature
+refuses to start rather than keep the key beside the data.
+
+**Flow.** First use registers the device (`POST /devices`); the app tops up one-time prekeys below 25 and rotates
+the signed prekey weekly. Sending builds one envelope for every device of the peer and every other device of yours
+(`409 missing/extra` triggers a refetch and resend, up to 3 times), with a padded payload and an HMAC franking
+commitment. A changed identity key blocks sending until the user accepts it. Not yet built: disappearing-message
+timer UI, reporting, key backup, safety-number screen, attachments.
+
+**Message format (version 1).** Payload = UTF-8 JSON `{v, text, replyTo?, frankingKey}` padded to a multiple of
+160 bytes (0x80 then zeros). Envelope body = base64(`0x01 | len | senderDeviceId | signalMessage`): the server tells a
+receiver which of its own devices an envelope is for, but not which device sent it, so the sender id travels inside.
+Details and routes: `docs/openapi.yaml` (tags *Direct messages*, *Encryption*); `src/lib/dm/payload.ts`.
+
+**Licence.** libsignal is AGPL-3.0. A build that includes `plugins/delta-signal` is distributed under the AGPL-3.0
+(see `plugins/delta-signal/NOTICE.md`). Decide that before shipping.
+
+**Testing.** `cargo test` in `plugins/delta-signal` runs real two-party conversations (needs `protoc`);
+`tests/dm.test.mts` tests the service against a fake server; `tests/e2e/dm.e2e.mts` drives the screens with a fake
+provider that exists only in the test build (`DELTA_E2E=1`; the production bundle contains no such hook).
+
 ## Tests and CI
 
 ```sh

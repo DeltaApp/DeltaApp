@@ -66,4 +66,20 @@ const before = events.length;
 b.onmessage({ data: 'not json' });
 assert.equal(events.length, before);
 rt.close();
+
+// encrypted DMs: the device id rides in IDENTIFY, and 4004 means the device was revoked (no retry)
+{
+  const states2: string[] = [];
+  let dev: string | null = 'dev1';
+  const before = FakeWS.all.length;
+  const r2 = connectRealtime({ url: 'ws://x/ws', token: () => 'tok', deviceId: () => dev, channels: () => [], onEvent() {}, onState: (st) => states2.push(st), WebSocketImpl: FakeWS as any, minDelay: 5, maxDelay: 10 });
+  await tick();
+  const c = FakeWS.all[before];
+  assert.deepEqual(c.sent[0], { op: 7, d: { type: 'Bearer', token: 'tok', deviceId: 'dev1' } });
+  c.serverClose(4004);
+  assert.equal(states2.at(-1), 'revoked');
+  await tick(60);
+  assert.equal(FakeWS.all.length, before + 1, 'does not reconnect after 4004');
+  r2.close();
+}
 console.log('realtime tests passed');

@@ -4,19 +4,21 @@ import { WebSocketOP } from '../types/values';
  * Plain WebSocket client for the Delta server (`GET /ws`), the same code on web and in Tauri.
  *
  * Frames are JSON text `{ op, d }`:
- *   client -> server  IDENTIFY (7) { type: 'Bearer', token }   first frame, within 10 s
+ *   client -> server  IDENTIFY (7) { type: 'Bearer', token, deviceId? }   first frame, within 10 s
  *   server -> client  HELLO (0)    { unreadMessages }          authenticated; we then JOIN our channels
  *   client -> server  JOIN (1)     { channels: [...] }         server answers JOIN { joined: [...] }
  *   server -> client  MESSAGE_CREATE (3) / MESSAGE_UPDATE (4) / MESSAGE_DELETE (5) / MENTION (6)
  * Liveness is native ping/pong, which the browser answers on its own. Close code 4001 means the token was
  * refused: we stop instead of retrying forever. Any other close reconnects with exponential backoff.
  */
-export type RealtimeState = 'connecting' | 'open' | 'closed' | 'unauthorized';
+export type RealtimeState = 'connecting' | 'open' | 'closed' | 'unauthorized' | 'revoked';
 export type RealtimeMessage = { op: number; d: any };
 
 export interface RealtimeOptions {
   url: string;
   token: () => string | undefined | null;
+  /** this install's encrypted-message device id; without it the server sends no DM events */
+  deviceId?: () => string | undefined | null;
   /** channel ids to receive events for; asked again on every (re)connect */
   channels: () => string[];
   onEvent: (message: RealtimeMessage) => void;
@@ -30,10 +32,14 @@ export interface RealtimeOptions {
 export interface Realtime {
   /** subscribe to more channels (e.g. after moving to another guild); already joined ids are skipped */
   join(ids: string[]): void;
+  /** reconnect with the current device id if it changed since the last IDENTIFY */
+  reidentify(): void;
   close(): void;
 }
 
 export const CLOSE_UNAUTHORIZED = 4001;
+/** the device id is not (or no longer) one of this user's devices */
+export const CLOSE_DEVICE_REVOKED = 4004;
 
 export function connectRealtime(o: RealtimeOptions): Realtime {
   const WS = o.WebSocketImpl ?? WebSocket;
@@ -46,6 +52,7 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
   let attempts = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const joined = new Set<string>();
+  let identifiedAs: string | null = null;
 
   const send = (op: number, d: unknown) => ws?.send(JSON.stringify({ op, d }));
   const state = (s: RealtimeState) => o.onState?.(s);
@@ -61,7 +68,10 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
     state('connecting');
     const socket = new WS(o.url);
     ws = socket;
-    socket.onopen = () => send(WebSocketOP.IDENTIFY, { type: 'Bearer', token });
+    socket.onopen = () => {
+      identifiedAs = o.deviceId?.() ?? null;
+      send(WebSocketOP.IDENTIFY, { type: 'Bearer', token, ...(identifiedAs ? { deviceId: identifiedAs } : {}) });
+    };
     socket.onmessage = (ev) => {
       let msg: RealtimeMessage;
       try {
@@ -85,6 +95,7 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
       ready = false;
       if (stopped) return;
       if (ev.code === CLOSE_UNAUTHORIZED) return state('unauthorized');
+      if (ev.code === CLOSE_DEVICE_REVOKED) return state('revoked');
       state('closed');
       const delay = Math.min(max, min * 2 ** attempts++) * (0.5 + Math.random() / 2);
       timer = setTimeout(open, delay);
@@ -116,6 +127,16 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
 
   return {
     join,
+    /** the device id changed after we connected (first-run registration): connect again so DM events flow */
+    reidentify() {
+      if (stopped || (o.deviceId?.() ?? null) === identifiedAs) return;
+      const old = ws;
+      ws = undefined;
+      ready = false;
+      attempts = 0;
+      old?.close(1000);
+      open();
+    },
     close() {
       stopped = true;
       clearTimeout(timer);

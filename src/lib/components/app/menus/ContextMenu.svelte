@@ -4,7 +4,11 @@
   import { currentUser, messageContainer, messages, theme } from '$lib/store.svelte';
   import { deleteMessage } from '$lib/api/message';
   import { deleteUser } from '$lib/api/user';
-  import { AtSign, ClipboardPen, Eye, Moon, PencilOff, Sun, Trash2, UserX } from '@lucide/svelte';
+  import { AtSign, ClipboardPen, Eye, LockKeyhole, Moon, PencilOff, Sun, Trash2, UserX } from '@lucide/svelte';
+  import { goto } from '$app/navigation';
+  import { appApi } from '$lib/dm/client';
+  import { getProvider } from '$lib/dm/crypto';
+  import { openWith } from '$lib/dm/peers';
   import { Roles } from '$lib/types/values';
   import type { IMessage, IUser } from '$lib/types/delta';
 
@@ -16,7 +20,7 @@
   // which menu is showing: the message menu, or the user menu (right-click on a name or avatar)
   let kind = $state<'message' | 'user'>('message');
   let ClickedMessage = writable<IMessage | undefined>();
-  let ClickedUser = $state<Pick<IUser, 'id' | 'username' | 'handle' | 'roles'> | undefined>();
+  let ClickedUser = $state<Pick<IUser, 'id' | 'username' | 'handle' | 'roles' | 'bot' | 'system'> | undefined>();
   let ClickedElement = writable<HTMLElement | null>(null);
 
   onMount(() => {
@@ -108,6 +112,22 @@
 
     // show menu
     opened.set(true);
+  }
+
+  // ---- encrypted direct messages: only where the keys can be kept (the app), never with yourself or a bot ----
+  const canMessage = $derived(
+    getProvider().available && !!ClickedUser && ClickedUser.id !== $currentUser.id && !ClickedUser.bot && !ClickedUser.system,
+  );
+  async function messageUser() {
+    if (!ClickedUser) return;
+    const { id } = ClickedUser;
+    try {
+      const channel = await openWith(appApi(() => null), id);
+      goto(`/dm/${channel}?with=${encodeURIComponent(id)}`);
+    } catch (e: any) {
+      // 403: no server in common, which is the rule for starting a DM
+      alert(e?.status === 403 ? 'You can only message people you share a server with.' : (e?.message ?? 'Could not open the conversation.'));
+    }
   }
 
   // ---- user deletion: staff only, confirmed by typing the username ----
@@ -244,6 +264,12 @@
       <AtSign size={16} />
       <span>Copy handle</span>
     </button>
+    {#if canMessage}
+      <button role="menuitem" class="item" onclick={messageUser}>
+        <LockKeyhole size={16} />
+        <span>Message (encrypted)</span>
+      </button>
+    {/if}
     {#if isStaff}
       <button
         role="menuitem"
