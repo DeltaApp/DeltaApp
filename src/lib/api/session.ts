@@ -1,14 +1,17 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { browserVault } from './tokenVault';
 
 /**
  * Session token storage, one API for both builds.
  *
  * - Tauri app: the OS keyring (Keychain, Credential Manager, Secret Service) via the bundled
  *   keyring plugin. A token left in `localStorage` by an older version is moved there on first run.
- * - Web build: `localStorage`. A browser has no secure store, so this is the best a static page can do.
- *   Moving to an HttpOnly cookie needs backend support.
- * - If the keyring is unavailable (for example Linux without a Secret Service), the app falls back to
- *   `localStorage` so sign-in keeps working.
+ * - Web build: sealed with a non-extractable WebCrypto key in IndexedDB (see tokenVault.ts), so the token is never
+ *   in plain text in storage. A token an older version left in `localStorage` is sealed and removed on first run.
+ *   A browser has no real secure store: only an HttpOnly cookie would keep the token away from page script, and
+ *   that needs backend support (SECURITY.md).
+ * - If neither the keyring nor WebCrypto/IndexedDB is available (Linux without a Secret Service, an insecure http
+ *   page), the app falls back to `localStorage` so sign-in keeps working.
  *
  * Reads are synchronous from a cache filled by `initSession()` (called before the app starts).
  */
@@ -72,7 +75,25 @@ const keyring = {
 
 async function load() {
   if (!isTauri()) {
-    cache = local.get();
+    const vault = browserVault();
+    const legacy = local.get();
+    if (!vault) {
+      cache = legacy;
+      return;
+    }
+    const sealed = await vault.load();
+    if (sealed) {
+      cache = sealed;
+      local.remove();
+    } else if (legacy) {
+      cache = legacy;
+      try {
+        await vault.save(legacy);
+        local.remove(); // sealed now: never keep the plain copy
+      } catch {
+        /* the vault failed: the plain copy stays, so the user is not signed out */
+      }
+    }
     return;
   }
   const stored = await keyring.get();
@@ -96,12 +117,25 @@ export const getToken = () => cache;
 
 export async function setToken(token: string) {
   cache = token;
-  if (isTauri() && (await keyring.set(token))) local.remove();
-  else local.set(token);
+  if (isTauri()) {
+    if (await keyring.set(token)) return local.remove();
+  } else {
+    const vault = browserVault();
+    try {
+      if (vault) {
+        await vault.save(token);
+        return local.remove();
+      }
+    } catch {
+      /* fall through to the plain copy */
+    }
+  }
+  local.set(token);
 }
 
 export async function clearToken() {
   cache = null;
   local.remove();
   if (isTauri()) await keyring.remove();
+  else await browserVault()?.clear().catch(() => undefined);
 }

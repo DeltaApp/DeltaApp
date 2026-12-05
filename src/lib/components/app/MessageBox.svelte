@@ -121,7 +121,7 @@
   });
 </script>
 
-<div bind:clientHeight={heights[1]} bind:this={composer} class="composer">
+<div bind:offsetHeight={heights[1]} bind:this={composer} class="composer">
   <button
     type="button"
     title="Emoji"
@@ -174,7 +174,7 @@
       class="popover"
       role="dialog"
       aria-label={panel === 'gif' ? 'GIF picker' : 'Emoji picker'}
-      style="max-height: min(440px, calc(100dvh - {heights[1]}px - var(--bar-h) - 16px));"
+      style="max-height: min(440px, calc(var(--app-h, 100dvh) - {heights[1]}px - var(--bar-h) - 16px));"
     >
       {#if panel === 'gif'}
         <Tenor {guildId} {channelId} onclose={() => close()} />

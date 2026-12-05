@@ -52,7 +52,10 @@ export default defineConfig({
   plugins: [UnoCSS({}), twemojiFiles(), sveltekit()],
   // __DELTA_E2E__ is true only in the browser-test build (tests/e2e/run.mts); it lets the tests supply a fake
   // Signal provider. In every other build the branch that reads it is removed.
-  define: { __DELTA_SERVERS__: JSON.stringify(servers), __DELTA_E2E__: JSON.stringify(process.env.DELTA_E2E === '1') },
+  define: { __DELTA_SERVERS__: JSON.stringify(servers), __DELTA_E2E__: JSON.stringify(process.env.DELTA_E2E === '1'),
+    // false for a Tauri build made with `--no-default-features` (no libsignal inside): the app then hides direct messages
+    __DELTA_E2EE__: JSON.stringify(process.env.DELTA_E2EE !== '0'),
+  },
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent vite from obscuring rust errors

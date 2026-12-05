@@ -160,5 +160,6 @@ export function getProvider(): CryptoProvider {
     const fake = (globalThis as { __deltaTestCrypto?: CryptoProvider }).__deltaTestCrypto;
     if (fake) return fake;
   }
-  return (provider ??= isTauri() ? tauriProvider() : unavailableProvider);
+  // a Tauri build without the `e2ee` feature has no Signal code to call (LICENSING.md)
+  return (provider ??= isTauri() && (typeof __DELTA_E2EE__ === 'undefined' || __DELTA_E2EE__) ? tauriProvider() : unavailableProvider);
 }

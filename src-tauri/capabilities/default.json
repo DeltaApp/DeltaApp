@@ -1,8 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default Capabilities",
-  "windows": ["main", "message_overlay"],
+  "description": "Default capabilities of the main window: the app and everything it talks to.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-set-badge-count",
@@ -31,6 +33,29 @@
           "url": "https://deltaapp.net/donate"
         }
       ]
-    }
+    },
+    "allow-login",
+    "allow-register",
+    "allow-metrics-enabled",
+    "allow-metrics-inc",
+    "allow-metrics-set",
+    "allow-metrics-observe",
+    "allow-signal-open",
+    "allow-signal-register",
+    "allow-signal-replenish",
+    "allow-signal-rotate-signed",
+    "allow-signal-has-session",
+    "allow-signal-process-bundle",
+    "allow-signal-encrypt",
+    "allow-signal-decrypt",
+    "allow-signal-identity-of",
+    "allow-signal-trust-identity",
+    "allow-signal-forget-device",
+    "allow-signal-vault-get",
+    "allow-signal-vault-put",
+    "allow-signal-vault-delete",
+    "allow-signal-wipe",
+    "allow-create-notification-window",
+    "allow-update-application"
   ]
 }

@@ -17,6 +17,7 @@
   import { inc, setGauge } from '$lib/api/metrics';
   import { announce, announcement, describeMessage } from '$lib/a11y';
   import { dmDeviceId, handleDmFrame, onRemoved, startDm } from '$lib/dm/store';
+  import { lockPageScroll } from '$lib/scrollLock';
   import { chatBox } from '$lib/store.svelte';
   import { markRead, noteMention, noteMessage, showTotals, totals } from '$lib/api/unread';
 
@@ -28,6 +29,10 @@
   // end registering
 
   let { children, data }: LayoutProps = $props();
+
+  // The chat scrolls inside its own log, so the page itself must not scroll here. Only this route locks
+  // it: Settings, Donate and the other pages keep their normal scrolling.
+  onMount(() => lockPageScroll('chat-lock'));
 
   // opening a channel (or coming back to its window) reads it
   $effect(() => {

@@ -173,7 +173,7 @@
   }
 </script>
 
-<header bind:clientHeight={heights[0]} class="topbar" style="padding-left: calc(var(--pin-w, 0px) + 8px)">
+<header bind:offsetHeight={heights[0]} class="topbar" style="padding-left: calc(var(--pin-w, 0px) + 8px)">
   <button
     aria-label="sidemenu-button"
     title="Toggle channels"

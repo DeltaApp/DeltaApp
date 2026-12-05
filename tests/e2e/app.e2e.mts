@@ -2,7 +2,8 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { preview, type PreviewServer } from 'vite';
-import { chromium, type Browser, type Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
+import { launchBrowser } from './browser.mts';
 import { frame, message, mockServer, type Socket } from './mock.mts';
 
 const PORT = 4173;
@@ -13,16 +14,16 @@ let browser: Browser;
 before(async () => {
   // in-process, so nothing is left running when the tests end
   server = await preview({ preview: { port: PORT, strictPort: true, open: false } });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 after(async () => {
   await browser?.close();
   await server?.close();
 });
 
-async function open(path: string, opts: { theme?: 'dark' | 'light'; token?: boolean; server?: Parameters<typeof mockServer>[2]; width?: number } = {}) {
+async function open(path: string, opts: { theme?: 'dark' | 'light'; token?: boolean; server?: Parameters<typeof mockServer>[2]; width?: number; height?: number } = {}) {
   const theme = opts.theme ?? 'dark';
-  const ctx = await browser.newContext({ viewport: { width: opts.width ?? 1000, height: 700 }, colorScheme: theme });
+  const ctx = await browser.newContext({ viewport: { width: opts.width ?? 1000, height: opts.height ?? 700 }, colorScheme: theme });
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -116,6 +117,107 @@ describe('accessibility', () => {
     assert.ok((await skip.boundingBox())!.y >= 0, 'visible while focused');
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('#composer-input').evaluate((e) => e === document.activeElement), true);
+    await ctx.close();
+  });
+});
+
+describe('page scroll lock', () => {
+  const classes = (page: Page) => page.evaluate(() => [...document.documentElement.classList].filter((c) => c.endsWith('-lock')));
+  // `overflow: hidden` on <body> clips what sticks out instead of making the page taller, so look at the body
+  // itself as well as at the document: both must have nothing to scroll.
+  const overflow = (page: Page) => page.evaluate(() => { scrollTo(0, 99999); const b = document.body; return { extra: document.documentElement.scrollHeight - innerHeight, bodyExtra: b.scrollHeight - b.clientHeight, scrollY: Math.round(scrollY) }; });
+
+  for (const [w, h] of [[1000, 700], [390, 800], [1000, 420]]) {
+    it(`never scrolls the page inside a channel (${w}x${h}), with every edge still on screen`, async () => {
+      const t = await open('/channels/g1/c1', { width: w, height: h });
+      const { ctx, page, sock } = t;
+      await page.waitForSelector('#m1');
+      await until(() => sock.conns.length > 0);
+      assert.deepEqual(await classes(page), ['chat-lock']);
+      // prove the live handler is attached before the flood, or early frames can be dropped
+      sock.conns[0].send(frame(3, message('mf-probe', 'u2', 0, 'probe line')));
+      await page.waitForFunction(() => document.body.innerText.includes('probe line'));
+      for (let i = 0; i < 60; i++) sock.conns[0].send(frame(3, message(`mf${i}`, 'u2', 0, `filler line ${i} with a few words so it takes some room`)));
+      await page.waitForFunction(() => document.body.innerText.includes('filler line 59'));
+      assert.deepEqual(await overflow(page), { extra: 0, bodyExtra: 0, scrollY: 0 }, 'the page itself has nothing to scroll');
+      // the composer growing must not push the page either
+      await page.locator('#composer-input').click();
+      const before = (await page.locator('.composer').boundingBox())!.height;
+      for (const c of 'abcdefgh') {
+        await page.keyboard.type(c);
+        await page.keyboard.press('Shift+Enter'); // plain Enter would send
+      }
+      await page.waitForFunction((h) => document.querySelector('.composer')!.getBoundingClientRect().height > h, before);
+      // the log follows the composer through a measured binding: give it a frame to settle, then it must be exact
+      await page.waitForFunction(() => document.body.scrollHeight - document.body.clientHeight === 0, null, { timeout: 2000 });
+      assert.deepEqual(await overflow(page), { extra: 0, bodyExtra: 0, scrollY: 0 }, 'a tall composer does not overflow');
+      // the top bar and the bottom of the composer (its border included) are both inside the window
+      const edges = await page.evaluate(() => ({ top: document.querySelector('header.topbar')!.getBoundingClientRect().top, bottom: document.querySelector('.composer')!.getBoundingClientRect().bottom, h: innerHeight }));
+      assert.ok(edges.top >= 0 && edges.bottom <= edges.h + 0.5, JSON.stringify(edges));
+      // what scrolls is the log
+      assert.ok(await page.locator('section.log').evaluate((el) => el.scrollHeight > el.clientHeight), 'the log scrolls inside');
+      await ctx.close();
+    });
+  }
+
+  it('lets Settings scroll, and locks the channel again when you come back', async () => {
+    const t = await open('/channels/g1/c1', { height: 360 });
+    const { ctx, page } = t;
+    await page.waitForSelector('#m1');
+    assert.deepEqual(await classes(page), ['chat-lock']);
+    await page.locator('button.who').click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
+    await page.waitForSelector('main.settings');
+    assert.deepEqual(await classes(page), [], 'the lock goes when the chat is left');
+    await page.evaluate(() => scrollTo(0, 200));
+    assert.ok((await page.evaluate(() => scrollY)) > 0, 'Settings scrolls');
+    assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).overflowY), 'hidden');
+    await page.goBack();
+    await page.waitForSelector('#m1');
+    assert.deepEqual(await classes(page), ['chat-lock']);
+    assert.deepEqual(await overflow(page), { extra: 0, bodyExtra: 0, scrollY: 0 });
+    await ctx.close();
+  });
+
+  it('does not lock a page that is opened directly', async () => {
+    for (const path of ['/settings', '/donate', '/terms']) {
+      const { ctx, page } = await open(path, { height: 300 });
+      await page.waitForSelector('main');
+      assert.deepEqual(await classes(page), [], path);
+      assert.ok((await page.evaluate(() => document.documentElement.scrollHeight)) > 300, `${path} is taller than the window and scrolls`);
+      await ctx.close();
+    }
+  });
+});
+
+describe('session token storage', () => {
+  it('seals a token left in localStorage, and signs in from the sealed copy on the next load', async () => {
+    // no init script here: it would put the plain token back on every load
+    const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+    const page = await ctx.newPage();
+    const sock = await mockServer(ctx, page);
+    await page.goto(BASE + '/login');
+    await page.evaluate(() => localStorage.setItem('token', 'tok123')); // as an older version left it
+    await page.goto(BASE + '/channels/g1/c1');
+    await page.waitForSelector('#m1');
+    await until(() => sock.frames.some((f) => f.op === 7));
+    assert.equal(sock.frames.find((f) => f.op === 7)!.d.token, 'tok123', 'the old token still signs in');
+
+    // a string, not a function: the test runner's transpiler would add helpers that don't exist in the page
+    const stored = () =>
+      page.evaluate(`(async () => {
+        const db = await new Promise((res, rej) => { const r = indexedDB.open('delta-session', 1); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+        const get = (k) => new Promise((res) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); });
+        const sealed = await get('session-token'); const key = await get('session-key');
+        return { plain: localStorage.getItem('token'), sealed: !!(sealed && sealed.data), extractable: key && key.extractable };
+      })()`);
+    assert.deepEqual(await stored(), { plain: null, sealed: true, extractable: false }, 'no plain copy; sealed with a non-extractable key');
+
+    sock.frames.length = 0;
+    await page.reload();
+    await page.waitForSelector('#m1');
+    await until(() => sock.frames.some((f) => f.op === 7));
+    assert.equal(sock.frames.find((f) => f.op === 7)!.d.token, 'tok123', 'the sealed token restores the session');
     await ctx.close();
   });
 });

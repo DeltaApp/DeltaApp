@@ -24,7 +24,7 @@ async fn auth_request(
     handle: Option<String>,
     password: String,
 ) -> serde_json::Value {
-    let url = format!("{}/auth/{kind}", server_base(server));
+    let url = format!("{}/v1/auth/{kind}", server_base(server));
     let sent = reqwest::Client::new()
         .post(url)
         .header("Content-Type", "application/json")

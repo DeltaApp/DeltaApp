@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { ArrowLeft, LockKeyhole } from '@lucide/svelte';
   import LiveRegion from '$lib/components/app/LiveRegion.svelte';
@@ -8,6 +8,7 @@
   import { wsUrl } from '$lib/api/server';
   import { getToken } from '$lib/api/session';
   import { connectRealtime, type Realtime } from '$lib/api/realtime';
+  import { lockPageScroll } from '$lib/scrollLock';
   import { appApi } from '$lib/dm/client';
   import { conversations, loadConversations } from '$lib/dm/peers';
   import { dmDeviceId, handleDmFrame, notePreview, onRemoved, startDm } from '$lib/dm/store';
@@ -22,7 +23,7 @@
   // This area has no guild sockets of its own, so it opens one just for direct messages.
   onMount(() => {
     // the page itself must not scroll in here: the list and the chat scroll inside their panes
-    document.documentElement.classList.add('dm-lock');
+    const unlock = lockPageScroll('dm-lock');
 
     realtime = connectRealtime({
       url: wsUrl(),
@@ -53,14 +54,15 @@
     Promise.all([loaded, started]).then(async ([, svc]) => {
       if (!svc) return;
       for (const c of $conversations) {
-        const last = (await svc.local(c.id).catch(() => [])).at(-1);
+        const last = await svc.last(c.id).catch(() => undefined);
         if (last) notePreview(last);
       }
     });
-  });
-  onDestroy(() => {
-    realtime?.close();
-    document.documentElement.classList.remove('dm-lock');
+
+    return () => {
+      realtime?.close();
+      unlock();
+    };
   });
 </script>
 
@@ -99,7 +101,7 @@
     display: grid;
     grid-template-columns: minmax(260px, 320px) 1fr;
     flex: 1 1 auto;
-    height: 100dvh;
+    height: var(--app-h, 100dvh);
     min-height: 0;
     overflow: hidden;
   }

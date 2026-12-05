@@ -93,10 +93,13 @@ body {
   // overflow-y: hidden;
 }
 
-/* Direct messages scroll inside their own panes, so the page itself must not (set by /dm, removed on leaving). */
+/* Screens that scroll inside their own panes (direct messages, the channel chat) lock the page itself.
+   The class is set by lockPageScroll() while the screen is mounted; every other page scrolls as usual. */
 html.dm-lock,
-html.dm-lock body {
-  height: 100dvh;
+html.dm-lock body,
+html.chat-lock,
+html.chat-lock body {
+  height: var(--app-h, 100dvh);
   overflow: hidden;
 }
 

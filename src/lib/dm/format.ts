@@ -30,7 +30,7 @@ export function shortWhen(iso: string, now: number = Date.now()): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   if (sameDay(d, now))
-    return d.toLocaleTimeString(undefined, { timeStyle: 'short', hour12: false });
+    return d.toLocaleTimeString(undefined, { timeStyle: 'short', hourCycle: 'h23' });
   const days = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
   if (days === 1) return 'Yesterday';
   if (days > 1 && days < 7) return d.toLocaleDateString(undefined, { weekday: 'short' });

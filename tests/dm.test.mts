@@ -5,7 +5,7 @@ import { b64dec, b64enc } from '../src/lib/dm/b64.ts';
 import { BLOCK, hmac, open, pad, seal, unpad, unwrapBody, wrapBody } from '../src/lib/dm/payload.ts';
 import { CryptoError, type CryptoProvider } from '../src/lib/dm/crypto.ts';
 import { ApiError } from '../src/lib/dm/errors.ts';
-import { IdentityChangedError, NoPeerDevicesError, DeviceRemovedError, createDmService } from '../src/lib/dm/service.ts';
+import { IdentityChangedError, NoPeerDevicesError, DeviceRemovedError, SendUncertainError, createDmService } from '../src/lib/dm/service.ts';
 
 const te = new TextEncoder();
 
@@ -31,7 +31,7 @@ function fakeProvider(): CryptoProvider & { identity: string } {
   const vault = new Map<string, string>(); // one per install, like the real store
   const sessions = new Set<string>();
   const pinned = new Map<string, string>();
-  const identity = 'ik-' + ++seq;
+  const identity = 'ik' + ++seq;
   let registered = false;
   const key = (u: string, d: string) => `${u}:${d}`;
   return {
@@ -72,22 +72,44 @@ function fakeServer() {
   const devices: Dev[] = [];
   const messages: { id: string; channelId: string; authorId: string; senderDevice: string; createdAt: string; envs: Record<string, any> }[] = [];
   const log: string[] = [];
+  /** how many of the next sends are stored but answered with a dropped connection */
+  const lose = { next: 0 };
   const users: Record<string, string> = { tok_a: 'ua', tok_b: 'ub', tok_a2: 'ua', tok_b2: 'ub' };
   const channels: Record<string, string[]> = { c1: ['ua', 'ub'] };
   let n = 0;
-  const reply = (status: number, body?: unknown) => new Response(body === undefined ? '' : JSON.stringify(body), { status });
+  const deviceWire = (d: Dev) => ({ id: d.id, name: d.name, registrationId: d.keys.registrationId, identityKey: d.keys.identityKey, signedPreKey: d.keys.signedPreKey, kyberPreKey: d.keys.kyberPreKey, createdAt: '2026-01-01T00:00:00.000Z', lastSeenAt: '2026-01-01T00:00:00.000Z', oneTimePreKeyCount: d.otk });
+  const reply = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status });
+  const author = (id: string) => ({ id, username: id, avatar: '', roles: 0, disabled: false, deleted: false, bot: false, system: false });
+  /** a Message as the server describes it; `ciphertext` only where the real server adds it */
+  const wireMessage = (x: (typeof messages)[number], ciphertext?: any) => ({
+    id: x.id, content: '', embeds: [], system: false, author: author(x.authorId), channelId: x.channelId, guildId: null, ephemeral: false,
+    createdAt: x.createdAt, mentions: {}, encrypted: true, frankingTag: 'AAAA', ...(ciphertext ? { ciphertext } : {}),
+  });
+  /** every request and every answer is checked against docs/openapi.yaml, so this fake cannot drift from the real server */
   const fetch = (async (url: string, init: RequestInit = {}) => {
-    const u = new URL(url); const path = u.pathname; const method = init.method ?? 'GET';
+    const method = init.method ?? 'GET';
+    const full = new URL(url).pathname;
+    if (!full.startsWith('/v1/')) violations.push(`${method} ${full}: the app sends the /v1 prefix`);
+    const sent = init.body ? JSON.parse(String(init.body)) : undefined;
+    if (sent !== undefined) conforms('request', method, full, 0, sent);
+    const res = await route(url, init);
+    if (method === 'POST' && full.endsWith('/messages') && lose.next > 0 && res.status === 201) { lose.next--; throw new TypeError('connection lost'); }
+    const text = await res.clone().text();
+    conforms('response', method, full, res.status, text ? JSON.parse(text) : undefined);
+    return res;
+  }) as typeof globalThis.fetch;
+  const route = (async (url: string, init: RequestInit = {}) => {
+    const u = new URL(url); const path = u.pathname.replace(/^\/v1/, ''); const method = init.method ?? 'GET';
     const h = init.headers as Record<string, string>;
     const me = users[h.Authorization.replace('Bearer ', '')];
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     log.push(`${method} ${path}`);
-    if (method === 'POST' && path === '/devices') { const d = { id: 'd' + ++n, userId: me, name: body.name, keys: body, otk: body.oneTimePreKeys.length }; devices.push(d); return reply(201, { id: d.id }); }
-    if (method === 'GET' && path === '/devices') return reply(200, { devices: devices.filter((d) => d.userId === me).map((d) => ({ id: d.id, name: d.name, oneTimePreKeyCount: d.otk })) });
-    if (method === 'PUT' && path.endsWith('/keys')) { const d = devices.find((x) => x.id === path.split('/')[2])!; if (body.oneTimePreKeys) d.otk = body.oneTimePreKeys.length; return reply(200, {}); }
-    if (method === 'DELETE' && path.startsWith('/devices/')) { devices.splice(devices.findIndex((d) => d.id === path.split('/')[2]), 1); return reply(200, {}); }
+    if (method === 'POST' && path === '/devices') { const d = { id: 'd' + ++n, userId: me, name: body.name, keys: body, otk: body.oneTimePreKeys.length }; devices.push(d); return reply(201, deviceWire(d)); }
+    if (method === 'GET' && path === '/devices') return reply(200, { devices: devices.filter((d) => d.userId === me).map(deviceWire) });
+    if (method === 'PUT' && path.endsWith('/keys')) { const d = devices.find((x) => x.id === path.split('/')[2])!; if (body.oneTimePreKeys) d.otk = body.oneTimePreKeys.length; return reply(200, { oneTimePreKeyCount: d.otk }); }
+    if (method === 'DELETE' && path.startsWith('/devices/')) { devices.splice(devices.findIndex((d) => d.id === path.split('/')[2]), 1); return reply(204); }
     let m = path.match(/^\/users\/(\w+)\/keys$/);
-    if (m) return reply(200, { devices: devices.filter((d) => d.userId === m![1]).map((d) => ({ id: d.id, registrationId: 1, identityKey: d.keys.identityKey, signedPreKey: d.keys.signedPreKey, kyberPreKey: d.keys.kyberPreKey, oneTimePreKey: d.otk ? { id: 3, publicKey: 'o' } : null })) });
+    if (m) return reply(200, { userId: m[1], devices: devices.filter((d) => d.userId === m![1]).map((d) => ({ deviceId: d.id, registrationId: d.keys.registrationId, identityKey: d.keys.identityKey, signedPreKey: d.keys.signedPreKey, kyberPreKey: d.keys.kyberPreKey, ...(d.otk ? { oneTimePreKey: { id: 3, publicKey: 'AAAA' } } : {}) })) });
     m = path.match(/^\/direct\/(\w+)\/messages$/);
     if (m && method === 'POST') {
       const dev = devices.find((d) => d.id === h['X-Delta-Device']);
@@ -96,25 +118,32 @@ function fakeServer() {
       const got = body.envelopes.map((e: any) => e.deviceId);
       const missing = want.filter((x) => !got.includes(x)); const extra = got.filter((x: string) => !want.includes(x));
       if (missing.length || extra.length || !want.some((id) => devices.find((d) => d.id === id)!.userId !== me)) return reply(409, { message: 'stale', missing, extra });
-      const msg = { id: 'm' + ++n, channelId: m[1], authorId: me, senderDevice: dev.id, createdAt: new Date(1_700_000_000_000 + n * 1000).toISOString(), envs: Object.fromEntries(body.envelopes.map((e: any) => [e.deviceId, e])) };
+      const msg = { id: 'm' + ++n, channelId: m[1], authorId: me, senderDevice: dev.id, createdAt: new Date(Date.now() + n * 1000).toISOString(), envs: Object.fromEntries(body.envelopes.map((e: any) => [e.deviceId, e])) };
       messages.push(msg);
-      return reply(201, { id: msg.id, createdAt: msg.createdAt });
+      return reply(201, wireMessage(msg));
     }
     if (m && method === 'GET') {
       const dev = h['X-Delta-Device'];
-      return reply(200, { hasMore: false, messages: messages.filter((x) => x.channelId === m![1]).map((x) => ({ id: x.id, channelId: x.channelId, author: { id: x.authorId, username: x.authorId, avatar: null }, createdAt: x.createdAt, encrypted: true, ciphertext: x.envs[dev] ?? null })) });
+      return reply(200, { hasMore: false, messages: messages.filter((x) => x.channelId === m![1]).map((x) => wireMessage(x, x.envs[dev])) });
     }
     return reply(404, { message: 'nope' });
   }) as typeof fetch;
-  const wire = (id: string, forDevice: string) => { const x = messages.find((y) => y.id === id)!; return { id: x.id, channelId: x.channelId, author: { id: x.authorId, username: x.authorId, avatar: null }, createdAt: x.createdAt, encrypted: true, ciphertext: x.envs[forDevice] }; };
-  return { fetch, devices, messages, log, wire, users };
+  const wire = (id: string, forDevice: string) => wireMessage(messages.find((y) => y.id === id)!, messages.find((y) => y.id === id)!.envs[forDevice]);
+  return { fetch, devices, messages, log, wire, users, lose };
 }
 
 
 import { dmApi } from '../src/lib/dm/api.ts';
+import { conforms as specConforms } from './spec.mts';
+
+/** what the fake server saw break the spec: the client turns thrown errors into "could not reach the server", so they are collected and asserted at the end */
+const violations: string[] = [];
+const conforms: typeof specConforms = (...a) => {
+  try { specConforms(...a); } catch (e: any) { violations.push(e.message); console.error(e.message); }
+};
 function client(server: ReturnType<typeof fakeServer>, token: string, userId: string, meta = new Map<string, string>(), provider = fakeProvider()) {
   let svc: ReturnType<typeof createDmService>;
-  const api = dmApi({ fetch: server.fetch as any, token: () => token, url: (p) => 'https://x.test' + p, deviceId: () => svc.deviceId });
+  const api = dmApi({ fetch: server.fetch as any, token: () => token, url: (p) => 'https://x.test/v1' + p, deviceId: () => svc.deviceId });
   svc = createDmService({ provider, api, userId, meta: { get: (k) => meta.get(k) ?? null, set: (k, v) => void (v === null ? meta.delete(k) : meta.set(k, v)) } });
   return { svc, provider, api, meta };
 }
@@ -204,12 +233,12 @@ const text = (m: { text: string } | null) => m?.text;
   const a = client(server, 'tok_a', 'ua'); const b = client(server, 'tok_b', 'ub');
   await a.svc.ensureDevice(); const idb = await b.svc.ensureDevice();
   await a.svc.send('c1', 'ub', 'trusted so far');
-  server.devices.find((d) => d.id === idb)!.keys.identityKey = 'ik-new';
+  server.devices.find((d) => d.id === idb)!.keys.identityKey = 'iknew';
   // force a refresh as a reinstall would: the cached list is rebuilt after a 409
   const b2 = client(server, 'tok_b2', 'ub'); await b2.svc.ensureDevice();
-  await assert.rejects(a.svc.send('c1', 'ub', 'should not go out'), (e: any) => e instanceof IdentityChangedError && e.deviceId === idb && e.identityKey === 'ik-new');
+  await assert.rejects(a.svc.send('c1', 'ub', 'should not go out'), (e: any) => e instanceof IdentityChangedError && e.deviceId === idb && e.identityKey === 'iknew');
   assert.equal(server.messages.length, 1, 'nothing was sent to the changed identity');
-  await a.svc.acceptIdentity('ub', idb, 'ik-new');
+  await a.svc.acceptIdentity('ub', idb, 'iknew');
   const ok = await a.svc.send('c1', 'ub', 'now it goes');
   assert.equal(ok.text, 'now it goes');
 }
@@ -269,3 +298,36 @@ console.log('dm ok');
   assert.match(snippet({ text: '', status: 'identity', outgoing: false }), /safety number/);
   console.log('dm format ok');
 }
+
+// 2. a lost answer must not turn a retry into a second message
+{
+  const server = fakeServer();
+  const a = client(server, 'tok_a', 'ua'); const b = client(server, 'tok_b', 'ub');
+  await a.svc.ensureDevice(); await b.svc.ensureDevice();
+  server.lose.next = 1; // the server stores it, the answer never arrives
+  const failure = await a.svc.send('c1', 'ub', 'only once').then(() => null, (e) => e);
+  assert.ok(failure instanceof SendUncertainError, 'a lost answer is reported as uncertain');
+  assert.equal(server.messages.length, 1, 'the server did store it');
+  const again = await a.svc.send('c1', 'ub', 'only once', { attempt: failure.attempt });
+  assert.equal(server.messages.length, 1, 'the retry found the message instead of sending it again');
+  assert.equal(again.id, server.messages[0].id);
+  assert.equal(again.text, 'only once');
+  assert.deepEqual((await a.svc.local('c1')).map((m) => m.text), ['only once'], 'and it is in the local log once');
+
+  const b2 = (await b.svc.load('c1')).messages;
+  assert.deepEqual(b2.map((m) => m.text), ['only once'], 'the other person got exactly one');
+}
+
+// 3. the list reads one small record per conversation, not whole logs
+{
+  const server = fakeServer();
+  const a = client(server, 'tok_a', 'ua'); const b = client(server, 'tok_b', 'ub');
+  await a.svc.ensureDevice(); await b.svc.ensureDevice();
+  await a.svc.send('c1', 'ub', 'one'); await a.svc.send('c1', 'ub', 'two');
+  assert.equal((await a.svc.last('c1'))?.text, 'two');
+  assert.equal(await a.svc.last('nobody'), undefined, 'an empty conversation has no last message');
+  await a.svc.remove('c1', (await a.svc.last('c1'))!.id);
+  assert.equal((await a.svc.last('c1'))?.text, 'one', 'deleting the newest one moves the list back');
+}
+
+assert.deepEqual(violations, [], 'the fake server and the client agree with docs/openapi.yaml');

@@ -1,3 +1,4 @@
+import { emitter } from '$lib/events';
 import { derived, get, writable } from 'svelte/store';
 import { currentUser } from '$lib/store.svelte';
 import { unread } from '$lib/api/unread';
@@ -5,7 +6,7 @@ import { announce } from '$lib/a11y';
 import type { WireMessage } from './api';
 import { appApi } from './client';
 import { CryptoError, getProvider } from './crypto';
-import { DeviceRemovedError, createDmService, type DmService, type LocalMessage } from './service';
+import { DeviceRemovedError, createDmService, type DmService, type LocalMessage, type SendAttempt } from './service';
 import { snippet } from './format';
 
 export type DmStatus =
@@ -21,22 +22,36 @@ export const dmState = writable<DmStatus>({ status: 'idle' });
 /** the channel the DM view is showing, so its messages are not counted as unread */
 export const dmActive = writable<string | undefined>();
 /** every message that was just read from the socket; the open DM view appends the ones for its channel */
-export const dmIncoming = writable<LocalMessage | undefined>();
+export const dmIncoming = emitter<LocalMessage>();
 /** a message was deleted by its sender */
-export const dmDeleted = writable<{ id: string; channelId: string } | undefined>();
+export const dmDeleted = emitter<{ id: string; channelId: string }>();
 
 /**
  * The last message of each conversation, for the list. Built only from messages this device has already
  * decrypted; it lives in memory and nothing readable is added to the server or to localStorage.
  */
-export const dmPreviews = writable<Record<string, { text: string; at: string }>>({});
+export const dmPreviews = writable<Record<string, { id: string; text: string; at: string }>>({});
 export function notePreview(m: LocalMessage) {
   dmPreviews.update((p) => {
     const cur = p[m.channelId];
     if (cur && cur.at > m.createdAt) return p;
-    return { ...p, [m.channelId]: { text: snippet(m), at: m.createdAt } };
+    return { ...p, [m.channelId]: { id: m.id, text: snippet(m), at: m.createdAt } };
   });
 }
+
+/** A message on its way out: shown at once, and kept with its text if it cannot be sent. Memory only. */
+export type Out = {
+  key: string;
+  text: string;
+  at: string;
+  state: 'sending' | 'failed';
+  /** why it failed, when the reader can fix it: the other person's keys changed */
+  why?: 'identity';
+  /** set when the server may already have the message (the answer was lost): a retry looks for it before sending again */
+  attempt?: SendAttempt;
+};
+/** Per conversation, so a send that is still going (or has failed) is there when you come back to the chat. */
+export const dmOutbox = writable<Record<string, Out[]>>({});
 
 const meta = {
   get(key: string) {
@@ -118,6 +133,9 @@ export async function onRemoved(svc: DmService | undefined = service) {
   await svc?.wipeDevice().catch(() => {});
   service = undefined;
   starting = undefined;
+  // nothing readable may outlive the keys
+  dmPreviews.set({});
+  dmOutbox.set({});
   dmState.set({ status: 'removed' });
 }
 
@@ -136,7 +154,7 @@ export async function handleDmCreate(wire: WireMessage) {
   if (!svc) return;
   const m = await svc.ingest(wire).catch(() => null);
   if (!m) return;
-  dmIncoming.set(m);
+  dmIncoming.emit(m);
   notePreview(m);
   if (m.outgoing) return; // sent from another of my devices
   noteUnread(m.channelId);
@@ -146,7 +164,15 @@ export async function handleDmCreate(wire: WireMessage) {
 
 export async function handleDmDelete(d: { id: string; channelId: string }) {
   await service?.remove(d.channelId, d.id).catch(() => {});
-  dmDeleted.set(d);
+  // the list must not keep showing the text of a message that was deleted
+  if (get(dmPreviews)[d.channelId]?.id === d.id) {
+    const left = await service?.last(d.channelId).catch(() => undefined);
+    dmPreviews.update((p) => {
+      const { [d.channelId]: _gone, ...rest } = p;
+      return left ? { ...rest, [d.channelId]: { id: left.id, text: snippet(left), at: left.createdAt } } : rest;
+    });
+  }
+  dmDeleted.emit(d);
 }
 
 /**

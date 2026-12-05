@@ -1,10 +1,11 @@
 // Encrypted direct messages in the browser. The Signal provider is a fake (the real one is Rust inside
 // Tauri); everything else is the real app: screens, service, API client and socket handling.
-import { after, before, describe, it } from 'node:test';
+import { after, before, describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { preview, type PreviewServer } from 'vite';
-import { chromium, type Browser, type Page } from 'playwright';
-import { dmLog, frame, message, mockServer } from './mock.mts';
+import type { Browser, Page } from 'playwright';
+import { launchBrowser } from './browser.mts';
+import { contract, dmLog, frame, message, mockServer } from './mock.mts';
 import { b64dec } from '../../src/lib/dm/b64.ts';
 import { open as openPayload, seal, wrapBody } from '../../src/lib/dm/payload.ts';
 
@@ -14,7 +15,13 @@ let server: PreviewServer;
 let browser: Browser;
 before(async () => {
   server = await preview({ preview: { port: PORT, strictPort: true, open: false } });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
+});
+afterEach(() => {
+  // everything the app sent to the fake server, and everything it answered, followed docs/openapi.yaml
+  assert.deepEqual(contract.splice(0), []);
+  dmLog.history = undefined;
+  dmLog.asked.length = 0;
 });
 after(async () => {
   await browser?.close();
@@ -32,12 +39,12 @@ const FAKE = `
     async register() { store('registered').set('1'); return { registrationId: 1, identityKey: 'ik', signedPreKey: { id: 1, publicKey: 'a', signature: 'b' }, kyberPreKey: { id: 2, publicKey: 'a', signature: 'b' }, oneTimePreKeys: [{ id: 3, publicKey: 'o' }] }; },
     async replenish() { return { oneTimePreKeys: [] }; },
     async rotateSigned() { return { signedPreKey: { id: 9, publicKey: 'a', signature: 'b' } }; },
-    async hasSession() { return true; },
+    async hasSession() { return !window.__pin; },
     async processBundle() {},
     async encrypt(u, d, plain) { return { type: 1, body: enc(plain) }; },
     async decrypt(u, d, t, body) { return body; },
-    async identityOf() { return null; },
-    async trustIdentity() {},
+    async identityOf() { return window.__pin ?? null; },
+    async trustIdentity() { window.__pin = null; },
     async forgetDevice() {},
     async vaultGet(n) { return localStorage.getItem('fakevault:' + n); },
     async vaultPut(n, v) { localStorage.setItem('fakevault:' + n, v); },
@@ -45,7 +52,7 @@ const FAKE = `
     async wipe() { Object.keys(localStorage).filter((k) => k.startsWith('fake')).forEach((k) => localStorage.removeItem(k)); },
   };`;
 
-async function open(path: string, o: { app?: boolean; width?: number; height?: number } = {}) {
+async function open(path: string, o: { app?: boolean; width?: number; height?: number; init?: string } = {}) {
   const app = o.app ?? true;
   const ctx = await browser.newContext({ viewport: { width: o.width ?? 1000, height: o.height ?? 700 } });
   const page = await ctx.newPage();
@@ -53,7 +60,7 @@ async function open(path: string, o: { app?: boolean; width?: number; height?: n
   page.on('pageerror', (e) => errors.push(String(e)));
   dmLog.sends.length = 0; dmLog.registered.length = 0; dmLog.failNext = 0;
   const sock = await mockServer(ctx, page, { dm: true });
-  await ctx.addInitScript(`localStorage.setItem('theme','dark');localStorage.setItem('token','tok123');` + (app ? FAKE : ''));
+  await ctx.addInitScript(`localStorage.setItem('theme','dark');localStorage.setItem('token','tok123');` + (app ? FAKE : '') + (o.init ?? ''));
   await page.goto(BASE + path);
   return { ctx, page, sock, errors };
 }
@@ -140,7 +147,7 @@ describe('encrypted direct messages', () => {
     await until(() => sock.conns.length > 0);
     sock.conns.at(-1)!.send(await incoming('are you there', 'mdm901'));
     await page.waitForSelector('.badge');
-    assert.match(await page.locator('.badge').innerText(), /^1$/);
+    assert.match(await page.locator('.badge').innerText(), /^1 unread\s+1$/, 'the badge says the count, for screen readers too');
     assert.match(await page.locator('a.conv .snip').innerText(), /are you there/, 'the list previews the last message');
     await page.locator('a.conv').click();
     await page.waitForFunction(() => document.body.innerText.includes('are you there'));
@@ -218,7 +225,8 @@ describe('encrypted direct messages', () => {
     await page.keyboard.type('two');
     await page.keyboard.press('Shift+Enter');
     await page.keyboard.type('three');
-    assert.equal(dmLog.sends.length, 0, 'Shift+Enter does not send');
+    assert.equal(await page.locator('.item.mine').count(), 0, 'Shift+Enter does not send');
+    assert.equal(await page.getByText('Sending…').count(), 0);
     assert.ok((await ta.boundingBox())!.height > h0, 'the box grew');
     await ta.fill('x'.repeat(3700));
     assert.match(await page.locator('.count').innerText(), /3700\/4000/);
@@ -305,5 +313,149 @@ describe('encrypted direct messages', () => {
     await other.page.evaluate(() => scrollTo(0, 200));
     assert.ok((await other.page.evaluate(() => scrollY)) > 0, 'settings still scrolls');
     await other.ctx.close();
+  });
+  it('shows every message of a burst, not only the last one', async () => {
+    const { ctx, page, sock } = await open('/dm/dm1?with=u2');
+    await page.waitForSelector('textarea:not([disabled])');
+    await until(() => sock.conns.length > 0);
+    // built first, then sent back to back, so that they are all handled within one tick of the page
+    const burst = await Promise.all(['burst one', 'burst two', 'burst three', 'burst four'].map((t, i) => incoming(t, `mdm98${i}`)));
+    for (const f of burst) sock.conns.at(-1)!.send(f);
+    await until(async () => (await page.getByText('burst four').count()) > 0);
+    for (const t of ['burst one', 'burst two', 'burst three', 'burst four'])
+      assert.equal(await page.locator('.log').getByText(t, { exact: true }).count(), 1, `${t} is on screen`);
+    await ctx.close();
+  });
+
+  it('keeps the composer above a soft keyboard that only shrinks the visual viewport (iOS)', async () => {
+    // Safari does not resize the layout, only `visualViewport` shrinks: a stand-in with the same events, there from the start
+    const init = `(() => {
+      const vv = Object.assign(new EventTarget(), { height: innerHeight, offsetTop: 0, width: innerWidth });
+      Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+      window.__vv = vv;
+    })();`;
+    const { ctx, page } = await open('/dm/dm1?with=u2', { width: 390, height: 780, init });
+    await page.waitForSelector('textarea:not([disabled])');
+    const geometry = () => page.evaluate(`(() => ({
+      app: document.documentElement.style.getPropertyValue('--app-h'),
+      box: document.querySelector('.dms').getBoundingClientRect().height,
+      composerBottom: document.querySelector('textarea').getBoundingClientRect().bottom,
+      extra: document.body.scrollHeight - document.body.clientHeight,
+    }))()`) as Promise<{ app: string; box: number; composerBottom: number; extra: number }>;
+    assert.equal((await geometry()).app, '', 'no keyboard: 100dvh');
+
+    await page.evaluate(`(() => { __vv.height = 430; __vv.dispatchEvent(new Event('resize')); })()`);
+    const open_ = await geometry();
+    assert.equal(open_.app, '430px');
+    assert.equal(Math.round(open_.box), 430, 'the screen is as tall as the visible part');
+    assert.ok(open_.composerBottom <= 430, `the box (${open_.composerBottom}) is above the keyboard (430)`);
+    assert.equal(open_.extra, 0, 'the page still does not scroll');
+
+    await page.evaluate(`(() => { __vv.height = innerHeight; __vv.dispatchEvent(new Event('resize')); })()`);
+    assert.equal((await geometry()).app, '', 'keyboard closed: back to 100dvh');
+    await ctx.close();
+  });
+
+  it('measures the message box again when the window changes width', async () => {
+    const { ctx, page } = await open('/dm/dm1?with=u2', { width: 1100, height: 700 });
+    await page.waitForSelector('textarea:not([disabled])');
+    const text = 'a fairly long line of text that is one row in a wide window but wraps in a narrow one '.repeat(2);
+    await page.locator('textarea').fill(text);
+    const h = () => page.locator('textarea').evaluate((e: HTMLElement) => e.getBoundingClientRect().height);
+    const wide = await h();
+    await page.setViewportSize({ width: 390, height: 700 });
+    await until(async () => (await h()) > wide + 10);
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await until(async () => Math.abs((await h()) - wide) < 4);
+    await ctx.close();
+  });
+
+  it('sends every message that a changed key refused, oldest first, after one Accept', async () => {
+    const { ctx, page } = await open('/dm/dm1?with=u2');
+    await page.waitForSelector('textarea:not([disabled])');
+    await page.evaluate(() => ((window as any).__pin = 'ik-the-old-one'));
+    let n = 0;
+    for (const t of ['first', 'second', 'third']) {
+      await page.locator('textarea').fill(t);
+      await page.keyboard.press('Enter');
+      n++;
+      await until(async () => (await page.getByText('Not sent').count()) === n);
+    }
+    await page.getByRole('alertdialog').waitFor();
+    assert.equal(dmLog.sends.length, 0, 'nothing went out under the old key');
+    await page.getByRole('button', { name: 'Accept and send' }).click();
+    await until(() => dmLog.sends.length === 3);
+    const texts = dmLog.sends.map(({ body }) => {
+      const raw = b64dec(body.envelopes[0].body);
+      return openPayload(raw.subarray(2 + raw[1])).text;
+    });
+    assert.deepEqual(texts, ['first', 'second', 'third'], 'sent in the order they were written');
+    await until(async () => (await page.getByText('Not sent').count()) === 0);
+    await ctx.close();
+  });
+
+  it('keeps a failed message and a half-written one when you leave the chat and come back', async () => {
+    const { ctx, page } = await open('/dm/dm1?with=u2');
+    await page.waitForSelector('textarea:not([disabled])');
+    dmLog.failNext = 1;
+    await page.locator('textarea').fill('this one failed');
+    await page.keyboard.press('Enter');
+    await page.getByText('Not sent').waitFor();
+    await page.locator('textarea').fill('half a thought');
+    await page.getByRole('link', { name: 'Back to the app' }).click();
+    await until(() => !/\/dm/.test(page.url()));
+    await page.goBack();
+    await page.waitForSelector('textarea:not([disabled])');
+    assert.ok((await page.locator('.bubble.bad').innerText()).includes('this one failed'), 'the failed message is still there');
+    assert.equal(await page.locator('textarea').inputValue(), 'half a thought', 'and so is the draft');
+    await page.getByRole('button', { name: /^Retry sending/ }).click();
+    await until(() => dmLog.sends.length === 1);
+    await ctx.close();
+  });
+
+  it('pages back from the oldest message the server sent, even when none of that page is readable here', async () => {
+    const t0 = Date.now();
+    const old = (id: string, mins: number) => ({ ...message(id, 'u2', mins, '', 'dm1'), createdAt: new Date(t0 - mins * 60_000).toISOString(), encrypted: true, content: '' });
+    const sealed = await seal({ text: 'from long ago' });
+    const readable = { ...old('mdm-r1', 500), ciphertext: { deviceId: 'dme', type: 1, body: wrapBody('dpeer', sealed.bytes) } };
+    dmLog.history = (before) => (before === null
+      ? { messages: [old('mdm-u2', 200), old('mdm-u3', 100)], hasMore: true } // written before this device existed: no ciphertext
+      : before === 'mdm-u2' ? { messages: [readable], hasMore: false } : { messages: [], hasMore: false });
+    const { ctx, page } = await open('/dm/dm1?with=u2');
+    await page.getByRole('button', { name: 'Load earlier messages' }).click();
+    await page.waitForFunction(() => document.body.innerText.includes('from long ago'));
+    assert.deepEqual(dmLog.asked, [null, 'mdm-u2'], 'the second request continues from the oldest id of the first page');
+    assert.equal(await page.getByRole('button', { name: 'Load earlier messages' }).count(), 0, 'nothing more to load');
+    await ctx.close();
+  });
+
+  it('keeps the last message in view when the error line or the dialog opens under the log', async () => {
+    const { ctx, page, sock } = await open('/dm/dm1?with=u2', { height: 420 });
+    await page.waitForSelector('textarea:not([disabled])');
+    await until(() => sock.conns.length > 0);
+    for (let i = 0; i < 14; i++) sock.conns.at(-1)!.send(await incoming(`filler ${i}`, `mdm${600 + i}`));
+    await page.waitForFunction(() => document.body.innerText.includes('filler 13'));
+    dmLog.failNext = 1;
+    await page.locator('textarea').fill('the one that fails');
+    await page.keyboard.press('Enter');
+    await page.getByText('Not sent').waitFor();
+    await page.locator('[role=alert]').waitFor();
+    await until(async () => {
+      const last = (await page.locator('.item').last().boundingBox())!;
+      const logBox = (await page.locator('section.log').boundingBox())!;
+      return last.y + last.height <= logBox.y + logBox.height + 1;
+    });
+    await ctx.close();
+  });
+
+  it('removes the text of a deleted message from the conversation list', async () => {
+    const { ctx, page, sock } = await open('/dm');
+    await page.waitForSelector('a.conv');
+    await until(() => sock.conns.length > 0);
+    sock.conns.at(-1)!.send(await incoming('this will be retracted', 'mdm700'));
+    await page.waitForFunction(() => document.querySelector('a.conv .snip')?.textContent?.includes('this will be retracted'));
+    sock.conns.at(-1)!.send(frame(5, { id: 'mdm700', channelId: 'dm1' }));
+    await until(async () => !(await page.locator('a.conv .snip').innerText()).includes('this will be retracted'));
+    await ctx.close();
   });
 });

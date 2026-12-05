@@ -197,7 +197,7 @@
   function ChatLength() {
     if (!$messageContainer?.parentElement) return;
 
-    $messageContainer.parentElement.style.height = `calc(100dvh - ${heights[0]}px - ${heights[1]}px)`;
+    $messageContainer.parentElement.style.height = `calc(var(--app-h, 100dvh) - ${heights[0]}px - ${heights[1]}px)`;
 
     if ($messageContainer) {
       $messageContainer.scrollTo({
@@ -247,7 +247,7 @@
   }
 </script>
 
-<main class="log-wrap" style="height: calc(100dvh - {heights[0]}px - {heights[1]}px)">
+<main class="log-wrap" style="height: calc(var(--app-h, 100dvh) - {heights[0]}px - {heights[1]}px)">
   <section bind:this={$messageContainer} onscroll={onContainerScroll} class="log">
     <ul>
       {#if loading}
@@ -283,7 +283,7 @@
   {#if showScrollButton}
     <button
       class="jump"
-      style="bottom: calc({heights[1]}px-1px)"
+      style="bottom: {heights[1]}px"
       onclick={async () => {
         if (!tempAround) {
           $messageContainer.scrollTo({

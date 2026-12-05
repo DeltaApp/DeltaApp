@@ -39,7 +39,7 @@ export const hostDonate = writable<DonateLink | undefined>(undefined);
 export async function loadHostDonate(base = getServer()): Promise<DonateLink | undefined> {
   let link: DonateLink | undefined;
   try {
-    const res = await fetch(`${base}/donate`, { signal: AbortSignal.timeout(4000) });
+    const res = await fetch(`${base}/v1/donate`, { signal: AbortSignal.timeout(4000) });
     if (res.ok) link = parseHostDonate(await res.json());
   } catch {
     /* no /donate, offline or blocked */

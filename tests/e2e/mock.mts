@@ -2,6 +2,7 @@
 // answered inside the browser, so the tests need no network and no backend.
 import { deflateSync, crc32 } from 'node:zlib';
 import type { BrowserContext, Page, Route, WebSocketRoute } from 'playwright';
+import { conforms } from '../spec.mts';
 
 export const API = 'https://api.deltaapp.net';
 
@@ -44,8 +45,18 @@ const channels = ['general', 'release-notes', 'privacy-review'].map((name, i) =>
 const guild = { id: 'g1', name: 'Delta HQ', icon: null, memberCount: 4, members: Object.keys(U), ownerId: 'u1', channels, deleted: false };
 const me = { ...U.u1, password: '', token: 't', guilds: [guild] };
 
-const json = (route: Route, body: unknown) =>
-  route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body), headers: { 'access-control-allow-origin': '*' } });
+/** Where the fake DM routes broke docs/openapi.yaml (the reference server's spec); the tests assert this stays empty. */
+export const contract: string[] = [];
+const isDmRoute = (path: string) => /^\/v1\/(direct|devices)(\/|$)/.test(path) || /^\/v1\/users\/\w+\/keys$/.test(path);
+
+const json = (route: Route, body: unknown, status = 200) => {
+  const req = route.request();
+  const path = new URL(req.url()).pathname;
+  if (isDmRoute(path)) {
+    try { conforms('response', req.method(), path, status, body); } catch (e: any) { contract.push(e.message); }
+  }
+  return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body), headers: { 'access-control-allow-origin': '*' } });
+};
 
 export interface Options {
   /** make `/info` fail, as a server without the route would */
@@ -55,33 +66,66 @@ export interface Options {
   dm?: boolean;
 }
 
+/** The reference server answers `/v1/...`. A request without the prefix is a client bug, so it is refused here. */
+const API_PREFIX = '/v1';
+const strip = (url: string) => {
+  const x = new URL(url);
+  if (x.pathname.startsWith('/avatars/') || x.pathname.startsWith('/images/')) return x.href;
+  if (!x.pathname.startsWith(`${API_PREFIX}/`)) return `${x.origin}/__unversioned${x.pathname}${x.search}`;
+  x.pathname = x.pathname.slice(API_PREFIX.length);
+  return x.href;
+};
+
 async function handler(route: Route, o: Options) {
   if (o.dm && (await dmRoutes(route))) return;
-  const u = route.request().url();
+  const u = strip(route.request().url());
   if (u.endsWith('/users/@me')) return json(route, me);
   if (u.includes('/guilds/g1/members')) return json(route, { members: Object.values(U).map((x) => ({ ...x, guilds: [] })) });
   if (u.includes('/guilds/g1')) return json(route, guild);
   if (u.includes('/messages')) return json(route, { currentPage: 1, pages: 1, messages });
-  if (u.endsWith('/info')) return o.noInfo ? route.fulfill({ status: 404, body: '' }) : json(route, { name: 'Delta HQ Server', gif: { enabled: true, provider: 'Tenor', endpoint: '/tenor' } });
+  if (u.endsWith('/info')) return o.noInfo ? route.fulfill({ status: 404, body: '' }) : json(route, { name: 'Delta HQ Server', gif: { enabled: true, provider: 'Tenor', endpoint: '/v1/gif' }, api: { version: 'v1', supported: ['v1'] } });
   if (u.endsWith('/donate')) return o.donate ? json(route, o.donate) : route.fulfill({ status: 404, body: '' });
   if (u.includes('/avatars/')) return route.fulfill({ status: 200, contentType: 'image/png', body: png(), headers: { 'access-control-allow-origin': '*' } });
   return route.fulfill({ status: 404, body: '' });
 }
 
-/** What the fake server saw on the DM routes. */
-/** `failNext`: how many of the next sends the server should refuse with a 500 */
-export const dmLog: { sends: { device: string | null; body: any }[]; registered: any[]; failNext: number } = { sends: [], registered: [], failNext: 0 };
+/**
+ * What the fake server saw on the DM routes, and what a test can make it do:
+ * `failNext` is how many of the next sends it refuses with a 500; `history` answers GET messages (default: empty)
+ * and `asked` lists the `before` cursor of every history request.
+ */
+export const dmLog: {
+  sends: { device: string | null; body: any }[];
+  registered: any[];
+  failNext: number;
+  history?: (before: string | null) => { messages: any[]; hasMore: boolean };
+  asked: (string | null)[];
+} = { sends: [], registered: [], failNext: 0, asked: [] };
+
+const device = (id: string, name: string, oneTimePreKeyCount: number) => ({
+  id, name, registrationId: 1, identityKey: btoa('ik' + id), signedPreKey: { id: 1, publicKey: 'AAAA', signature: 'AAAA' },
+  createdAt: ts(1000), lastSeenAt: ts(1), oneTimePreKeyCount,
+});
+const channel = (peer: string) => ({ id: 'dm1', name: '', guildId: null, type: 0, members: ['u1', peer], permissions: 0, messages: 0 });
 
 async function dmRoutes(route: Route): Promise<boolean> {
-  const req = route.request(); const u = new URL(req.url()); const m = req.method();
+  const req = route.request(); const u = new URL(strip(req.url())); const m = req.method();
   const body = req.postData() ? JSON.parse(req.postData()!) : undefined;
-  if (u.pathname === '/devices' && m === 'POST') { dmLog.registered.push(body); await json(route, { id: 'dme' }); return true; }
-  if (u.pathname === '/devices' && m === 'GET') { await json(route, { devices: [{ id: 'dme', name: 'Delta app on Linux', oneTimePreKeyCount: 100 }, { id: 'dold', name: 'Old phone', oneTimePreKeyCount: 40 }] }); return true; }
+  if (body !== undefined) {
+    try { conforms('request', m, new URL(req.url()).pathname, 0, body); } catch (e: any) { contract.push(e.message); }
+  }
+  if (u.pathname === '/devices' && m === 'POST') { dmLog.registered.push(body); await json(route, device('dme', 'Delta app on Linux', 100), 201); return true; }
+  if (u.pathname === '/devices' && m === 'GET') { await json(route, { devices: [device('dme', 'Delta app on Linux', 100), device('dold', 'Old phone', 40)] }); return true; }
   const k = u.pathname.match(/^\/users\/(\w+)\/keys$/);
-  if (k) { const id = k[1] === 'u1' ? 'dme' : 'dpeer'; await json(route, { devices: [{ id, registrationId: 1, identityKey: 'ik-' + id, signedPreKey: { id: 1, publicKey: 'a', signature: 'b' }, kyberPreKey: { id: 2, publicKey: 'a', signature: 'b' }, oneTimePreKey: null }] }); return true; }
-  if (u.pathname === '/direct' && m === 'GET') { await json(route, { channels: [{ id: 'dm1', members: ['u1', 'u2'] }] }); return true; }
-  if (u.pathname === '/direct' && m === 'POST') { await json(route, { id: 'dm1', members: ['u1', body.userId] }); return true; }
-  if (u.pathname === '/direct/dm1/messages' && m === 'GET') { await json(route, { messages: [], hasMore: false }); return true; }
+  if (k) { const id = k[1] === 'u1' ? 'dme' : 'dpeer'; await json(route, { userId: k[1], devices: [{ deviceId: id, registrationId: 1, identityKey: btoa('ik' + id), signedPreKey: { id: 1, publicKey: 'AAAA', signature: 'AAAA' }, kyberPreKey: { id: 2, publicKey: 'AAAA', signature: 'AAAA' } }] }); return true; }
+  if (u.pathname === '/direct' && m === 'GET') { await json(route, { channels: [channel('u2')] }); return true; }
+  if (u.pathname === '/direct' && m === 'POST') { await json(route, channel(body.userId)); return true; }
+  if (u.pathname === '/direct/dm1/messages' && m === 'GET') {
+    const before = u.searchParams.get('before');
+    dmLog.asked.push(before);
+    await json(route, dmLog.history?.(before) ?? { messages: [], hasMore: false });
+    return true;
+  }
   if (u.pathname === '/direct/dm1/messages' && m === 'POST') {
     if (dmLog.failNext > 0) {
       dmLog.failNext--;
@@ -89,7 +133,7 @@ async function dmRoutes(route: Route): Promise<boolean> {
       return true;
     }
     dmLog.sends.push({ device: await req.headerValue('x-delta-device'), body });
-    await json(route, { id: 'mdm' + dmLog.sends.length, createdAt: new Date().toISOString() }); return true;
+    await json(route, { ...message('mdm' + dmLog.sends.length, 'u1', 0, '', 'dm1'), guildId: null, encrypted: true, frankingTag: 'AAAA' }, 201); return true;
   }
   const one = u.pathname.match(/^\/users\/(u\d)$/);
   if (one && one[1] !== 'u1') { await json(route, { ...U[one[1] as keyof typeof U] }); return true; }
@@ -109,7 +153,7 @@ export interface Socket {
 export async function mockServer(ctx: BrowserContext, page: Page, o: Options = {}): Promise<Socket> {
   const sock: Socket = { conns: [], frames: [], refuse: false };
   await ctx.route(`${API}/**`, (r) => handler(r, o));
-  await page.routeWebSocket(`wss://api.deltaapp.net/ws`, (ws) => {
+  await page.routeWebSocket(`wss://api.deltaapp.net/v1/ws`, (ws) => {
     sock.conns.push(ws);
     if (sock.refuse) return void ws.close({ code: 1006, reason: 'down' });
     ws.onMessage((raw) => {

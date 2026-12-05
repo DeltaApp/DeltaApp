@@ -6,8 +6,11 @@
   import { isTauri } from '@tauri-apps/api/core';
   import { goto } from '$app/navigation';
   import { emojiSrc, splitEmoji, useNative } from '$lib/emoji';
+  import { linkTarget } from '$lib/links';
 
   const { parse }: { parse: { type: string } & Record<string, unknown> } = $props();
+
+  const here = () => (typeof location === 'undefined' ? 'http://localhost/' : location.href);
 
   function open(
     event: MouseEvent & {
@@ -16,14 +19,14 @@
   ) {
     event.preventDefault();
     // TODO: maybe add warnings for external links?
-    const url = new URL(event.currentTarget.href);
+    const link = linkTarget(event.currentTarget.href, here());
+    if (!link) return;
     if (isTauri()) {
-      openUrl(url.href);
-    } else {
-      if ([location.origin, 'deltaapp.net', 's.ily.cat', 'tauri.localhost'].includes(origin))
-        goto(url.pathname + url.hash + url.search);
-      else window.open(url.href, '_blank');
-    }
+      openUrl(link.href);
+    } else if (link.internal) {
+      const url = new URL(link.href);
+      goto(url.pathname + url.hash + url.search);
+    } else window.open(link.href, '_blank', 'noopener,noreferrer');
   }
 </script>
 
@@ -129,9 +132,20 @@
     {/each}
   </span>
 {:else if parse.type === 'url' || parse.type === 'autolink'}
-  <a href={parse.target as string} target="_blank" onclick={open} title={parse.title as string}>
-    {(parse.content as (typeof parse)[])[0].content}
-  </a>
+  {@const link = linkTarget(String(parse.target), here())}
+  {#if link}
+    <a
+      href={link.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onclick={open}
+      title={parse.title as string}
+    >
+      {(parse.content as (typeof parse)[])[0].content}
+    </a>
+  {:else}
+    <span>{(parse.content as (typeof parse)[])[0].content}</span>
+  {/if}
 {:else if parse.type === 'user'}
   <span class="nowrap"><User name={parse.name as string} /></span>
   <!-- TODO -->

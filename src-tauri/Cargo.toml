@@ -17,6 +17,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+[features]
+default = ["e2ee"]
+e2ee = ["dep:delta-signal"]
+
 [dependencies]
 tauri = { version = "2", features = ["devtools"] }
 serde = { version = "1", features = ["derive"] }
@@ -24,7 +28,9 @@ serde_json = "1"
 tauri-plugin-http = { version = "2", features = ["json"] }
 # source: https://github.com/LightraysTech/tauri-plugin-keyring/tree/932c076af6efa72c2bc520ab0b6d2ca6b97a7b79
 tauri-plugin-keyring = { path = "../plugins/tauri-plugin-keyring" }
-delta-signal = { path = "../plugins/delta-signal" }
+# libsignal is AGPL-3.0: it is only linked with the `e2ee` feature (on by default). Without it the app has no end-to-end
+# encrypted messages and contains no libsignal code. See LICENSING.md.
+delta-signal = { path = "../plugins/delta-signal", optional = true }
 base64 = "0.22"
 tauri-plugin-notification = "2"
 tauri-plugin-os = "2"

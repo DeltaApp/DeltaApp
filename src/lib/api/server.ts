@@ -77,27 +77,36 @@ export function setServer(input: string): string | undefined {
   return base;
 }
 
-export const apiUrl = (path: string) => `${getServer()}${path.startsWith('/') ? path : `/${path}`}`;
+/** The API version this client speaks. The server answers unversioned paths too, but its spec asks clients to send the prefix. */
+export const API_PREFIX = '/v1';
+
+/** `path` may already carry the prefix (the server's `gif.endpoint` does): it is never added twice. */
+export const versioned = (path: string) => {
+  const p = path.startsWith('/') ? path : `/${path}`;
+  return p === API_PREFIX || p.startsWith(`${API_PREFIX}/`) ? p : `${API_PREFIX}${p}`;
+};
+
+export const apiUrl = (path: string) => `${getServer()}${versioned(path)}`;
 
 /** WebSocket endpoint: the API origin with the websocket scheme, at `/ws` (http -> ws, https -> wss). */
-export const wsUrl = () => `${getServer().replace(/^http/, 'ws')}/ws`;
+export const wsUrl = () => `${getServer().replace(/^http/, 'ws')}${API_PREFIX}/ws`;
 
 const fallback = (base: string): ServerInfo => ({
   name: new URL(base).hostname,
-  gif: { enabled: true, endpoint: '/tenor' },
+  gif: { enabled: true, endpoint: `${API_PREFIX}/gif` },
 });
 
 export const serverInfo = writable<ServerInfo>(fallback(DEFAULT_SERVER));
 
 /**
  * Ask the server to describe itself with `GET /info`:
- *   { "name": "My Server", "gif": { "enabled": true, "provider": "Tenor", "endpoint": "/tenor" } }
+ *   { "name": "My Server", "gif": { "enabled": true, "provider": "Tenor", "endpoint": "/v1/gif" } }
  * Servers without that route (or with a different shape) just get sensible defaults.
  */
 export async function loadServerInfo(base = getServer()): Promise<ServerInfo> {
   const info = fallback(base);
   try {
-    const res = await fetch(`${base}/info`, { signal: AbortSignal.timeout(4000) });
+    const res = await fetch(`${base}${API_PREFIX}/info`, { signal: AbortSignal.timeout(4000) });
     if (res.ok) {
       const body = await res.json();
       if (typeof body?.name === 'string' && body.name.trim()) info.name = body.name.trim().slice(0, 40);

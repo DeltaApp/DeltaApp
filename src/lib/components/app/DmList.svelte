@@ -48,8 +48,10 @@
             <span class="line">
               <span class="snip">{p ? p.text : (c.peer.handle ?? '')}</span>
               {#if u}
-                <span class="badge" aria-label={`${u.count} unread`}
-                  >{Math.min(99, Math.max(1, u.count))}</span
+                <span class="badge"
+                  ><span class="sr-only">{u.count} unread</span><span aria-hidden="true"
+                    >{Math.min(99, Math.max(1, u.count))}</span
+                  ></span
                 >
               {/if}
             </span>

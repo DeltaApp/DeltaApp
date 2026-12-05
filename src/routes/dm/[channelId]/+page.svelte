@@ -1,3 +1,11 @@
+<script module lang="ts">
+  // These outlive one open chat. A send keeps going, in order, when you switch conversation, and what you had
+  // typed is still there when you come back. Memory only: nothing is written to disk.
+  let queue: Promise<void> = Promise.resolve();
+  let seq = 0;
+  const drafts = new Map<string, string>();
+</script>
+
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { get } from 'svelte/store';
@@ -16,14 +24,17 @@
     dmDeleted,
     dmKey,
     dmIncoming,
+    dmOutbox,
     dmState,
     notePreview,
     startDm,
+    type Out,
   } from '$lib/dm/store';
   import { conversations, loadConversations, peerOf, type Peer } from '$lib/dm/peers';
   import {
     IdentityChangedError,
     NoPeerDevicesError,
+    SendUncertainError,
     type DmService,
     type LocalMessage,
   } from '$lib/dm/service';
@@ -32,23 +43,27 @@
   /** the layout re-creates this page for every conversation, so the id never changes while it lives */
   const channelId = page.params.channelId!;
 
-  /** a message that is on its way: shown at once, kept (with its text) if it cannot be sent */
-  type Out = { key: string; text: string; at: string; state: 'sending' | 'failed' };
-
   let peer = $state<Peer>();
   let svc = $state<DmService>();
   let messages = $state<LocalMessage[]>([]);
-  let outbox = $state<Out[]>([]);
   let hasMore = $state(false);
+  /** where "Load earlier messages" continues from: the oldest message the server sent, readable here or not */
+  let cursor = $state<string>();
   let loading = $state(true);
   let loadingMore = $state(false);
-  let text = $state('');
+  let text = $state(drafts.get(channelId) ?? '');
   let error = $state('');
   let pill = $state(false);
-  let identity = $state<{ userId: string; deviceId: string; identityKey: string; key?: string }>();
+  /** `resend`: a message of mine is waiting for this; otherwise a received one is locked behind it */
+  let identity = $state<{
+    userId: string;
+    deviceId: string;
+    identityKey: string;
+    resend: boolean;
+  }>();
   let log = $state<HTMLElement>();
   let box = $state<HTMLTextAreaElement>();
-  let accept_btn = $state<HTMLButtonElement>();
+  let dialog = $state<HTMLDivElement>();
 
   const api = appApi(() => svc?.deviceId);
   const sorted = (l: LocalMessage[]) =>
@@ -56,9 +71,13 @@
   const merge = (l: LocalMessage[]) =>
     sorted([...new Map([...messages, ...l].map((m) => [m.id, m])).values()]);
 
-  const ready = $derived($dmState.status === 'ready');
+  // the composer waits for the service too: the state can turn 'ready' a moment before `svc` is assigned,
+  // and an Enter in that gap would silently do nothing
+  const ready = $derived($dmState.status === 'ready' && !!svc);
   const name = $derived(peer?.username ?? 'this person');
+  const who = $derived(identity?.userId === $currentUser?.id ? 'one of your other devices' : name);
   const unreadable = $derived(messages.some((m) => m.status === 'identity'));
+  const outbox = $derived($dmOutbox[channelId] ?? []);
 
   // what the log shows: stored messages, then the ones still being sent; each knows if it starts a run or a day
   const rows = $derived.by(() => {
@@ -72,7 +91,6 @@
         status: m.status,
         state: 'sent' as const,
         m,
-        out: undefined as Out | undefined,
       })),
       ...outbox.map((o) => ({
         key: o.key,
@@ -82,7 +100,6 @@
         status: 'ok' as const,
         state: o.state,
         m: undefined as LocalMessage | undefined,
-        out: o,
       })),
     ];
     return all.map((r, i) => {
@@ -116,20 +133,48 @@
     pill = false;
   }
 
+  // The dialog, the note and the error line sit under the log and shrink it. If the reader was at the bottom,
+  // keep them there, or the last message (with its Retry) would slide under the dialog.
+  let wasNear = true;
+  $effect.pre(() => {
+    void identity;
+    void error;
+    void unreadable;
+    wasNear = untrack(nearEnd);
+  });
+  $effect(() => {
+    void identity;
+    void error;
+    void unreadable;
+    if (wasNear) untrack(() => scrollEnd(true));
+  });
+
+  // Touch screens would pop the keyboard up over the chat; there the reader taps the box when ready.
+  const finePointer = () =>
+    typeof matchMedia !== 'undefined' && matchMedia('(pointer: fine)').matches;
+  const refocus = () => {
+    if (finePointer()) box?.focus();
+  };
+
   // ---- loading -----------------------------------------------------------------------------------
 
   onMount(async () => {
     dmActive.set(channelId);
     markRead(dmKey(channelId));
-    const hint = page.url.searchParams.get('with');
+    // who this chat is with: the conversation list is the source; `?with=` only helps before it has loaded
     try {
-      if (hint) peer = await peerOf(api, hint);
-      else {
-        const list = $conversations.length ? $conversations : await loadConversations(api);
-        peer = list.find((c) => c.id === channelId)?.peer;
-      }
+      const list = $conversations.length ? $conversations : await loadConversations(api);
+      peer = list.find((c) => c.id === channelId)?.peer;
     } catch {
-      /* the header falls back to a generic name */
+      /* try the hint below */
+    }
+    const hint = page.url.searchParams.get('with');
+    if (!peer && hint) {
+      try {
+        peer = await peerOf(api, hint);
+      } catch {
+        /* the header falls back to a generic name */
+      }
     }
     svc = await startDm();
     if (!svc) return void (loading = false);
@@ -141,45 +186,63 @@
       const stick = nearEnd();
       messages = merge(r.messages);
       hasMore = r.hasMore;
+      cursor = r.cursor;
       await scrollEnd(stick);
     } catch (e: any) {
-      error = e?.message ?? 'Could not load earlier messages.';
+      error = e?.message ?? 'Could not load this conversation.';
     }
-    box?.focus();
+    refocus();
   });
+
+  // what the window did while it was hidden is read when it comes back
+  onMount(() => {
+    const seen = () => {
+      if (!document.hidden) markRead(dmKey(channelId));
+    };
+    document.addEventListener('visibilitychange', seen);
+    window.addEventListener('focus', seen);
+    return () => {
+      document.removeEventListener('visibilitychange', seen);
+      window.removeEventListener('focus', seen);
+    };
+  });
+
   onDestroy(() => {
     if (get(dmActive) === channelId) dmActive.set(undefined);
+    if (text.trim()) drafts.set(channelId, text);
+    else drafts.delete(channelId);
   });
 
   // Messages that arrive while this view is open. These effects write `messages`, so they must not
   // also read it as a dependency (untrack), or they would re-trigger themselves forever.
-  $effect(() => {
-    const m = $dmIncoming;
-    if (m && m.channelId === channelId) {
-      untrack(() => {
-        const stick = nearEnd();
-        messages = merge([m]);
-        markRead(dmKey(channelId));
-        if (stick) scrollEnd();
-        else if (!m.outgoing) pill = true;
-      });
-    }
-  });
-  $effect(() => {
-    const d = $dmDeleted;
-    if (d && d.channelId === channelId)
-      untrack(() => (messages = messages.filter((m) => m.id !== d.id)));
+  onMount(() => {
+    const offIncoming = dmIncoming.on((m) => {
+      if (m.channelId !== channelId) return;
+      const stick = nearEnd();
+      messages = merge([m]);
+      markRead(dmKey(channelId));
+      if (stick) scrollEnd();
+      else if (!m.outgoing) pill = true;
+    });
+    const offDeleted = dmDeleted.on((d) => {
+      if (d.channelId === channelId) messages = messages.filter((m) => m.id !== d.id);
+    });
+    return () => {
+      offIncoming();
+      offDeleted();
+    };
   });
 
   async function earlier() {
-    if (!svc || !messages.length || loadingMore) return;
+    if (!svc || !cursor || loadingMore) return;
     loadingMore = true;
     const height = log?.scrollHeight ?? 0;
     const top = log?.scrollTop ?? 0;
     try {
-      const r = await svc.load(channelId, { before: messages[0].id });
+      const r = await svc.load(channelId, { before: cursor });
       messages = merge(r.messages);
       hasMore = r.hasMore;
+      cursor = r.cursor;
       await tick();
       // keep what the reader was looking at where it was
       if (log) log.scrollTop = top + (log.scrollHeight - height);
@@ -191,10 +254,11 @@
 
   // ---- sending -----------------------------------------------------------------------------------
 
-  let queue: Promise<void> = Promise.resolve();
-  let seq = 0;
-  const patch = (key: string, state: Out['state']) =>
-    (outbox = outbox.map((o) => (o.key === key ? { ...o, state } : o)));
+  const mine = () => get(dmOutbox)[channelId] ?? [];
+  const setOut = (f: (l: Out[]) => Out[]) =>
+    dmOutbox.update((all) => ({ ...all, [channelId]: f(all[channelId] ?? []) }));
+  const patch = (key: string, state: Out['state'], why?: Out['why']) =>
+    setOut((l) => l.map((o) => (o.key === key ? { ...o, state, why } : o)));
 
   function send() {
     const body = text.trim();
@@ -209,40 +273,46 @@
       at: new Date().toISOString(),
       state: 'sending',
     };
-    outbox = [...outbox, o];
+    setOut((l) => [...l, o]);
     text = '';
+    drafts.delete(channelId);
     error = '';
     scrollEnd(true);
-    box?.focus();
+    box?.focus(); // after Send the reader is typing the next one: the keyboard stays up on a phone
     dispatch(o);
   }
 
-  // one at a time: the encryption ratchet moves on every message, so sends keep their order
+  // one at a time, across every open chat: the encryption ratchet moves on every message, so sends keep their order
   const dispatch = (o: Out) => void (queue = queue.then(() => deliver(o)));
 
   async function deliver(o: Out) {
-    if (!outbox.some((x) => x.key === o.key)) return; // discarded while it waited
+    if (!mine().some((x) => x.key === o.key)) return; // discarded while it waited
     if (!svc || !peer) {
       patch(o.key, 'failed');
       return;
     }
     patch(o.key, 'sending');
     try {
-      const m = await svc.send(channelId, peer.id, o.text);
-      outbox = outbox.filter((x) => x.key !== o.key);
+      const m = await svc.send(channelId, peer.id, o.text, { attempt: o.attempt });
+      setOut((l) => l.filter((x) => x.key !== o.key));
       messages = merge([m]);
       notePreview(m);
       await scrollEnd(true);
     } catch (e: any) {
-      patch(o.key, 'failed');
-      if (e instanceof IdentityChangedError)
+      if (e instanceof IdentityChangedError) {
+        patch(o.key, 'failed', 'identity');
         identity = {
           userId: e.userId,
           deviceId: e.deviceId,
           identityKey: e.identityKey,
-          key: o.key,
+          resend: true,
         };
-      else if (e instanceof NoPeerDevicesError) error = e.message;
+        return;
+      }
+      // the server may have stored it: keep what a retry needs to look for it instead of sending twice
+      if (e instanceof SendUncertainError) setOut((l) => l.map((x) => (x.key === o.key ? { ...x, attempt: e.attempt } : x)));
+      patch(o.key, 'failed');
+      if (e instanceof NoPeerDevicesError) error = e.message;
       else if (e instanceof ApiError && e.status === 404)
         error = 'This person is no longer available. The conversation is read-only.';
       else if (e instanceof ApiError && e.status === 401)
@@ -254,13 +324,17 @@
   }
 
   function retry(key: string) {
-    const o = outbox.find((x) => x.key === key);
-    if (!o) return;
+    const o = mine().find((x) => x.key === key);
+    if (!o || o.state !== 'failed') return; // already on its way
     error = '';
     patch(key, 'sending');
     dispatch(o);
+    refocus();
   }
-  const discard = (key: string) => (outbox = outbox.filter((o) => o.key !== key));
+  function discard(key: string) {
+    setOut((l) => l.filter((o) => o.key !== key));
+    refocus();
+  }
 
   // ---- changed safety number ---------------------------------------------------------------------
 
@@ -271,12 +345,13 @@
         userId: m.authorId,
         deviceId: m.pending.senderDeviceId,
         identityKey: m.pending.identityKey,
+        resend: false,
       };
   };
 
   async function accept() {
     if (!svc || !identity) return;
-    const { userId, deviceId, identityKey, key } = identity;
+    const { userId, deviceId, identityKey, resend } = identity;
     identity = undefined;
     try {
       const read = await svc.acceptIdentity(userId, deviceId, identityKey, channelId);
@@ -284,18 +359,25 @@
         messages = merge(read);
         notePreview(read[read.length - 1]);
       }
-      if (key) retry(key);
+      // every message that was refused because of this change goes out again, oldest first
+      if (resend)
+        for (const o of mine()) if (o.state === 'failed' && o.why === 'identity') retry(o.key);
     } catch (e: any) {
       error = e?.message ?? 'Could not accept the new safety number.';
     }
-    box?.focus();
+    refocus();
   }
   function cancel() {
     identity = undefined;
-    box?.focus();
+    refocus();
   }
+  // Focus the dialog once, when it opens, and not its Accept button: a stray Enter from a reader typing ahead
+  // must not trust a new key, and a second refused message must not pull focus out of the box again.
+  let dialogOpen = false;
   $effect(() => {
-    if (identity) tick().then(() => accept_btn?.focus());
+    const open = !!identity;
+    if (open && !dialogOpen) tick().then(() => dialog?.focus());
+    dialogOpen = open;
   });
 
   // ---- composer ----------------------------------------------------------------------------------
@@ -314,6 +396,11 @@
     tick().then(grow);
   });
 
+  // wrapping changes when the window changes width (rotating a phone, resizing the window): measure again
+  function onresize() {
+    grow();
+  }
+
   function onkeydown(e: KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
@@ -321,6 +408,8 @@
     }
   }
 </script>
+
+<svelte:window {onresize} />
 
 <svelte:head>
   <title>{peer ? `${peer.username} · ` : ''}Direct message · Delta</title>
@@ -340,7 +429,9 @@
   </header>
 
   <div class="logwrap">
-    <section class="log" bind:this={log} {onscroll} aria-label="Messages" tabindex="-1">
+    <!-- a scrollable area must be reachable from the keyboard, or its history cannot be read without a mouse -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <section class="log" bind:this={log} {onscroll} aria-label="Messages" tabindex="0">
       <div class="measure">
         <DmNotice />
         {#if hasMore}
@@ -373,7 +464,7 @@
         <ol class="msgs">
           {#each rows as r (r.key)}
             {#if r.day}
-              <li class="sep" role="separator" aria-label={r.day}><span>{r.day}</span></li>
+              <li class="sep"><span>{r.day}</span></li>
             {/if}
             <li class="item" class:first={r.first} class:mine={r.mine}>
               <DmMessage
@@ -404,6 +495,7 @@
   {#if identity}
     <div
       class="identity measure"
+      bind:this={dialog}
       role="alertdialog"
       aria-labelledby="idt"
       aria-describedby="idd"
@@ -412,15 +504,15 @@
     >
       <strong id="idt">Safety number changed</strong>
       <p id="idd">
-        The encryption keys of {name} changed. This can happen when they reinstall the app, but it can
-        also mean someone is intercepting the conversation. Compare a safety number with them in person
-        or on another channel before you continue.
+        The encryption keys of {who} changed. This usually happens after a reinstall or a new device,
+        but it can also mean someone is intercepting the conversation. Make sure the change is expected,
+        for example by asking them in person or on another channel, before you continue.
       </p>
       <div class="actions">
-        <button type="button" class="primary" bind:this={accept_btn} onclick={accept}>
-          {identity.key ? 'Accept and send' : 'Accept and read'}
+        <button type="button" class="primary" onclick={accept}>
+          {identity.resend ? 'Accept and send' : 'Accept and read'}
         </button>
-        <button type="button" onclick={cancel}>{identity.key ? "Don't send" : 'Cancel'}</button>
+        <button type="button" onclick={cancel}>{identity.resend ? "Don't send" : 'Cancel'}</button>
       </div>
     </div>
   {/if}
@@ -544,8 +636,9 @@
     overscroll-behavior: contain;
     padding: 12px 16px 8px;
   }
-  .log:focus {
-    outline: none;
+  .log:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
   .muted {
     margin: 0;

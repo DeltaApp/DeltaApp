@@ -155,7 +155,8 @@ hidden, and nothing is registered with the server. Everything else works the sam
 **Layout.** `/dm` is a two-pane screen: the conversation list (avatar, last message, time, unread count) on the left and
 the open chat on the right; below 800px only one pane shows at a time. The page itself does not scroll while you are
 in `/dm`: the layout puts a `dm-lock` class on `<html>` (see `src/app.scss`) and removes it when you leave, and the
-list and the message log scroll inside their panes. Other pages scroll as before. Messages show at once as
+list and the message log scroll inside their panes. The guild channel screen (`/channels/<guild>/<channel>`) does the
+same with a `chat-lock` class; both go through `src/lib/scrollLock.ts`. Other pages scroll as before. Messages show at once as
 *Sending…*; if the send fails the text is kept with *Retry* and *Discard*. List previews are built only from messages
 this device already decrypted and live in memory.
 
@@ -175,18 +176,20 @@ timer UI, reporting, key backup, safety-number screen, attachments.
 receiver which of its own devices an envelope is for, but not which device sent it, so the sender id travels inside.
 Details and routes: `docs/openapi.yaml` (tags *Direct messages*, *Encryption*); `src/lib/dm/payload.ts`.
 
-**Licence.** libsignal is AGPL-3.0. A build that includes `plugins/delta-signal` is distributed under the AGPL-3.0
-(see `plugins/delta-signal/NOTICE.md`). Decide that before shipping.
+**Licence.** libsignal is AGPL-3.0, so a build that includes it is AGPL-3.0. It is an optional Cargo feature (`e2ee`): build
+without it for an MIT app with no direct messages. See `LICENSING.md`.
 
 **Testing.** `cargo test` in `plugins/delta-signal` runs real two-party conversations (needs `protoc`);
-`tests/dm.test.mts` tests the service against a fake server; `tests/e2e/dm.e2e.mts` drives the screens with a fake
+`tests/dm.test.mts` tests the service against a fake server whose every request and answer is checked against
+`docs/openapi.yaml`, a verbatim copy of the reference server's spec (`tests/spec.mts`); `tests/e2e/dm.e2e.mts` drives the screens with a fake
 provider that exists only in the test build (`DELTA_E2E=1`; the production bundle contains no such hook).
 
 ## Tests and CI
 
 ```sh
 pnpm test:unit      # session, donate, realtime and OpenAPI tests (tsx, no browser)
-pnpm test:e2e       # browser tests against a mocked server (Playwright; first run: npx playwright install chromium)
+pnpm test:e2e       # browser tests against a mocked server (Playwright; first run: npx playwright install chromium;
+                    # another Chromium: DELTA_CHROMIUM=/path/to/chrome, or PLAYWRIGHT_BROWSERS_PATH with any chromium-* build)
 ```
 
 The e2e tests build the app, serve it with `vite preview` and answer every API and WebSocket call from

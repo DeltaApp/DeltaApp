@@ -17,7 +17,7 @@
     text?: string;
     at: string;
     mine?: boolean;
-    /** the first message of a run shows its time; later ones show it on hover or focus */
+    /** the first message of a run shows its time under it; later ones show it beside the bubble on hover (always on touch) */
     first?: boolean;
     status?: 'ok' | 'undecryptable' | 'identity';
     state?: 'sent' | 'sending' | 'failed';
@@ -28,9 +28,13 @@
   } = $props();
 
   const date = $derived(new Date(at));
-  const clock = $derived(date.toLocaleTimeString(undefined, { timeStyle: 'short', hour12: false }));
-  // later messages of a run keep their time out of the way: beside the bubble, on hover or focus
+  const clock = $derived(
+    date.toLocaleTimeString(undefined, { timeStyle: 'short', hourCycle: 'h23' }),
+  );
+  // later messages of a run keep their time out of the way: beside the bubble, shown on hover
   const aside = $derived(!first && state === 'sent');
+  /** names the message in the Retry and Discard buttons, so several failed ones can be told apart */
+  const label = $derived(text.replace(/\s+/g, ' ').trim().slice(0, 40));
 </script>
 
 <div class="msg" class:mine class:first data-state={state}>
@@ -66,9 +70,13 @@
       {:else if state === 'failed'}
         <span class="fail">Not sent</span>
         <span aria-hidden="true">·</span>
-        <button type="button" class="link" onclick={onretry}>Retry</button>
+        <button type="button" class="link" aria-label={`Retry sending: ${label}`} onclick={onretry}>
+          Retry
+        </button>
         <span aria-hidden="true">·</span>
-        <button type="button" class="link" onclick={ondiscard}>Discard</button>
+        <button type="button" class="link" aria-label={`Discard: ${label}`} onclick={ondiscard}>
+          Discard
+        </button>
       {:else}
         <time datetime={date.toISOString()} title={date.toLocaleString()}>{clock}</time>
       {/if}
@@ -169,7 +177,6 @@
     padding: 0 4px;
     color: var(--muted);
     font-size: var(--fs-label);
-    transition: opacity 0.15s var(--ease-out);
   }
   .side {
     flex: none;
@@ -194,6 +201,12 @@
     font-size: inherit;
     text-decoration: underline;
     text-underline-offset: 0.18em;
+  }
+  @media (pointer: coarse) {
+    .link {
+      min-height: 32px;
+      padding: 0 6px;
+    }
   }
   @media (max-width: 800px) {
     .msg {
