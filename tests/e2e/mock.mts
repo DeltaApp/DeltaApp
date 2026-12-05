@@ -69,7 +69,8 @@ async function handler(route: Route, o: Options) {
 }
 
 /** What the fake server saw on the DM routes. */
-export const dmLog: { sends: { device: string | null; body: any }[]; registered: any[] } = { sends: [], registered: [] };
+/** `failNext`: how many of the next sends the server should refuse with a 500 */
+export const dmLog: { sends: { device: string | null; body: any }[]; registered: any[]; failNext: number } = { sends: [], registered: [], failNext: 0 };
 
 async function dmRoutes(route: Route): Promise<boolean> {
   const req = route.request(); const u = new URL(req.url()); const m = req.method();
@@ -82,6 +83,11 @@ async function dmRoutes(route: Route): Promise<boolean> {
   if (u.pathname === '/direct' && m === 'POST') { await json(route, { id: 'dm1', members: ['u1', body.userId] }); return true; }
   if (u.pathname === '/direct/dm1/messages' && m === 'GET') { await json(route, { messages: [], hasMore: false }); return true; }
   if (u.pathname === '/direct/dm1/messages' && m === 'POST') {
+    if (dmLog.failNext > 0) {
+      dmLog.failNext--;
+      await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'The server hiccuped.' }), headers: { 'access-control-allow-origin': '*' } });
+      return true;
+    }
     dmLog.sends.push({ device: await req.headerValue('x-delta-device'), body });
     await json(route, { id: 'mdm' + dmLog.sends.length, createdAt: new Date().toISOString() }); return true;
   }

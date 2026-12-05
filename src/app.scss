@@ -93,6 +93,13 @@ body {
   // overflow-y: hidden;
 }
 
+/* Direct messages scroll inside their own panes, so the page itself must not (set by /dm, removed on leaving). */
+html.dm-lock,
+html.dm-lock body {
+  height: 100dvh;
+  overflow: hidden;
+}
+
 button,
 input,
 textarea,

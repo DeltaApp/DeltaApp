@@ -242,3 +242,30 @@ const text = (m: { text: string } | null) => m?.text;
   await assert.rejects(nodev.history('c1'), (e: any) => e.status === 400);
 }
 console.log('dm ok');
+
+// ---- list and log formatting ------------------------------------------------------------------
+{
+  const { sameDay, sameRun, shortWhen, snippet, dayLabel } = await import('../src/lib/dm/format.ts');
+  const noon = new Date(2026, 5, 10, 12, 0, 0).getTime();
+  const at = (mins: number) => new Date(noon + mins * 60_000).toISOString();
+  assert.equal(sameDay(at(0), at(5)), true);
+  assert.equal(sameDay(at(0), at(24 * 60)), false);
+  assert.equal(sameRun(undefined, { authorId: 'a', createdAt: at(0) }), false, 'the first message starts a run');
+  assert.equal(sameRun({ authorId: 'a', createdAt: at(0) }, { authorId: 'a', createdAt: at(9) }), true);
+  assert.equal(sameRun({ authorId: 'a', createdAt: at(0) }, { authorId: 'a', createdAt: at(10) }), false, 'ten minutes ends the run');
+  assert.equal(sameRun({ authorId: 'a', createdAt: at(0) }, { authorId: 'b', createdAt: at(1) }), false, 'another author ends it');
+  assert.equal(sameRun({ authorId: 'a', createdAt: at(0) }, { authorId: 'a', createdAt: at(24 * 60) }), false, 'a new day ends it');
+  assert.match(shortWhen(at(-30), noon), /^\d{1,2}[:.]\d{2}/, 'today shows the time');
+  assert.equal(shortWhen(at(-24 * 60), noon), 'Yesterday');
+  assert.notEqual(shortWhen(at(-3 * 24 * 60), noon), 'Yesterday');
+  assert.equal(shortWhen('not a date', noon), '');
+  assert.equal(dayLabel(at(-5), noon), 'Today');
+  assert.equal(dayLabel(at(-24 * 60), noon), 'Yesterday');
+  assert.equal(snippet({ text: 'hello', status: 'ok', outgoing: false }), 'hello');
+  assert.equal(snippet({ text: 'hello', status: 'ok', outgoing: true }), 'You: hello');
+  assert.equal(snippet({ text: 'a\n\n  b', status: 'ok', outgoing: false }), 'a b', 'whitespace is flattened');
+  assert.ok(snippet({ text: 'x'.repeat(500), status: 'ok', outgoing: false }).length <= 80);
+  assert.match(snippet({ text: '', status: 'undecryptable', outgoing: false }), /could not be read/);
+  assert.match(snippet({ text: '', status: 'identity', outgoing: false }), /safety number/);
+  console.log('dm format ok');
+}

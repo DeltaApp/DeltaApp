@@ -18,8 +18,8 @@ export interface LocalMessage {
   outgoing: boolean;
   /** ok; undecryptable (no way to read it); identity (waiting for the user to accept a new key) */
   status: 'ok' | 'undecryptable' | 'identity';
-  /** kept only while status is 'identity', so it can be read once the key is accepted */
-  pending?: { senderDeviceId: string; type: number; body: string };
+  /** kept only while status is 'identity', so it can be read once the key is accepted (identityKey is the new key to trust) */
+  pending?: { senderDeviceId: string; type: number; body: string; identityKey?: string };
 }
 
 export class IdentityChangedError extends Error {
@@ -269,7 +269,7 @@ export function createDmService(o: DmServiceOptions) {
       return { ...base, text: p.text, ...(p.replyTo ? { replyTo: p.replyTo } : {}), raw: b64enc(bytes), frankingKey: p.frankingKey, status: 'ok' };
     } catch (e) {
       if (e instanceof CryptoError && e.code === 'identity_changed')
-        return { ...base, text: '', status: 'identity', pending: env };
+        return { ...base, text: '', status: 'identity', pending: { ...env, ...(e.identityKey ? { identityKey: e.identityKey } : {}) } };
       return { ...base, text: '', status: 'undecryptable' };
     }
   }

@@ -152,6 +152,13 @@ Server channels are unchanged and stay plaintext.
 DM screens show "Encrypted messages need the Delta app", the *Message* menu item and the device list are
 hidden, and nothing is registered with the server. Everything else works the same in both.
 
+**Layout.** `/dm` is a two-pane screen: the conversation list (avatar, last message, time, unread count) on the left and
+the open chat on the right; below 800px only one pane shows at a time. The page itself does not scroll while you are
+in `/dm`: the layout puts a `dm-lock` class on `<html>` (see `src/app.scss`) and removes it when you leave, and the
+list and the message log scroll inside their panes. Other pages scroll as before. Messages show at once as
+*Sending…*; if the send fails the text is kept with *Retry* and *Discard*. List previews are built only from messages
+this device already decrypted and live in memory.
+
 **What is stored.** One sealed file per account holds keys, sessions and pinned identities, and a *vault* holds
 the decrypted history (a ratchet can read each message once, so the app keeps its own copy). Both are encrypted
 with ChaCha20-Poly1305 under a random 32-byte key kept in the OS keyring. If no keyring is available the feature

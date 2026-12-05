@@ -104,6 +104,5 @@
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
-    overflow-y: hidden;
   }
 </style>

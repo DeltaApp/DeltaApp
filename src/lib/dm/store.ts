@@ -6,6 +6,7 @@ import type { WireMessage } from './api';
 import { appApi } from './client';
 import { CryptoError, getProvider } from './crypto';
 import { DeviceRemovedError, createDmService, type DmService, type LocalMessage } from './service';
+import { snippet } from './format';
 
 export type DmStatus =
   | { status: 'idle' }
@@ -23,6 +24,19 @@ export const dmActive = writable<string | undefined>();
 export const dmIncoming = writable<LocalMessage | undefined>();
 /** a message was deleted by its sender */
 export const dmDeleted = writable<{ id: string; channelId: string } | undefined>();
+
+/**
+ * The last message of each conversation, for the list. Built only from messages this device has already
+ * decrypted; it lives in memory and nothing readable is added to the server or to localStorage.
+ */
+export const dmPreviews = writable<Record<string, { text: string; at: string }>>({});
+export function notePreview(m: LocalMessage) {
+  dmPreviews.update((p) => {
+    const cur = p[m.channelId];
+    if (cur && cur.at > m.createdAt) return p;
+    return { ...p, [m.channelId]: { text: snippet(m), at: m.createdAt } };
+  });
+}
 
 const meta = {
   get(key: string) {
@@ -123,6 +137,7 @@ export async function handleDmCreate(wire: WireMessage) {
   const m = await svc.ingest(wire).catch(() => null);
   if (!m) return;
   dmIncoming.set(m);
+  notePreview(m);
   if (m.outgoing) return; // sent from another of my devices
   noteUnread(m.channelId);
   if (m.status === 'ok') announce(`${wire.author.username}: ${m.text}`);
