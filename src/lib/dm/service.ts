@@ -57,7 +57,7 @@ export class SendUncertainError extends ApiError {
 
 export class NoPeerDevicesError extends Error {
   constructor() {
-    super("They haven't set up encrypted messages yet.");
+    super("This user haven't set up encrypted messages yet.");
     this.name = 'NoPeerDevicesError';
   }
 }
