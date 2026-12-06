@@ -189,8 +189,8 @@
       oninput={onInput}
       type="search"
       name="search"
-      placeholder="Search GIFs"
-      aria-label="Search GIFs"
+      placeholder="Search {$serverInfo.gif.provider ?? "GIFs}"
+      aria-label="Search {$serverInfo.gif.provider ?? "GIFs"}"
       maxlength="50"
       autocomplete="off"
       enterkeyhint="search"
@@ -205,7 +205,7 @@
   <div bind:this={results} class="results">
     {#if status === 'error'}
       <div class="note" role="alert">
-        <p>Couldn't reach GIF search.</p>
+        <p>Couldn't reach {$serverInfo.gif.provider ?? "GIF"} search.</p>
         <button type="button" class="retry" onclick={retry}>Try again</button>
       </div>
     {:else if gifs.length}
@@ -246,7 +246,7 @@
     {:else if status === 'loading'}
       <p class="hint">Loading…</p>
     {:else}
-      <p class="hint">Type to search GIFs.</p>
+      <p class="hint">Type to search {$serverInfo.gif.provider ?? "GIFs"}.</p>
     {/if}
   </div>
 
