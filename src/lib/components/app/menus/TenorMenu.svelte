@@ -5,11 +5,8 @@
   import { Search, X } from '@lucide/svelte';
   import { onMount } from 'svelte';
 
-  let {
-    guildId,
-    channelId,
-    onclose,
-  }: { guildId: string; channelId: string; onclose: () => void } = $props();
+  let { guildId, channelId, onclose }: { guildId: string; channelId: string; onclose: () => void } =
+    $props();
 
   const MAX_RESULTS = 100;
   const MIN_QUERY = 2;
@@ -158,8 +155,7 @@
     const target = active;
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && next && target && status === 'idle')
-          load(target, next);
+        if (entries[0].isIntersecting && next && target && status === 'idle') load(target, next);
       },
       { root: results, rootMargin: '200px' },
     );
@@ -189,8 +185,8 @@
       oninput={onInput}
       type="search"
       name="search"
-      placeholder="Search {$serverInfo.gif.provider ?? "GIFs}"
-      aria-label="Search {$serverInfo.gif.provider ?? "GIFs"}"
+      placeholder="Search {$serverInfo.gif.provider ?? 'GIFs'}"
+      aria-label="Search {$serverInfo.gif.provider ?? 'GIFs'}"
       maxlength="50"
       autocomplete="off"
       enterkeyhint="search"
@@ -205,13 +201,18 @@
   <div bind:this={results} class="results">
     {#if status === 'error'}
       <div class="note" role="alert">
-        <p>Couldn't reach {$serverInfo.gif.provider ?? "GIF"} search.</p>
+        <p>Couldn't reach {$serverInfo.gif.provider ?? 'GIF'} search.</p>
         <button type="button" class="retry" onclick={retry}>Try again</button>
       </div>
     {:else if gifs.length}
       <div class="tiles">
         {#each gifs as gif (gif.id)}
-          <button type="button" class="gif" title={gif.content_description || 'GIF'} onclick={() => send(gif)}>
+          <button
+            type="button"
+            class="gif"
+            title={gif.content_description || 'GIF'}
+            onclick={() => send(gif)}
+          >
             <img
               src={gif.media_formats.tinygif.url}
               alt={gif.content_description || 'GIF result'}
@@ -246,7 +247,7 @@
     {:else if status === 'loading'}
       <p class="hint">Loading…</p>
     {:else}
-      <p class="hint">Type to search {$serverInfo.gif.provider ?? "GIFs"}.</p>
+      <p class="hint">Type to search {$serverInfo.gif.provider ?? 'GIFs'}.</p>
     {/if}
   </div>
 
