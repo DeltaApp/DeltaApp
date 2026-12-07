@@ -8,15 +8,20 @@ import { WebSocketOP } from '../types/values';
  *   server -> client  HELLO (0)    { unreadMessages }          authenticated; we then JOIN our channels
  *   client -> server  JOIN (1)     { channels: [...] }         server answers JOIN { joined: [...] }
  *   server -> client  MESSAGE_CREATE (3) / MESSAGE_UPDATE (4) / MESSAGE_DELETE (5) / MENTION (6)
- * Liveness is native ping/pong, which the browser answers on its own. Close code 4001 means the token was
- * refused: we stop instead of retrying forever. Any other close reconnects with exponential backoff.
+ * Liveness is native ping/pong, which the browser answers on its own. Every (re)connect asks for a fresh access token
+ * first. Close code 4001 means the token was refused: we renew it once and reconnect once, and if that fails too
+ * we stop ('unauthorized') instead of retrying forever. Any other close reconnects with exponential backoff.
+ * The token is only ever sent in the IDENTIFY frame, never in the URL.
  */
 export type RealtimeState = 'connecting' | 'open' | 'closed' | 'unauthorized' | 'revoked';
 export type RealtimeMessage = { op: number; d: any };
 
 export interface RealtimeOptions {
   url: string;
-  token: () => string | undefined | null;
+  /** a current access token (refreshed if needed), asked again before every connect. Rejects when it cannot be had now */
+  token: () => Promise<string | undefined | null> | string | undefined | null;
+  /** after close 4001: a renewed token for the token that was refused, or undefined when the session is over */
+  renew?: (refused: string) => Promise<string | undefined>;
   /** this install's encrypted-message device id; without it the server sends no DM events */
   deviceId?: () => string | undefined | null;
   /** channel ids to receive events for; asked again on every (re)connect */
@@ -50,6 +55,9 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
   let ready = false; // IDENTIFY accepted (HELLO seen)
   let stopped = false;
   let attempts = 0;
+  let opening = false;
+  let renewed = false; // the one renewal after a 4001 has been used
+  let sent = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   const joined = new Set<string>();
   let identifiedAs: string | null = null;
@@ -57,14 +65,29 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
   const send = (op: number, d: unknown) => ws?.send(JSON.stringify({ op, d }));
   const state = (s: RealtimeState) => o.onState?.(s);
 
-  function open() {
+  function retry() {
+    state('closed');
+    const delay = Math.min(max, min * 2 ** attempts++) * (0.5 + Math.random() / 2);
+    timer = setTimeout(() => void open(), delay);
+  }
+
+  async function open() {
     clearTimeout(timer);
     timer = undefined;
-    const token = o.token();
-    if (stopped || ws || !token) {
-      if (!token) state('unauthorized');
-      return;
+    if (stopped || ws || opening) return;
+    opening = true;
+    let token: string | undefined | null;
+    let failed = false;
+    try {
+      token = await o.token();
+    } catch {
+      failed = true; // the session could not be refreshed right now (offline, 5xx): try again later
     }
+    opening = false;
+    if (stopped || ws) return;
+    if (failed) return retry();
+    if (!token) return state('unauthorized');
+    sent = token;
     state('connecting');
     const socket = new WS(o.url);
     ws = socket;
@@ -83,6 +106,7 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
       if (msg.op === WebSocketOP.HELLO) {
         ready = true;
         attempts = 0;
+        renewed = false;
         joined.clear();
         join(o.channels());
         state('open');
@@ -94,11 +118,18 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
       ws = undefined;
       ready = false;
       if (stopped) return;
-      if (ev.code === CLOSE_UNAUTHORIZED) return state('unauthorized');
+      if (ev.code === CLOSE_UNAUTHORIZED) {
+        if (renewed || !o.renew) return state('unauthorized');
+        renewed = true;
+        const refused = sent;
+        o.renew(refused).then(
+          (t) => (t && !stopped ? void open() : state('unauthorized')),
+          () => state('unauthorized'),
+        );
+        return;
+      }
       if (ev.code === CLOSE_DEVICE_REVOKED) return state('revoked');
-      state('closed');
-      const delay = Math.min(max, min * 2 ** attempts++) * (0.5 + Math.random() / 2);
-      timer = setTimeout(open, delay);
+      retry();
     };
     // an error is always followed by a close event, which does the work
     socket.onerror = () => {};
@@ -115,7 +146,7 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
   const wake = () => {
     if (!ws && !stopped && (typeof document === 'undefined' || !document.hidden)) {
       attempts = 0;
-      open();
+      void open();
     }
   };
   if (typeof window !== 'undefined') {
@@ -123,7 +154,7 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
     document.addEventListener('visibilitychange', wake);
   }
 
-  open();
+  void open();
 
   return {
     join,
@@ -133,9 +164,10 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
       const old = ws;
       ws = undefined;
       ready = false;
+      renewed = false;
       attempts = 0;
       old?.close(1000);
-      open();
+      void open();
     },
     close() {
       stopped = true;

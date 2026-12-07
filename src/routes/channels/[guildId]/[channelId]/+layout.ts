@@ -1,4 +1,4 @@
-import { getToken } from '$lib/api/session';
+import { authFetch, hasSession } from '$lib/api/session';
 export const prerender = false;
 export const ssr = false;
 import { error, redirect } from '@sveltejs/kit';
@@ -10,23 +10,13 @@ import { ChannelPermissions } from '$lib/types/values';
 import type { IUser, IGuild } from '$lib/types/delta';
 
 export const load: LayoutLoad = async ({ params, fetch }) => {
-  const token = getToken();
+  if (!hasSession()) return redirect(303, '/');
 
-  if (!token) return redirect(303, '/');
-
-  const user: IUser | void = await (
-    await fetch(apiUrl('/users/@me'), {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }).catch(console.error)
-  )
-    ?.json()
-    .catch(console.error);
-  if (!user || !user.id) {
-    alert('401 Unauthorized | Redirecting to login');
-    return redirect(303, '/auth/logout');
-  }
+  const meRes = await authFetch(apiUrl('/users/@me'), {}, fetch).catch(() => undefined);
+  // not reaching the server is not a reason to sign out
+  if (!meRes) return error(503, 'Could not reach the server. Check your connection and reload.');
+  const user: IUser | void = meRes.ok ? await meRes.json().catch(console.error) : undefined;
+  if (!user || !user.id) return redirect(303, '/auth/logout');
   // save current user data to the store
   currentUser.set(user);
 
@@ -35,11 +25,7 @@ export const load: LayoutLoad = async ({ params, fetch }) => {
 
   // Fetch guild
   const guild = (await (
-    await fetch(apiUrl(`/guilds/${guildId}`), {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }).catch(console.error)
+    await authFetch(apiUrl(`/guilds/${guildId}`), {}, fetch).catch(console.error)
   )
     ?.json()
     .catch(console.error)) as IGuild;
@@ -61,11 +47,7 @@ export const load: LayoutLoad = async ({ params, fetch }) => {
   // Fetch guild members
   // TODO: use the member interface in guilds, backend-wise too
   let members: { members?: IUser[] } | undefined = await (
-    await fetch(apiUrl(`/guilds/${guildId}/members`), {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }).catch(console.error)
+    await authFetch(apiUrl(`/guilds/${guildId}/members`), {}, fetch).catch(console.error)
   )
     ?.json()
     .catch(console.error);
@@ -80,6 +62,5 @@ export const load: LayoutLoad = async ({ params, fetch }) => {
     channel: TargetChannel,
     messages,
     members: members.members,
-    token,
   };
 };

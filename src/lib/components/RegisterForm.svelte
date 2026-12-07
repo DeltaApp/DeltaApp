@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { setToken } from '$lib/api/session';
-  import functions from '$lib/api/tauri';
+  import { goto } from '$app/navigation';
+  import { signIn } from '$lib/api/session';
 
   let { children } = $props();
   let error = $state('');
@@ -24,19 +24,18 @@
 
     busy = true;
     try {
-      const response = await functions.register({
-        username: formData.get('username') as string,
-        handle: formData.get('handle') as string,
+      const result = await signIn('register', {
+        username: (formData.get('username') as string) || undefined,
+        handle: (formData.get('handle') as string) || undefined,
         password: formData.get('password') as string,
       });
 
-      if (response.token) {
-        await setToken(response.token);
-        location.assign('/app');
+      if (result.ok) {
+        await goto('/app');
         return;
       }
 
-      error = response.message || 'Could not create the account. Try a different username.';
+      error = result.message || 'Could not create the account. Try a different username.';
     } catch {
       error = 'Could not reach the server. Check your connection and try again.';
     } finally {

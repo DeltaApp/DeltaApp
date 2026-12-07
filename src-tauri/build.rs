@@ -1,8 +1,10 @@
 /// The app's own commands. Listing them here makes each one need an explicit `allow-<name>` permission in a
 /// capability (see capabilities/), so a window that is not granted it (the message overlay) cannot call it.
 const COMMANDS: &[&str] = &[
-    "login",
-    "register",
+    "auth_login",
+    "auth_register",
+    "auth_refresh",
+    "auth_logout",
     "metrics_enabled",
     "metrics_inc",
     "metrics_set",

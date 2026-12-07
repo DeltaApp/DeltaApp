@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { staysSignedIn } from '$lib/api/session';
   import {
     DEFAULT_SERVER,
     getServer,
@@ -56,6 +57,13 @@
 
   {#if isInsecure(current)}
     <p class="warn" role="note">This server uses plain http. Your password and messages can be read on the network.</p>
+  {/if}
+
+  {#if !staysSignedIn(current)}
+    <p class="note" role="note" data-testid="reload-note">
+      On this server you stay signed in only until you reload this page. To stay signed in, use the Delta app or a
+      server on this site.
+    </p>
   {/if}
 
   {#if editing}
@@ -133,6 +141,11 @@
   }
   .warn {
     margin: 8px 0 0;
+  }
+  .note {
+    margin: 8px 0 0;
+    color: var(--muted, inherit);
+    font-size: 0.875em;
   }
   form {
     display: flex;

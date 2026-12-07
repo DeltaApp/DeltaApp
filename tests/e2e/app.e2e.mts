@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { preview, type PreviewServer } from 'vite';
 import type { Browser, Page } from 'playwright';
 import { launchBrowser } from './browser.mts';
-import { frame, message, mockServer, type Socket } from './mock.mts';
+import { API, auth, frame, message, mockServer, type Socket } from './mock.mts';
+import { goClient, signIn, SKEW, skew } from './signin.mts';
 
 const PORT = 4173;
 const BASE = `http://localhost:${PORT}`;
@@ -28,7 +29,8 @@ async function open(path: string, opts: { theme?: 'dark' | 'light'; token?: bool
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const sock = await mockServer(ctx, page, opts.server);
-  await ctx.addInitScript(`localStorage.setItem('theme','${theme}');` + (opts.token === false ? '' : `localStorage.setItem('token','tok123');`));
+  await ctx.addInitScript(`localStorage.setItem('theme','${theme}');localStorage.setItem('server','${API}');`);
+  if (opts.token !== false) await signIn(page, BASE);
   await page.goto(BASE + path);
   return { ctx, page, sock, errors };
 }
@@ -55,7 +57,7 @@ describe('chat', () => {
 
   it('identifies, then joins every channel', async () => {
     const { ctx, sock } = await openChat();
-    assert.deepEqual(sock.frames[0], { op: 7, d: { type: 'Bearer', token: 'tok123' } });
+    assert.deepEqual(sock.frames[0], { op: 7, d: { type: 'Bearer', token: auth.last() } });
     assert.deepEqual(sock.frames.find((f) => f.op === 1)!.d.channels, ['c1', 'c2', 'c3']);
     await ctx.close();
   });
@@ -190,34 +192,180 @@ describe('page scroll lock', () => {
   });
 });
 
-describe('session token storage', () => {
-  it('seals a token left in localStorage, and signs in from the sealed copy on the next load', async () => {
-    // no init script here: it would put the plain token back on every load
+describe('sessions', () => {
+  /** a context on the fake server's site, signed in through the form, with a page clock a test can push forward */
+  async function session(o: { signedIn?: boolean; legacy?: boolean; init?: string } = {}) {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
     const page = await ctx.newPage();
     const sock = await mockServer(ctx, page);
-    await page.goto(BASE + '/login');
-    await page.evaluate(() => localStorage.setItem('token', 'tok123')); // as an older version left it
-    await page.goto(BASE + '/channels/g1/c1');
+    auth.legacy = !!o.legacy;
+    await ctx.addInitScript(`localStorage.setItem('theme','dark');localStorage.setItem('server','${API}');` + SKEW + (o.init ?? ''));
+    if (o.signedIn !== false) await signIn(page, BASE);
+    return { ctx, page, sock };
+  }
+  const goChat = async (page: Page, path = '/channels/g1/c1') => {
+    await page.goto(BASE + path);
     await page.waitForSelector('#m1');
+  };
+  const dump = (page: Page) =>
+    page.evaluate(`(async () => ({
+      cookie: document.cookie,
+      local: JSON.stringify(Object.assign({}, localStorage)),
+      session: JSON.stringify(Object.assign({}, sessionStorage)),
+      idb: JSON.stringify(await indexedDB.databases()),
+    }))()`) as Promise<{ cookie: string; local: string; session: string; idb: string }>;
+
+  it('signs in with an HttpOnly cookie and keeps no token in any storage', async () => {
+    const { ctx, page, sock } = await session();
+    await goChat(page);
     await until(() => sock.frames.some((f) => f.op === 7));
-    assert.equal(sock.frames.find((f) => f.op === 7)!.d.token, 'tok123', 'the old token still signs in');
+    const d = await dump(page);
+    assert.equal(d.cookie, '', 'the refresh cookie is HttpOnly: scripts cannot see it');
+    for (const text of [d.local, d.session, d.idb]) assert.doesNotMatch(text, /acc\d|rt\d|legacy-tok/, 'no token in storage');
+    assert.equal(JSON.parse(d.local)['delta.session'], API, 'only the server is remembered, so a reload knows to ask');
+    assert.equal(auth.csrfMisses, 0, 'every cookie request carried the CSRF header');
+    await ctx.close();
+  });
 
-    // a string, not a function: the test runner's transpiler would add helpers that don't exist in the page
-    const stored = () =>
-      page.evaluate(`(async () => {
-        const db = await new Promise((res, rej) => { const r = indexedDB.open('delta-session', 1); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-        const get = (k) => new Promise((res) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); });
-        const sealed = await get('session-token'); const key = await get('session-key');
-        return { plain: localStorage.getItem('token'), sealed: !!(sealed && sealed.data), extractable: key && key.extractable };
-      })()`);
-    assert.deepEqual(await stored(), { plain: null, sealed: true, extractable: false }, 'no plain copy; sealed with a non-extractable key');
-
+  it('a reload restores the session from the cookie', async () => {
+    const { ctx, page, sock } = await session();
+    await goChat(page);
+    const before = auth.refreshes;
     sock.frames.length = 0;
     await page.reload();
     await page.waitForSelector('#m1');
     await until(() => sock.frames.some((f) => f.op === 7));
-    assert.equal(sock.frames.find((f) => f.op === 7)!.d.token, 'tok123', 'the sealed token restores the session');
+    assert.equal(auth.refreshes, before + 1);
+    assert.equal(sock.frames.find((f) => f.op === 7)!.d.token, auth.last());
+    await ctx.close();
+  });
+
+  it('refreshes before a request when the access token is about to expire', async () => {
+    const { ctx, page } = await session();
+    await goChat(page);
+    const before = auth.refreshes;
+    await skew(page, 580_000); // 20 s left of 600: inside the 30 s margin
+    await goClient(page, '/channels/g1/c2');
+    await page.waitForURL(/c2$/);
+    await until(() => auth.refreshes === before + 1);
+    await page.waitForSelector('#m1');
+    assert.equal(auth.refreshes, before + 1, 'one refresh, not one per request');
+    await ctx.close();
+  });
+
+  it('refreshes once and replays a request the server refused with 401', async () => {
+    const { ctx, page } = await session();
+    await goChat(page);
+    const before = auth.refreshes;
+    auth.valid.clear(); // the server forgot the token, e.g. a rotated secret
+    await skew(page, 11_000); // old enough that a refresh is worth trying
+    await goClient(page, '/channels/g1/c2');
+    await page.waitForURL(/c2$/);
+    await page.waitForSelector('#m1');
+    assert.equal(auth.refreshes, before + 1);
+    assert.ok(auth.valid.has(auth.last()));
+    assert.equal(await page.locator('#login').count(), 0, 'still signed in');
+    await ctx.close();
+  });
+
+  it('a refresh the server refuses ends the session and shows the sign-in page', async () => {
+    const { ctx, page } = await session();
+    await goChat(page);
+    auth.valid.clear();
+    auth.refreshStatus = 401;
+    await skew(page, 11_000);
+    await goClient(page, '/channels/g1/c2');
+    await page.waitForSelector('#login');
+    assert.equal(await page.evaluate(`localStorage.getItem('delta.session')`), null, 'the reload hint is gone too');
+    await ctx.close();
+  });
+
+  it('a refresh that fails for a passing reason keeps the session', async () => {
+    const { ctx, page } = await session();
+    await goChat(page);
+    auth.valid.clear();
+    auth.refreshStatus = 503;
+    await skew(page, 11_000);
+    await goClient(page, '/channels/g1/c2');
+    await until(() => auth.refreshes > 0);
+    assert.equal(await page.locator('#login').count(), 0, 'not signed out by an outage');
+    assert.equal(await page.evaluate(`localStorage.getItem('delta.session')`), API);
+    auth.refreshStatus = 0;
+    await page.reload(); // the cookie still works once the server is back
+    await page.waitForSelector('#m1');
+    await ctx.close();
+  });
+
+  it('the socket gets a renewed token after close code 4001, once', async () => {
+    const { ctx, page, sock } = await session();
+    await goChat(page);
+    await until(() => sock.frames.some((f) => f.op === 1));
+    const before = auth.refreshes;
+    auth.valid.clear();
+    await skew(page, 11_000);
+    sock.conns[0].close({ code: 4001, reason: 'bad token' });
+    await until(() => sock.conns.length === 2 && sock.frames.filter((f) => f.op === 7).length === 2);
+    assert.equal(auth.refreshes, before + 1);
+    assert.equal(sock.frames.filter((f) => f.op === 7)[1].d.token, auth.last(), 'the new socket identifies with the renewed token');
+    await ctx.close();
+  });
+
+  it('signing out tells the server, drops the cookie and the reload hint, and shows sign-in', async () => {
+    const { ctx, page } = await session();
+    await goChat(page);
+    await goClient(page, '/auth/logout');
+    await page.waitForSelector('#login');
+    assert.equal(auth.logouts, 1);
+    assert.equal(auth.rt, null);
+    assert.equal(await page.evaluate(`localStorage.getItem('delta.session')`), null);
+    await page.goto(BASE + '/channels/g1/c1');
+    await page.waitForSelector('#login'); // nothing restores it
+    await ctx.close();
+  });
+
+  it('settings lists the sessions and ends another one', async () => {
+    const { ctx, page } = await session();
+    page.on('dialog', (d) => d.accept());
+    await page.goto(BASE + '/settings');
+    await page.waitForSelector('text=Delta on a phone');
+    assert.match(await page.locator('.sessions li', { hasText: 'Delta e2e browser' }).innerText(), /this device/);
+    await page.locator('.sessions li', { hasText: 'Delta on a phone' }).getByRole('button', { name: /Sign out/ }).click();
+    await page.waitForFunction(() => !document.body.innerText.includes('Delta on a phone'));
+    assert.deepEqual(auth.sessions.map((x) => x.id), ['s1']);
+    await ctx.close();
+  });
+
+  it('a server without sessions still signs in with its one-year token, kept in memory only', async () => {
+    const { ctx, page, sock } = await session({ legacy: true });
+    await goClient(page, '/channels/g1/c1');
+    await page.waitForSelector('#m1');
+    await until(() => sock.frames.some((f) => f.op === 7));
+    assert.equal(sock.frames.find((f) => f.op === 7)!.d.token, 'legacy-tok');
+    assert.doesNotMatch((await dump(page)).local, /legacy-tok/);
+    await ctx.close();
+  });
+
+  it('removes a token an older build left in localStorage or IndexedDB', async () => {
+    const { ctx, page } = await session({
+      signedIn: false,
+      init: `localStorage.setItem('token','old-token'); indexedDB.open('delta-session', 1);`,
+    });
+    await page.goto(BASE + '/');
+    await page.waitForFunction(`localStorage.getItem('token') === null`);
+    await page.waitForFunction(`indexedDB.databases().then((l) => !l.some((d) => d.name === 'delta-session'))`);
+    await ctx.close();
+  });
+
+  it('tells people on a server of another site that signing in lasts until a reload', async () => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await mockServer(ctx, page);
+    await page.goto(BASE + '/'); // no server chosen: the default, api.deltaapp.net, is another site
+    assert.match(await page.locator('[data-testid=reload-note]').innerText(), /until you reload/);
+    await page.evaluate(`localStorage.setItem('server','${API}')`);
+    await page.reload();
+    await page.waitForSelector('#login');
+    assert.equal(await page.locator('[data-testid=reload-note]').count(), 0, 'a server on this site keeps you signed in');
     await ctx.close();
   });
 });

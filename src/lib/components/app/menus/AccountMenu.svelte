@@ -29,8 +29,9 @@
   }
 
   function logout() {
-    // a full page load drops the socket and every in-memory store, then the route clears the token
-    location.assign('/auth/logout');
+    // tells the server, wipes the tokens, and the end of the session reloads into the sign-in page, which also
+    // drops the socket and every in-memory store. Not a plain page load: tokens in memory would be gone before this ran.
+    goto('/auth/logout');
   }
 
   function onkeydown(e: KeyboardEvent) {

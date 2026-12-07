@@ -13,6 +13,7 @@
   import { loadServerInfo } from '$lib/api/server';
   import { applyAppearance } from '$lib/appearance';
   import { get } from 'svelte/store';
+  import { onSessionEnd } from '$lib/api/session';
 
   let { children } = $props();
   let mounted = $state(false);
@@ -26,6 +27,9 @@
 
   onMount(async () => {
     mounted = true;
+    // The session ended (signed out here, refused by the server, or ended from the sessions list). The tokens are
+    // already gone; a full load of the sign-in page also drops the socket and every per-user store in memory.
+    onSessionEnd(() => location.assign('/'));
     // the in-place skeleton above is showing the same thing, so the early one can go
     hideBoot();
     // what the configured server says about itself (name, GIF search); defaults when it says nothing

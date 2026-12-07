@@ -11,12 +11,13 @@ then compile and run the app!
 
 # Session storage
 
-The sign-in token is stored differently in the two builds (`src/lib/api/session.ts`):
+Sign-in uses the server's session API (see `docs/AUTH_CLIENTS.md` and `SECURITY.md`): a short-lived access token kept in memory, and a refresh token that is never visible to page script.
 
-- **Tauri app:** the operating system keyring (Keychain, Credential Manager or Secret Service). A token left in `localStorage` by an older version is moved there on first launch. If the keyring is not available (for example Linux without a Secret Service), the app falls back to `localStorage` so sign-in still works.
-- **Web build:** `localStorage`. A static page has no secure store. A safer web setup needs the backend to issue an HttpOnly cookie.
+- **Tauri app:** the refresh token is in the operating system keyring, handled by Rust (`auth_login`, `auth_refresh`, `auth_logout`). If there is no keyring, the session lasts until the app quits.
+- **Web build, server on the same site:** an `HttpOnly` cookie. The server must list the page's origin in `AUTH_ALLOWED_ORIGINS`. For local development: `DELTA_SERVERS="http://localhost:7831" pnpm dev`, open `http://localhost:1420` (not `127.0.0.1`), and run the server with `AUTH_ALLOWED_ORIGINS=http://localhost:1420 AUTH_COOKIE_SECURE=false AUTH_COOKIE_SAMESITE=lax`.
+- **Web build, server on another site:** both tokens stay in memory, so a reload signs you out. The sign-in screen says so.
 
-Run the storage tests with `npx tsx tests/session.test.mts`.
+Run the session tests with `npx tsx --test tests/session.test.mts tests/transports.test.mts`.
 
 # Content security policy and allowed servers
 

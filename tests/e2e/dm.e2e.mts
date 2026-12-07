@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 import { preview, type PreviewServer } from 'vite';
 import type { Browser, Page } from 'playwright';
 import { launchBrowser } from './browser.mts';
-import { contract, dmLog, frame, message, mockServer } from './mock.mts';
+import { API, contract, dmLog, frame, message, mockServer, setPage } from './mock.mts';
+import { signIn } from './signin.mts';
 import { b64dec } from '../../src/lib/dm/b64.ts';
 import { open as openPayload, seal, wrapBody } from '../../src/lib/dm/payload.ts';
 
 const PORT = 4174;
 const BASE = `http://localhost:${PORT}`;
+setPage(BASE);
 let server: PreviewServer;
 let browser: Browser;
 before(async () => {
@@ -60,7 +62,8 @@ async function open(path: string, o: { app?: boolean; width?: number; height?: n
   page.on('pageerror', (e) => errors.push(String(e)));
   dmLog.sends.length = 0; dmLog.registered.length = 0; dmLog.failNext = 0;
   const sock = await mockServer(ctx, page, { dm: true });
-  await ctx.addInitScript(`localStorage.setItem('theme','dark');localStorage.setItem('token','tok123');` + (app ? FAKE : '') + (o.init ?? ''));
+  await ctx.addInitScript(`localStorage.setItem('theme','dark');localStorage.setItem('server','${API}');` + (app ? FAKE : '') + (o.init ?? ''));
+  await signIn(page, BASE);
   await page.goto(BASE + path);
   return { ctx, page, sock, errors };
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { setToken } from '$lib/api/session';
-  import functions from '$lib/api/tauri';
+  import { goto } from '$app/navigation';
+  import { signIn } from '$lib/api/session';
 
   let { children } = $props();
   let error = $state('');
@@ -25,15 +25,15 @@
 
     busy = true;
     try {
-      const response = await functions.login({ username, handle, password });
+      const result = await signIn('login', { username, handle, password: password ?? '' });
 
-      if (response.token) {
-        await setToken(response.token);
-        location.assign('/app');
+      if (result.ok) {
+        // a client-side navigation: the tokens are in memory, a page load would lose them
+        await goto('/app');
         return;
       }
 
-      error = response.message || 'Sign-in failed. Check your details and try again.';
+      error = result.message;
     } catch {
       error = 'Could not reach the server. Check your connection and try again.';
     } finally {

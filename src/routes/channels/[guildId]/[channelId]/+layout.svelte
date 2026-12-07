@@ -5,6 +5,7 @@
   import { navigating } from '$app/state';
   import AppSkeleton from '$lib/components/AppSkeleton.svelte';
   import { wsUrl } from '$lib/api/server';
+  import { accessToken, endSession, onSessionEnd, retryToken } from '$lib/api/session';
   import { connectRealtime, type Realtime, type RealtimeMessage } from '$lib/api/realtime';
   import type { LayoutProps } from './$types';
   import { sendTauriNotification, showMessageOverlay } from '$lib/api/notification';
@@ -84,13 +85,15 @@
     let wasOpen = false;
     realtime = connectRealtime({
       url: wsUrl(),
-      token: () => data.token,
+      token: accessToken,
+      renew: retryToken,
       // with a device id the server also sends this device its encrypted direct messages
       deviceId: dmDeviceId,
       channels: () => data.channels.map((c) => c.id),
       // connection health for the optional Prometheus exporter and the reconnect banner
       onState: (state) => {
         if (state === 'revoked') void onRemoved();
+        if (state === 'unauthorized') endSession('expired');
         connected.set(state === 'open');
         setGauge('delta_websocket_connected', state === 'open' ? 1 : 0);
         if (state === 'open') {
@@ -100,6 +103,7 @@
       },
       onEvent: onSocketMessage,
     });
+    offEnd = onSessionEnd(() => realtime?.close());
     // first run registers this device; if that changed the id, connect again so DMs arrive
     startDm().then(() => realtime?.reidentify());
   });
@@ -187,7 +191,9 @@
     }
   }
 
+  let offEnd: (() => void) | undefined;
   onDestroy(() => {
+    offEnd?.();
     console.log('[WS] Closing realtime connection');
     realtime?.close();
   });

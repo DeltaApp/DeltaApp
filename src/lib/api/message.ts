@@ -1,4 +1,4 @@
-import { getToken } from '$lib/api/session';
+import { authFetch } from '$lib/api/session';
 import type { IMessage } from '$lib/types/delta';
 import { error } from '@sveltejs/kit';
 import functions from './tauri';
@@ -18,22 +18,19 @@ export async function sendMessage({
   if (!content && !embeds) return error(400, 'No content or embeds provided');
   if (!channelId) return error(400, 'Invalid channel ID');
 
-  const token = getToken();
-  if (!token) return error(401, 'Unauthorized');
-
-  const result = await fetch(
+  const result = await authFetch(
     apiUrl(`/channels/${guildId || '@me'}/${channelId}/messages`),
     {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         content: content?.replace(/@\w+(\s+?|$)/g, (match) => `<${match.trim()}> `),
         embeds: embeds,
       } as Partial<IMessage>),
     },
+    fetch,
   ).catch(console.error);
 
   if (!result) return error(503, 'Could not reach the server.');
@@ -65,19 +62,14 @@ export async function getMessages({
 }): Promise<{ currentPage: number; pages: number; messages: IMessage[] }> {
   if (!guildId || !channelId) return error(400, 'Invalid guild or channel ID');
 
-  const token = getToken();
-  if (!token) return error(401, 'Unauthorized');
-
   if (!(page || around || before || after)) page = 1;
-  const result = await fetch(
+  const result = await authFetch(
     apiUrl(`/channels/${guildId || '@me'}/${channelId}/messages?${page ? `page=${page}&` : ''}${around ? `around=${around}&` : ''}${before ? `before=${before}&` : ''}${after ? `after=${after}&` : ''}`),
     {
       method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
       cache: 'no-store',
     },
+    fetch,
   ).catch(console.error);
 
   if (!result) return error(503, 'Could not reach the server.');
@@ -112,17 +104,10 @@ export async function deleteMessage({
   channelId,
   id,
 }: Pick<IMessage, 'guildId' | 'channelId' | 'id'>) {
-  const token = getToken();
-  if (!token) return error(401, 'Unauthorized');
-
-  const result = await fetch(
+  const result = await authFetch(
     apiUrl(`/channels/${guildId || '@me'}/${channelId}/messages/${id}`),
-    {
-      method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
+    { method: 'DELETE' },
+    functions.fetch,
   ).catch(console.error);
 
   if (!result) return error(503, 'Could not reach the server.');

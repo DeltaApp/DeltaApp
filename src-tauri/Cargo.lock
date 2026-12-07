@@ -916,13 +916,14 @@ version = "0.2.3"
 dependencies = [
  "base64 0.22.1",
  "delta-signal",
+ "getrandom 0.2.17",
+ "keyring",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-deep-link",
  "tauri-plugin-http",
- "tauri-plugin-keyring",
  "tauri-plugin-notification",
  "tauri-plugin-opener",
  "tauri-plugin-os",
@@ -5276,17 +5277,6 @@ dependencies = [
  "tokio",
  "url",
  "urlpattern",
-]
-
-[[package]]
-name = "tauri-plugin-keyring"
-version = "0.0.0"
-dependencies = [
- "keyring",
- "serde",
- "tauri",
- "tauri-plugin",
- "thiserror 1.0.69",
 ]
 
 [[package]]

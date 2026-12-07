@@ -96,8 +96,6 @@ export const unavailableProvider: CryptoProvider = new Proxy({ available: false 
 
 // ---- Tauri: the Rust crate ---------------------------------------------------------------------
 
-const SERVICE = 'net.deltaapp';
-
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   try {
     return await invoke<T>(cmd, args);
@@ -109,28 +107,14 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
   }
 }
 
-/** The 32-byte key that seals the on-disk store lives in the OS keyring, one per account. */
-async function storageKey(account: string): Promise<string> {
-  const user = `dm-store:${account}`;
-  try {
-    const have = await invoke<string>('plugin:keyring|get_password', { service: SERVICE, user }).catch(() => '');
-    if (have) return have;
-    const fresh = b64enc(crypto.getRandomValues(new Uint8Array(32)));
-    await invoke('plugin:keyring|set_password', { service: SERVICE, user, password: fresh });
-    return fresh;
-  } catch {
-    // A key kept next to the file it protects would only look like security, so refuse instead.
-    throw new CryptoError('no_secure_storage', 'This computer has no secure storage (keyring) for the encryption key.');
-  }
-}
-
 export function tauriProvider(): CryptoProvider {
   let account = '';
   return {
     available: true,
     async open(a) {
       account = a;
-      return call<boolean>('signal_open', { account: a, key: await storageKey(a) });
+      // the key that seals the store stays in Rust and the OS keyring; it is never sent here
+      return call<boolean>('signal_open', { account: a });
     },
     register: () => call('signal_register', {}),
     replenish: (count) => call('signal_replenish', { count }),
@@ -148,7 +132,6 @@ export function tauriProvider(): CryptoProvider {
     vaultDelete: (name) => call('signal_vault_delete', { name }),
     wipe: async () => {
       await call('signal_wipe', { account });
-      await invoke('plugin:keyring|delete_password', { service: SERVICE, user: `dm-store:${account}` }).catch(() => {});
     },
   };
 }

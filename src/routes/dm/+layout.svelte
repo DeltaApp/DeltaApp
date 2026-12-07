@@ -6,7 +6,7 @@
   import DmList from '$lib/components/app/DmList.svelte';
   import DmNotice from '$lib/components/app/DmNotice.svelte';
   import { wsUrl } from '$lib/api/server';
-  import { getToken } from '$lib/api/session';
+  import { accessToken, endSession, onSessionEnd, retryToken } from '$lib/api/session';
   import { connectRealtime, type Realtime } from '$lib/api/realtime';
   import { lockPageScroll } from '$lib/scrollLock';
   import { appApi } from '$lib/dm/client';
@@ -27,14 +27,19 @@
 
     realtime = connectRealtime({
       url: wsUrl(),
-      token: () => getToken(),
+      token: accessToken,
+      renew: retryToken,
       deviceId: dmDeviceId,
       channels: () => [],
       onState: (s) => {
         if (s === 'revoked') void onRemoved();
+        if (s === 'unauthorized') endSession('expired');
       },
       onEvent: (m) => void handleDmFrame(m),
     });
+
+    // "sign out everywhere" ends our own session too: close our socket, the server does not
+    const offEnd = onSessionEnd(() => realtime?.close());
 
     const loaded = (async () => {
       try {
@@ -60,6 +65,7 @@
     });
 
     return () => {
+      offEnd();
       realtime?.close();
       unlock();
     };

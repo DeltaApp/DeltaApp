@@ -82,4 +82,93 @@ rt.close();
   assert.equal(FakeWS.all.length, before + 1, 'does not reconnect after 4004');
   r2.close();
 }
+
+// sessions: a fresh access token before every connect, one renewal after 4001, never a token in the URL
+{
+  let n = 0;
+  const asked: string[] = [];
+  const st: string[] = [];
+  const base = FakeWS.all.length;
+  const hello = (w: FakeWS) => w.serverSend(0, { unreadMessages: {} });
+  const r = connectRealtime({
+    url: 'ws://x/v1/ws',
+    token: async () => `t${++n}`,
+    renew: async (refused) => (asked.push(refused), `renewed-${asked.length}`),
+    channels: () => [], onEvent() {}, onState: (x) => st.push(x),
+    WebSocketImpl: FakeWS as any, minDelay: 5, maxDelay: 10,
+  });
+  await tick();
+  const w1 = FakeWS.all[base];
+  assert.ok(!w1.url.includes('t1'), 'the token is not in the URL');
+  assert.equal(w1.sent[0].d.token, 't1');
+  hello(w1);
+  // a plain drop reconnects with a NEW token, not the old one
+  w1.serverClose(1006);
+  await tick(40);
+  const w2 = FakeWS.all[base + 1];
+  assert.equal(w2.sent[0].d.token, 't2', 'fresh token for the reconnect');
+  // refused (4001): renew once, then connect once more
+  w2.serverClose(4001);
+  await tick(20);
+  assert.deepEqual(asked, ['t2'], 'renewal is asked about the refused token');
+  const w3 = FakeWS.all[base + 2];
+  assert.ok(w3, 'reconnects once after the renewal');
+  assert.notEqual(st.at(-1), 'unauthorized');
+  // refused again before any HELLO: the session is over, no more tries
+  w3.serverClose(4001);
+  await tick(40);
+  assert.equal(st.at(-1), 'unauthorized');
+  assert.equal(FakeWS.all.length, base + 3);
+  r.close();
+}
+
+// 4001 with a renewal that comes back empty (session ended): stop at once
+{
+  const st: string[] = [];
+  const base = FakeWS.all.length;
+  const r = connectRealtime({
+    url: 'ws://x/v1/ws', token: () => 'x', renew: async () => undefined,
+    channels: () => [], onEvent() {}, onState: (x) => st.push(x), WebSocketImpl: FakeWS as any, minDelay: 5, maxDelay: 10,
+  });
+  await tick();
+  FakeWS.all[base].serverClose(4001);
+  await tick(20);
+  assert.equal(st.at(-1), 'unauthorized');
+  assert.equal(FakeWS.all.length, base + 1);
+  r.close();
+}
+
+// after a successful HELLO the renewal allowance is back
+{
+  const st: string[] = [];
+  let renewals = 0;
+  const base = FakeWS.all.length;
+  const r = connectRealtime({
+    url: 'ws://x/v1/ws', token: () => 'x', renew: async () => (renewals++, 'y'),
+    channels: () => [], onEvent() {}, onState: (x) => st.push(x), WebSocketImpl: FakeWS as any, minDelay: 5, maxDelay: 10,
+  });
+  await tick();
+  FakeWS.all[base].serverClose(4001);
+  await tick(20);
+  FakeWS.all[base + 1].serverSend(0, { unreadMessages: {} });
+  FakeWS.all[base + 1].serverClose(4001);
+  await tick(20);
+  assert.equal(renewals, 2);
+  assert.equal(FakeWS.all.length, base + 3);
+  r.close();
+}
+
+// a token that cannot be had right now (offline refresh) retries with backoff instead of giving up
+{
+  let tries = 0;
+  const base = FakeWS.all.length;
+  const r = connectRealtime({
+    url: 'ws://x/v1/ws', token: async () => { if (++tries < 3) throw new Error('offline'); return 'ok'; },
+    channels: () => [], onEvent() {}, WebSocketImpl: FakeWS as any, minDelay: 5, maxDelay: 10,
+  });
+  await tick(120);
+  assert.equal(FakeWS.all.length, base + 1, 'connected once the token could be had');
+  assert.equal(FakeWS.all[base].sent[0].d.token, 'ok');
+  r.close();
+}
 console.log('realtime tests passed');

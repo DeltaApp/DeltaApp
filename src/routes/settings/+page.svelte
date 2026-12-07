@@ -3,6 +3,7 @@
   import { appearance, currentUser, theme } from '$lib/store.svelte';
   import { getServer, serverInfo } from '$lib/api/server';
   import { Moon, Sun } from '@lucide/svelte';
+  import SessionList from '$lib/components/app/SessionList.svelte';
   import DeviceList from '$lib/components/app/DeviceList.svelte';
   import { getProvider } from '$lib/dm/crypto';
   import { COLOR_LABELS, DEFAULTS, isHex, warnings, type ColorKey } from '$lib/appearance';
@@ -51,6 +52,11 @@
     <button type="button" class="back" onclick={back}>← Back</button>
     <h1>Settings</h1>
   </header>
+
+  <section aria-labelledby="s-security">
+    <h2 id="s-security" class="sr-only">Security</h2>
+    <SessionList />
+  </section>
 
   <section aria-labelledby="s-appearance">
     <h2 id="s-appearance">Appearance</h2>

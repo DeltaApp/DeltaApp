@@ -1,8 +1,10 @@
 #[cfg(desktop)]
 use tauri::Manager;
 
+mod auth;
 mod commands;
 mod metrics;
+mod secrets;
 #[cfg(feature = "e2ee")]
 mod signal;
 
@@ -60,6 +62,7 @@ pub fn run() {
             .plugin(tauri_plugin_updater::Builder::new().build());
     }
 
+    let builder = builder.manage(auth::AuthState::default());
     #[cfg(feature = "e2ee")]
     let builder = builder.manage(signal::SignalState::default());
 
@@ -71,10 +74,11 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_http::init())
-        .plugin(tauri_plugin_keyring::init())
         .invoke_handler(tauri::generate_handler![
-            commands::login,
-            commands::register,
+            auth::auth_login,
+            auth::auth_register,
+            auth::auth_refresh,
+            auth::auth_logout,
             commands::metrics_enabled,
             commands::metrics_inc,
             commands::metrics_set,

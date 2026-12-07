@@ -19,7 +19,6 @@
         }
       ]
     },
-    "keyring:allow-all",
     "notification:default",
     "os:default",
     "opener:default",
@@ -34,8 +33,10 @@
         }
       ]
     },
-    "allow-login",
-    "allow-register",
+    "allow-auth-login",
+    "allow-auth-register",
+    "allow-auth-refresh",
+    "allow-auth-logout",
     "allow-metrics-enabled",
     "allow-metrics-inc",
     "allow-metrics-set",

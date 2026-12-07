@@ -39,7 +39,9 @@ type F = typeof window.fetch;
 
 export interface ApiDeps {
   fetch: F;
-  token: () => string | null;
+  token: () => string | null | Promise<string | null>;
+  /** after a 401: the token to replay with (refreshing first), or undefined to give up */
+  retryToken?: (failed: string) => Promise<string | undefined>;
   /** full URL for an API path on the configured server */
   url: (path: string) => string;
   deviceId?: () => string | null | undefined;
@@ -52,7 +54,12 @@ export function dmApi(opts: ApiDeps) {
   const apiUrl = opts.url;
 
   async function req<T>(method: string, path: string, body?: unknown, withDevice = false): Promise<T> {
-    const t = token();
+    let t: string | null;
+    try {
+      t = await token();
+    } catch {
+      throw new ApiError(0, 'Could not reach the server.'); // the session could not be refreshed right now
+    }
     if (!t) throw new ApiError(401, 'You are signed out.');
     const headers: Record<string, string> = { Authorization: `Bearer ${t}` };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -62,8 +69,16 @@ export function dmApi(opts: ApiDeps) {
       headers['X-Delta-Device'] = d;
     }
     let res: Response;
+    const send = () => doFetch(apiUrl(path), { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     try {
-      res = await doFetch(apiUrl(path), { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      res = await send();
+      if (res.status === 401 && opts.retryToken) {
+        const next = await opts.retryToken(t).catch(() => undefined);
+        if (next) {
+          headers.Authorization = `Bearer ${next}`;
+          res = await send();
+        }
+      }
     } catch {
       throw new ApiError(0, 'Could not reach the server.');
     }
