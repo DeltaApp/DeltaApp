@@ -1,0 +1,269 @@
+# Reusable build: desktop (Linux x64/arm64, Windows, macOS arm64/x64), Android and iOS.
+# Called by tauri-release.yaml (branch `release`) and tauri-dev.yaml (branch `dev`).
+#
+# Flow: create (or find) one DRAFT release -> every job uploads into it -> `publish` undrafts it, only if all jobs passed.
+# A failed platform therefore never leaves a half-published release or a `latest.json` that points at missing files.
+#
+# Secrets (all optional unless noted; a job without its secrets builds unsigned or is skipped):
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD   updater signatures (needed: createUpdaterArtifacts is on)
+#   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY   macOS Developer ID signing
+#   APPLE_API_ISSUER, APPLE_API_KEY (key id), APPLE_API_KEY_P8 (file content)   macOS notarization, iOS signing and TestFlight
+#   IOS_CERTIFICATE, IOS_CERTIFICATE_PASSWORD, IOS_MOBILE_PROVISION, APPLE_DEVELOPMENT_TEAM   iOS (base64 for the first and third)
+#   ANDROID_KEY_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD   Android release signing (needed for the Android job)
+name: tauri build
+
+on:
+  workflow_call:
+    inputs:
+      channel:
+        description: "release (published, becomes the updater's latest) or dev (stays a draft pre-release)"
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tauri-build-${{ inputs.channel }}
+  cancel-in-progress: false
+
+env:
+  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    outputs:
+      id: ${{ steps.rel.outputs.id }}
+      tag: ${{ steps.rel.outputs.tag }}
+      version: ${{ steps.rel.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Draft release
+        id: rel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)
+          [ -n "$version" ] || { echo "no version in src-tauri/Cargo.toml"; exit 1; }
+          if [ "$CHANNEL" = dev ]; then tag="dev-v$version"; pre=true; else tag="v$version"; pre=false; fi
+          # a re-run finds the draft it made before (gh cannot look up a draft by tag, so list)
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name==\"$tag\") | .id" | head -1)
+          if [ -z "$id" ]; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" \
+              -f name="App $tag" -f body="See the assets to download this version and install." \
+              -F draft=true -F prerelease=$pre --jq .id)
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"; echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-22.04, args: "" }
+          - { name: linux-arm64, os: ubuntu-22.04-arm, args: "" }
+          - { name: windows-x64, os: windows-latest, args: "" }
+          - { name: macos-arm64, os: macos-latest, args: "--target aarch64-apple-darwin", rust: "aarch64-apple-darwin" }
+          - { name: macos-x64, os: macos-latest, args: "--target x86_64-apple-darwin", rust: "x86_64-apple-darwin" }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+        with: { run_install: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: lts/*, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "${{ matrix.rust || '' }}" }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri, key: "${{ matrix.name }}" }
+
+      # libsignal (the default `e2ee` feature) needs protoc; the keyring needs libsecret and D-Bus on Linux
+      - uses: arduino/setup-protoc@v3
+        with: { repo-token: "${{ github.token }}" }
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
+            libsecret-1-dev libdbus-1-dev patchelf xdg-utils
+
+      # signing and notarization only when the secrets exist; otherwise the app is built unsigned
+      - name: macOS signing
+        if: runner.os == 'macOS' && env.APPLE_CERTIFICATE != ''
+        run: |
+          {
+            echo "APPLE_CERTIFICATE=$APPLE_CERTIFICATE"
+            echo "APPLE_CERTIFICATE_PASSWORD=${{ secrets.APPLE_CERTIFICATE_PASSWORD }}"
+            echo "APPLE_SIGNING_IDENTITY=${{ secrets.APPLE_SIGNING_IDENTITY }}"
+          } >> "$GITHUB_ENV"
+          if [ -n "$APPLE_API_KEY_P8" ]; then
+            printf '%s' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+            {
+              echo "APPLE_API_ISSUER=${{ secrets.APPLE_API_ISSUER }}"
+              echo "APPLE_API_KEY=${{ secrets.APPLE_API_KEY }}"
+              echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - run: pnpm install --frozen-lockfile
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          projectPath: ./
+          releaseId: ${{ needs.create-release.outputs.id }}
+          args: ${{ matrix.args }}
+          retryAttempts: 1
+
+  android:
+    needs: create-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+        with: { run_install: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: lts/*, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-linux-android,armv7-linux-androideabi" }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri, key: android }
+      - uses: arduino/setup-protoc@v3
+        with: { repo-token: "${{ github.token }}" }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v3
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with: { ndk-version: r29, link-to-sdk: true }
+
+      - name: Release signing
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$KEY_B64" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ] || { echo "::error::ANDROID_KEY_BASE64, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are required"; exit 1; }
+          printf '%s' "$KEY_B64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+          {
+            echo "keyAlias=$KEY_ALIAS"
+            echo "password=$KEY_PASSWORD"
+            echo "storeFile=$RUNNER_TEMP/keystore.jks"
+          } > src-tauri/gen/android/keystore.properties
+
+      - run: pnpm install --frozen-lockfile
+      - name: Build APK and AAB
+        env:
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: pnpm tauri android build --apk --aab --target aarch64 armv7
+
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.create-release.outputs.id }}
+          VERSION: ${{ needs.create-release.outputs.version }}
+        run: |
+          set -euo pipefail
+          out=src-tauri/gen/android/app/build/outputs
+          apk=$(find "$out/apk" -name '*release*.apk' | head -1); aab=$(find "$out/bundle" -name '*.aab' | head -1)
+          [ -n "$apk" ] && [ -n "$aab" ] || { echo "::error::no APK/AAB produced"; find "$out" -type f; exit 1; }
+          for f in "$apk:delta_${VERSION}_android.apk" "$aab:delta_${VERSION}_android.aab"; do
+            gh api --method POST -H "Content-Type: application/octet-stream" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=${f#*:}" --input "${f%%:*}" >/dev/null
+          done
+
+  ios:
+    # Needs Xcode: `tauri ios build` drives xcodebuild on the generated Xcode project, so this is a macOS runner.
+    needs: create-release
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+      APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+    steps:
+      - name: Check for signing secrets
+        id: gate
+        run: |
+          if [ -n "$IOS_CERTIFICATE" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; else echo "::warning::IOS_CERTIFICATE is not set: skipping the iOS build"; fi
+      - uses: actions/checkout@v6
+        if: steps.gate.outputs.go
+      - uses: pnpm/action-setup@v4
+        if: steps.gate.outputs.go
+        with: { run_install: false }
+      - uses: actions/setup-node@v6
+        if: steps.gate.outputs.go
+        with: { node-version: lts/*, cache: pnpm }
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.gate.outputs.go
+        with: { targets: aarch64-apple-ios }
+      - uses: swatinem/rust-cache@v2
+        if: steps.gate.outputs.go
+        with: { workspaces: src-tauri, key: ios }
+      - uses: arduino/setup-protoc@v3
+        if: steps.gate.outputs.go
+        with: { repo-token: "${{ github.token }}" }
+      - run: pnpm install --frozen-lockfile
+        if: steps.gate.outputs.go
+
+      - name: Build the signed IPA
+        if: steps.gate.outputs.go
+        env:
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
+        run: |
+          set -euo pipefail
+          # src-tauri/gen/apple is not committed: generate it, then build for the App Store / TestFlight
+          pnpm tauri ios init
+          pnpm tauri ios build --export-method app-store-connect
+
+      - name: Upload to the draft release
+        if: steps.gate.outputs.go
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.create-release.outputs.id }}
+          VERSION: ${{ needs.create-release.outputs.version }}
+        run: |
+          set -euo pipefail
+          ipa=$(find src-tauri/gen/apple/build -name '*.ipa' | head -1)
+          [ -n "$ipa" ] || { echo "::error::no IPA produced"; exit 1; }
+          echo "IPA=$ipa" >> "$GITHUB_ENV"
+          gh api --method POST -H "Content-Type: application/octet-stream" \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=delta_${VERSION}_ios.ipa" --input "$ipa" >/dev/null
+
+      - name: Upload to TestFlight
+        if: steps.gate.outputs.go && env.APPLE_API_KEY_P8 != '' && inputs.channel == 'release'
+        env:
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$APPLE_API_KEY_P8" > "$HOME/.appstoreconnect/private_keys/AuthKey_${API_KEY}.p8"
+          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$API_KEY" --apiIssuer "$API_ISSUER"
+
+  publish:
+    needs: [create-release, desktop, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.create-release.outputs.id }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          # dev stays a draft pre-release for a manual look; release goes live (and becomes the updater's `latest`)
+          if [ "$CHANNEL" = release ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false >/dev/null
+          fi

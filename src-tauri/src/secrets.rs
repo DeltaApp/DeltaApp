@@ -13,6 +13,21 @@ pub trait Vault: Send + Sync {
 /// The operating system's store: Keychain, Credential Manager, or a Secret Service such as GNOME Keyring.
 pub struct OsKeyring;
 
+#[cfg(target_os = "android")]
+impl Vault for OsKeyring {
+    // no keyring backend on Android: `WithMemoryFallback` keeps the session in memory until the app quits
+    fn get(&self, _: &str, _: &str) -> Result<Option<String>, String> {
+        Err("no keyring on Android".into())
+    }
+    fn set(&self, _: &str, _: &str, _: &str) -> Result<(), String> {
+        Err("no keyring on Android".into())
+    }
+    fn delete(&self, _: &str, _: &str) -> Result<(), String> {
+        Err("no keyring on Android".into())
+    }
+}
+
+#[cfg(not(target_os = "android"))]
 impl Vault for OsKeyring {
     fn get(&self, service: &str, account: &str) -> Result<Option<String>, String> {
         match keyring::Entry::new(service, account).map_err(|e| e.to_string())?.get_password() {
