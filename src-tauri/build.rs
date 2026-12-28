@@ -1,6 +1,8 @@
 /// The app's own commands. Listing them here makes each one need an explicit `allow-<name>` permission in a
 /// capability (see capabilities/), so a window that is not granted it (the message overlay) cannot call it.
 const COMMANDS: &[&str] = &[
+    "server_add",
+    "server_remove",
     "auth_login",
     "auth_register",
     "auth_refresh",
@@ -18,13 +20,16 @@ const COMMANDS: &[&str] = &[
     "signal_encrypt",
     "signal_decrypt",
     "signal_identity_of",
+    "signal_own_identity",
     "signal_trust_identity",
     "signal_forget_device",
+    "signal_forget_read",
     "signal_vault_get",
     "signal_vault_put",
     "signal_vault_delete",
     "signal_wipe",
     "create_notification_window",
+    "update_available",
     "update_application",
 ];
 

@@ -2,28 +2,37 @@
   import '../app.scss';
   import { hideBoot, needsSkeleton } from '$lib/boot';
   import { onMount } from 'svelte';
-  import { listen } from '@tauri-apps/api/event';
+  import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link';
   import { goto } from '$app/navigation';
   import { appearance, theme } from '$lib/store.svelte';
-  import { NSFWClient } from '$lib/api/nsfw/nsfw.client';
   import '@fontsource-variable/public-sans';
   import { isTauri } from '@tauri-apps/api/core';
+  import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
   import { navigating, page } from '$app/state';
   import AppSkeleton from '$lib/components/AppSkeleton.svelte';
-  import { loadServerInfo } from '$lib/api/server';
-  import { applyAppearance } from '$lib/appearance';
+  import ForeignLink from '$lib/components/ForeignLink.svelte';
+  import { findKnown, getServer, loadServerInfo } from '$lib/api/host';
+  import { showBadge } from '$lib/api/unread';
+  import { deepLinkPath, deepLinkServer } from '$lib/links';
+  import { applyAppearance, type IAppearance } from '$lib/appearance';
   import { get } from 'svelte/store';
-  import { onSessionEnd } from '$lib/api/session';
+  import { hasSession, onSessionEnd } from '$lib/api/session';
+  import { playing } from '$lib/games/now.svelte';
 
   let { children } = $props();
   let mounted = $state(false);
-  // first entry into the chat (sign-in or reload) waits on several requests; channel switches do not
+  // first entry into the chat (sign-in or reload) waits on several requests; switches inside it do not
   const entering = $derived(
-    !!navigating.to?.url.pathname.startsWith('/channels') &&
-      !page.url.pathname.startsWith('/channels'),
+    !!navigating.to &&
+      needsSkeleton(navigating.to.url.pathname) &&
+      !needsSkeleton(page.url.pathname),
   );
   // pages that load nothing (settings, donate, terms...) render straight away, with no skeleton
   const skeleton = $derived((!mounted && needsSkeleton(page.url.pathname)) || entering);
+
+  // the number on the app's icon outlives the page, and the page before may have been about another server. Here and not in
+  // onMount, as the chat sets its own right after
+  void showBadge(0);
 
   onMount(async () => {
     mounted = true;
@@ -34,8 +43,6 @@
     hideBoot();
     // what the configured server says about itself (name, GIF search); defaults when it says nothing
     loadServerInfo();
-    // load nsfw client
-    new NSFWClient();
 
     theme.set(
       localStorage.getItem('theme') ||
@@ -69,30 +76,38 @@
       if (t) applyAppearance(settings, t);
     });
 
-    if (isTauri()) {
-      // handle deep links
-      await listen('deep-link://new-url', (event) => {
-        const url = event.payload as string;
-        handleDeepLink(url);
-      });
-
-      // cold start handling
-      if (['deltaapp.net', 'tauri.localhost'].includes(window.location.origin)) {
-        handleDeepLink(window.location.href);
+    // the message overlay is a window of its own and must stay on its page
+    if (isTauri() && !page.url.pathname.startsWith('/app/overlay')) {
+      // a message it still shows is from the page before this one, maybe of another account or server
+      WebviewWindow.getByLabel('message_overlay')
+        .then((overlay) => overlay?.hide())
+        .catch(() => {});
+      await onOpenUrl(openDeepLink);
+      // the link that started the app: only once, not again after every full load of the page
+      if (!sessionStorage.getItem('started')) {
+        sessionStorage.setItem('started', '1');
+        openDeepLink((await getCurrent()) ?? []);
       }
     }
   });
 
-  function handleDeepLink(url: string) {
-    try {
-      const { pathname, search } = new URL(url);
-      // handle the deep link based on the path and search parameters
-      goto(pathname + search);
-    } catch (error) {
-      console.error('Failed to handle deep link:', error);
-    }
+  /** a link that is about another server */
+  let foreign = $state<{ path: string; server: string }>();
+
+  /** deltaapp://open/channels/... Any website can open these, so they only show things. */
+  function openDeepLink([url]: string[]) {
+    const path = url && deepLinkPath(url);
+    const server = url && deepLinkServer(url);
+    foreign = undefined;
+    if (path && server && (findKnown(server) ?? server) !== getServer())
+      return void (foreign = { path, server });
+    // it refuses what is no page of the app: then the one that is open stays
+    if (path) goto(path).catch(() => {});
   }
 </script>
+
+<!-- Back can bring a page back as it was: not one somebody has signed out of -->
+<svelte:window onpageshow={(e) => e.persisted && !hasSession() && location.reload()} />
 
 <div class="shell">
   {#if skeleton}
@@ -101,6 +116,14 @@
     {@render children()}
   {/if}
 </div>
+{#if foreign}
+  {#key foreign}<ForeignLink {...foreign} onclose={() => (foreign = undefined)} />{/key}
+{/if}
+{#if playing.id && playing.where === 'window'}
+  {#await import('$lib/games/Floating.svelte') then { default: Floating }}
+    <Floating />
+  {/await}
+{/if}
 
 <style>
   .shell {

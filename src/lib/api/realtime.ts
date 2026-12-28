@@ -5,15 +5,22 @@ import { WebSocketOP } from '../types/values';
  *
  * Frames are JSON text `{ op, d }`:
  *   client -> server  IDENTIFY (7) { type: 'Bearer', token, deviceId? }   first frame, within 10 s
- *   server -> client  HELLO (0)    { unreadMessages }          authenticated; we then JOIN our channels
- *   client -> server  JOIN (1)     { channels: [...] }         server answers JOIN { joined: [...] }
- *   server -> client  MESSAGE_CREATE (3) / MESSAGE_UPDATE (4) / MESSAGE_DELETE (5) / MENTION (6)
+ *   client -> server  JOIN (1)     { channels: [...] }         right behind it: what is sent from HELLO on is pushed
+ *   server -> client  HELLO (0)    { unreadMessages, unreadMentions, readPositions }   authenticated, and what we missed
+ *   server -> client  JOIN (1)     { joined: [...] }           the answer to ours
+ *   client -> server  LEAVE (2)    { channels: [...] }
+ *   server -> client  MESSAGE_CREATE (3) / MESSAGE_UPDATE (4) / MESSAGE_DELETE (5) / MENTION (6) / READ (8)
  * Liveness is native ping/pong, which the browser answers on its own. Every (re)connect asks for a fresh access token
  * first. Close code 4001 means the token was refused: we renew it once and reconnect once, and if that fails too
  * we stop ('unauthorized') instead of retrying forever. Any other close reconnects with exponential backoff.
  * The token is only ever sent in the IDENTIFY frame, never in the URL.
  */
-export type RealtimeState = 'connecting' | 'open' | 'closed' | 'unauthorized' | 'revoked';
+/**
+ * 'open': the server has joined our channels and pushes what is sent there. 'joining': connected as well, but it has not
+ * answered yet for channels that were added; 'open' is said again when it has.
+ */
+export type RealtimeState =
+  'connecting' | 'open' | 'joining' | 'closed' | 'unauthorized' | 'revoked';
 export type RealtimeMessage = { op: number; d: any };
 
 export interface RealtimeOptions {
@@ -35,8 +42,8 @@ export interface RealtimeOptions {
 }
 
 export interface Realtime {
-  /** subscribe to more channels (e.g. after moving to another guild); already joined ids are skipped */
-  join(ids: string[]): void;
+  /** receive events for exactly these channels: new ones are joined, the others left (after joining or leaving a server) */
+  sync(ids: string[]): void;
   /** reconnect with the current device id if it changed since the last IDENTIFY */
   reidentify(): void;
   close(): void;
@@ -52,6 +59,7 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
   const max = o.maxDelay ?? 30_000;
 
   let ws: WebSocket | undefined;
+  let told = false; // IDENTIFY sent: the server takes our frames, in this order
   let ready = false; // IDENTIFY accepted (HELLO seen)
   let stopped = false;
   let attempts = 0;
@@ -60,7 +68,9 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
   let sent = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   const joined = new Set<string>();
+  let unanswered = 0; // JOINs the server has not answered yet
   let identifiedAs: string | null = null;
+  let refusedDevice: string | null = null; // closed with 4004: connect without it from now on
 
   const send = (op: number, d: unknown) => ws?.send(JSON.stringify({ op, d }));
   const state = (s: RealtimeState) => o.onState?.(s);
@@ -92,8 +102,17 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
     const socket = new WS(o.url);
     ws = socket;
     socket.onopen = () => {
-      identifiedAs = o.deviceId?.() ?? null;
-      send(WebSocketOP.IDENTIFY, { type: 'Bearer', token, ...(identifiedAs ? { deviceId: identifiedAs } : {}) });
+      const id = o.deviceId?.() ?? null;
+      identifiedAs = id === refusedDevice ? null : id;
+      send(WebSocketOP.IDENTIFY, {
+        type: 'Bearer',
+        token,
+        ...(identifiedAs ? { deviceId: identifiedAs } : {}),
+      });
+      told = true;
+      joined.clear();
+      unanswered = 0;
+      sync(o.channels());
     };
     socket.onmessage = (ev) => {
       let msg: RealtimeMessage;
@@ -107,38 +126,69 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
         ready = true;
         attempts = 0;
         renewed = false;
-        joined.clear();
-        join(o.channels());
-        state('open');
-      } else if (msg.op === WebSocketOP.JOIN) return; // acknowledgement only
+        if (!joined.size) state('open');
+      } else if (msg.op === WebSocketOP.JOIN) {
+        unanswered = Math.max(0, unanswered - 1);
+        if (!unanswered) state('open');
+        return;
+      }
+      // we can have been out of it for a moment, which ended our JOINs there
+      if (msg.op === WebSocketOP.GUILD_CREATE)
+        for (const c of Array.isArray(msg.d?.channels) ? msg.d.channels : []) joined.delete(c?.id);
       if (ready) o.onEvent(msg);
+      if (msg.op === WebSocketOP.GUILD_CREATE) sync(o.channels());
     };
     socket.onclose = (ev) => {
       if (ws !== socket) return;
       ws = undefined;
-      ready = false;
+      told = ready = false;
       if (stopped) return;
-      if (ev.code === CLOSE_UNAUTHORIZED) {
+      // servers from before 4008 also close with 4001 when IDENTIFY took too long, on a slow line: that says nothing about the token
+      if (ev.code === CLOSE_UNAUTHORIZED && ev.reason !== 'identify timeout') {
         if (renewed || !o.renew) return state('unauthorized');
         renewed = true;
+        state('connecting'); // nothing is pushed while the token is renewed
         const refused = sent;
         o.renew(refused).then(
-          (t) => (t && !stopped ? void open() : state('unauthorized')),
-          () => state('unauthorized'),
+          (t) => {
+            if (stopped) return; // the session it was about is over, and somebody else can have signed in since
+            if (t) void open();
+            else state('unauthorized');
+          },
+          () => {
+            // the server could not be asked right now (offline, 5xx): the session is not over
+            if (stopped) return;
+            renewed = false;
+            retry();
+          },
         );
         return;
       }
-      if (ev.code === CLOSE_DEVICE_REVOKED) return state('revoked');
+      if (ev.code === CLOSE_DEVICE_REVOKED) {
+        state('revoked');
+        // the device is gone, the session is not: carry on without encrypted messages
+        if (identifiedAs) {
+          refusedDevice = identifiedAs;
+          return void open();
+        }
+      }
       retry();
     };
     // an error is always followed by a close event, which does the work
     socket.onerror = () => {};
   }
 
-  function join(ids: string[]) {
+  function sync(ids: string[]) {
+    if (!told) return;
+    const gone = [...joined].filter((id) => !ids.includes(id));
     const fresh = ids.filter((id) => !joined.has(id));
-    if (!ready || !fresh.length) return;
+    gone.forEach((id) => joined.delete(id));
     fresh.forEach((id) => joined.add(id));
+    if (gone.length) send(WebSocketOP.LEAVE, { channels: gone });
+    if (!fresh.length) return;
+    // said before it is sent: from then on something can be pushed while what was sent just before it was not
+    if (ready && !unanswered) state('joining');
+    unanswered++;
     send(WebSocketOP.JOIN, { channels: fresh });
   }
 
@@ -157,16 +207,17 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
   void open();
 
   return {
-    join,
+    sync,
     /** the device id changed after we connected (first-run registration): connect again so DM events flow */
     reidentify() {
       if (stopped || (o.deviceId?.() ?? null) === identifiedAs) return;
       const old = ws;
       ws = undefined;
-      ready = false;
+      told = ready = false;
       renewed = false;
       attempts = 0;
       old?.close(1000);
+      state('connecting'); // said now: the token for the new one can take a while, and nothing is pushed until then
       void open();
     },
     close() {
@@ -178,7 +229,7 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
       }
       const socket = ws;
       ws = undefined;
-      ready = false;
+      told = ready = false;
       socket?.close(1000);
     },
   };

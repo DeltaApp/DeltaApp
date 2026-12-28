@@ -1,6 +1,7 @@
 import { writable } from 'svelte/store';
 import { isTauri } from '@tauri-apps/api/core';
-import { getServer } from '$lib/api/server';
+import { getServer } from '$lib/api/host';
+import { limited } from '$lib/api/shape';
 
 /**
  * Where "Support Delta" goes. This is a fixed constant on purpose: it is frozen and is not read from
@@ -40,7 +41,7 @@ export async function loadHostDonate(base = getServer()): Promise<DonateLink | u
   let link: DonateLink | undefined;
   try {
     const res = await fetch(`${base}/v1/donate`, { signal: AbortSignal.timeout(4000) });
-    if (res.ok) link = parseHostDonate(await res.json());
+    if (res.ok) link = parseHostDonate(await limited(res).json());
   } catch {
     /* no /donate, offline or blocked */
   }

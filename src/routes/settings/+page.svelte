@@ -1,11 +1,17 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { appearance, currentUser, theme } from '$lib/store.svelte';
-  import { getServer, serverInfo } from '$lib/api/server';
+  import { isTauri } from '@tauri-apps/api/core';
+  import { home, loadHome } from '$lib/api/federation';
+  import { ALLOWED_SERVERS, getServer, serverInfo } from '$lib/api/host';
   import { Moon, Sun } from '@lucide/svelte';
+  import ServerPicker from '$lib/components/ServerPicker.svelte';
   import SessionList from '$lib/components/app/SessionList.svelte';
   import DeviceList from '$lib/components/app/DeviceList.svelte';
+  import { devtools } from '$lib/devtools.svelte';
   import { getProvider } from '$lib/dm/crypto';
+  import { Roles } from '$lib/types/values';
+  import { onMount } from 'svelte';
   import { COLOR_LABELS, DEFAULTS, isHex, warnings, type ColorKey } from '$lib/appearance';
 
   // the editor changes the colours of the theme that is showing
@@ -26,6 +32,8 @@
     appearance.update((a) => ({ ...a, colors: { ...a?.colors, [current]: {} } }));
   }
 
+  onMount(() => void loadHome());
+
   const server = getServer();
   const host = new URL(server).host;
 
@@ -38,7 +46,11 @@
     // the root layout only ever sets custom variables, so clear them here too
     for (const key of Object.keys($appearance?.css ?? {}))
       document.documentElement.style.removeProperty(key);
-    appearance.update((a) => ({ sideMenuPinned: a?.sideMenuPinned, scanImages: a?.scanImages }));
+    appearance.update((a) => ({
+      sideMenuPinned: a?.sideMenuPinned,
+      scanImages: a?.scanImages,
+      devTools: a?.devTools,
+    }));
     theme.set(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   }
 </script>
@@ -56,19 +68,32 @@
   <section aria-labelledby="s-security">
     <h2 id="s-security" class="sr-only">Security</h2>
     <SessionList />
+    {#if getProvider().available}<DeviceList />{/if}
   </section>
 
   <section aria-labelledby="s-appearance">
     <h2 id="s-appearance">Appearance</h2>
     <fieldset class="choices">
       <legend class="sr-only">Theme</legend>
-      <label class="choice" class:on={$theme === 'dark'}>
-        <input type="radio" name="theme" value="dark" checked={$theme === 'dark'} onchange={() => theme.set('dark')} />
+      <label class={['choice', { on: $theme === 'dark' }]}>
+        <input
+          type="radio"
+          name="theme"
+          value="dark"
+          checked={$theme === 'dark'}
+          onchange={() => theme.set('dark')}
+        />
         <Moon size={18} aria-hidden="true" />
         <span>Dark</span>
       </label>
-      <label class="choice" class:on={$theme === 'light'}>
-        <input type="radio" name="theme" value="light" checked={$theme === 'light'} onchange={() => theme.set('light')} />
+      <label class={['choice', { on: $theme === 'light' }]}>
+        <input
+          type="radio"
+          name="theme"
+          value="light"
+          checked={$theme === 'light'}
+          onchange={() => theme.set('light')}
+        />
         <Sun size={18} aria-hidden="true" />
         <span>Light</span>
       </label>
@@ -97,7 +122,6 @@
         Reset {current} colours
       </button>
     </div>
-    {#if getProvider().available}<DeviceList />{/if}
     <button type="button" class="btn-link" onclick={resetAppearance}>Reset appearance</button>
   </section>
 
@@ -105,8 +129,8 @@
     <h2 id="s-layout">Layout</h2>
     <label class="row">
       <span>
-        <strong>Keep the channel list open</strong>
-        <small>Pins the left menu beside the chat on wide windows.</small>
+        <strong>Show the channel list</strong>
+        <small>Keeps it beside the chat on wide windows. The servers are always shown.</small>
       </span>
       <input
         type="checkbox"
@@ -123,17 +147,51 @@
       <span>
         <strong>Check images on this device</strong>
         <small>
-          Images in messages are classified by a model that runs in this app, nothing is uploaded for
-          it, and flagged images are blurred until you choose to show them. GIFs are checked on their
-          first frame. Images from servers that don't allow it can't be checked and are shown with a
-          note. The first check downloads the 2.7 MB model from the app itself and keeps it.
+          Images in messages are classified by a model that runs in this app, nothing is uploaded
+          for it, and flagged images are blurred until you choose to show them. GIFs are checked on
+          their first frame. Images from servers that don't allow it can't be checked and stay
+          covered as well. The first check downloads the 2.7 MB model from the app itself and keeps
+          it.
         </small>
       </span>
       <input
         type="checkbox"
         checked={!!$appearance?.scanImages}
-        onchange={(e) =>
-          appearance.update((a) => ({ ...a, scanImages: e.currentTarget.checked }))}
+        onchange={(e) => appearance.update((a) => ({ ...a, scanImages: e.currentTarget.checked }))}
+      />
+    </label>
+  </section>
+
+  {#if $home?.connected && $currentUser?.roles & Roles.STAFF}
+    <section aria-labelledby="s-staff">
+      <h2 id="s-staff">Staff</h2>
+      <a class="row link" href="/settings/servers">
+        <span>
+          Other Delta servers
+          <small>See which ones yours is connected to, and allow or block them.</small>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </section>
+  {/if}
+
+  <section aria-labelledby="s-advanced">
+    <h2 id="s-advanced">Advanced</h2>
+    <label class="row">
+      <span>
+        <strong>Developer tools</strong>
+        <small
+          >Adds a button above the chat that lists what the server sends, event by event. For people
+          who build or debug Delta.</small
+        >
+      </span>
+      <input
+        type="checkbox"
+        checked={!!$appearance?.devTools}
+        onchange={(e) => {
+          appearance.update((a) => ({ ...a, devTools: e.currentTarget.checked }));
+          devtools.close();
+        }}
       />
     </label>
   </section>
@@ -156,10 +214,17 @@
       <dd>{$currentUser?.username ?? ''}</dd>
       <dt>Handle</dt>
       <dd>{$currentUser?.handle ?? ''}</dd>
-      <dt>Server</dt>
-      <dd>{$serverInfo.name}{$serverInfo.name !== host ? ` · ${host}` : ''}</dd>
+      {#if !isTauri()}
+        <dt>Delta server</dt>
+        <dd><bdi>{$serverInfo.name}</bdi>{$serverInfo.name !== host ? ` · ${host}` : ''}</dd>
+      {/if}
     </dl>
-    <p class="hint">To use another server, log out and change it on the sign-in screen.</p>
+    {#if isTauri()}
+      <!-- the app stays signed in on each server, so changing it here needs no signing out -->
+      <div class="servers"><ServerPicker /></div>
+    {:else if ALLOWED_SERVERS.length > 1}
+      <p class="hint">To use another Delta server, sign out and change it on the sign-in page.</p>
+    {/if}
   </section>
 </main>
 
@@ -337,5 +402,11 @@
   }
   .hint {
     margin: 8px 0 0;
+  }
+  .servers {
+    margin-top: 12px;
+  }
+  .servers :global(.server) {
+    max-width: none;
   }
 </style>

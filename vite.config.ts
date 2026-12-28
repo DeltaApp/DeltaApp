@@ -1,10 +1,10 @@
 import { defineConfig } from 'vite';
-import { sveltekit } from '@sveltejs/kit/vite';
-import UnoCSS from 'unocss/vite';
+import sveltekit from './sveltekit.config.js';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import type { Plugin } from 'vite';
+import { reference } from './src/routes/docs/reference.ts';
 
 // Twemoji graphics (@twemoji/svg, CC-BY 4.0) are served as plain static files at /emoji/<codepoints>.svg.
 // They are NOT imported into the module graph: bundling ~3700 SVGs made dev start with ~3900 requests and
@@ -17,13 +17,14 @@ function twemojiFiles(): Plugin {
   } catch {
     /* fall back to ./node_modules */
   }
-  let isBuildClient = false;
   return {
     name: 'delta-twemoji-files',
+    applyToEnvironment: ({ name }) => name === 'client', // not into the server build as well
     configResolved(c) {
-      isBuildClient = c.command === 'build' && !c.build.ssr;
       if (!existsSync(dir))
-        c.logger.warn(`[twemoji] ${dir} not found: run \`pnpm install\`. Emoji will show as native characters.`);
+        c.logger.warn(
+          `[twemoji] ${dir} not found: run \`pnpm install\`. Emoji will show as native characters.`,
+        );
     },
     configureServer(server) {
       server.middlewares.use('/emoji', (req, res, next) => {
@@ -35,26 +36,60 @@ function twemojiFiles(): Plugin {
       });
     },
     generateBundle() {
-      if (!isBuildClient || !existsSync(dir)) return;
+      if (!existsSync(dir)) return;
       for (const f of readdirSync(dir))
         if (f.endsWith('.svg'))
-          this.emitFile({ type: 'asset', fileName: `emoji/${f}`, source: readFileSync(resolve(dir, f)) });
+          this.emitFile({
+            type: 'asset',
+            fileName: `emoji/${f}`,
+            source: readFileSync(resolve(dir, f)),
+          });
+    },
+  };
+}
+
+// docs/openapi.yaml, already turned into what the /docs page shows
+function apiReference(): Plugin {
+  const name = 'virtual:api-reference';
+  const file = resolve('docs/openapi.yaml');
+  return {
+    name: 'delta-api-reference',
+    resolveId: (id) => (id === name ? `\0${name}` : undefined),
+    load(id) {
+      if (id !== `\0${name}`) return;
+      this.addWatchFile(file);
+      return `export default ${JSON.stringify(reference(readFileSync(file, 'utf8')))}`;
+    },
+  };
+}
+
+// sveltekit.config.js leaves the security policy out unless NODE_ENV is `production`, which `vite build` sets when nothing else did.
+// A build without the policy would look like any other. Not in `config`: svelte-kit sync and svelte-check read that as well.
+function productionOnly(): Plugin {
+  return {
+    name: 'delta-production-only',
+    apply: 'build',
+    buildStart() {
+      if (process.env.NODE_ENV !== 'production')
+        throw new Error(
+          `NODE_ENV is ${process.env.NODE_ENV}: the pages would have no security policy. Leave it unset for a build.`,
+        );
     },
   };
 }
 
 const host = process.env.TAURI_DEV_HOST;
-// extra server origins this build may talk to (space separated), also used for the CSP in svelte.config.js
+// the servers this build may talk to (space separated, or `self`), also used for the CSP in sveltekit.config.js
 const servers = (process.env.DELTA_SERVERS ?? '').trim();
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [UnoCSS({}), twemojiFiles(), sveltekit()],
+  plugins: [productionOnly(), twemojiFiles(), apiReference(), sveltekit()],
   // __DELTA_E2E__ is true only in the browser-test build (tests/e2e/run.mts); it lets the tests supply a fake
   // Signal provider. In every other build the branch that reads it is removed.
-  define: { __DELTA_SERVERS__: JSON.stringify(servers), __DELTA_E2E__: JSON.stringify(process.env.DELTA_E2E === '1'),
-    // false for a Tauri build made with `--no-default-features` (no libsignal inside): the app then hides direct messages
-    __DELTA_E2EE__: JSON.stringify(process.env.DELTA_E2EE !== '0'),
+  define: {
+    __DELTA_SERVERS__: JSON.stringify(servers),
+    __DELTA_E2E__: JSON.stringify(process.env.DELTA_E2E === '1'),
   },
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
@@ -77,7 +112,11 @@ export default defineConfig({
       ignored: ['**/src-tauri/**'],
     },
   },
+  // SvelteKit 3 no longer makes this alias; tsconfig.json has it too, for the type check and the unit tests
+  resolve: { alias: { $lib: resolve('src/lib') } },
   worker: {
     format: 'es',
+    // like in every other chunk: Vite 8 leaves 0.9 MB of TensorFlow's licence headers in the worker
+    rolldownOptions: { output: { comments: false } },
   },
 });

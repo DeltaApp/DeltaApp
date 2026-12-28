@@ -3,7 +3,7 @@ name: development release
 on:
   push:
     branches: [dev]
-    paths: ["src/**", "src-tauri/**", "plugins/**", "package.json", "pnpm-lock.yaml", ".github/workflows/**"]
+    paths: ["src/**", "src-tauri/**", "plugins/**", "static/**", "docs/openapi.yaml", "package.json", "pnpm-lock.yaml", "vite.config.ts", "sveltekit.config.js", ".github/workflows/**"]
   workflow_dispatch:
 
 permissions:

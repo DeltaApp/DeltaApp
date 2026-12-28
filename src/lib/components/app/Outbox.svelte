@@ -6,13 +6,18 @@
   let { channelId }: { channelId: string } = $props();
 
   const items = $derived($outbox.filter((m) => m.channelId === channelId));
-  const label = (m: (typeof items)[number]) => m.content || (m.embeds?.length ? 'GIF or image' : '');
+  const label = (m: (typeof items)[number]) =>
+    m.content || (m.embeds?.length ? 'GIF or image' : '');
 </script>
 
 {#if items.length}
   <ul class="outbox" aria-label="Messages being sent">
     {#each items as item (item.id)}
-      <li class="item" class:failed={item.status === 'failed'} role={item.status === 'failed' ? 'alert' : undefined}>
+      <li
+        class="item"
+        class:failed={item.status === 'failed'}
+        role={item.status === 'failed' ? 'alert' : undefined}
+      >
         {#if item.status === 'sending'}
           <LoaderCircle size={16} class="spin" aria-hidden="true" />
         {:else}
@@ -25,7 +30,8 @@
           <span class="state">{item.error}</span>
           <span class="actions">
             <button type="button" onclick={() => retrySend(item.id)}>Retry</button>
-            {#if item.content}<button type="button" onclick={() => editSend(item.id)}>Edit</button>{/if}
+            {#if item.content}<button type="button" onclick={() => editSend(item.id)}>Edit</button
+              >{/if}
             <button type="button" onclick={() => discardSend(item.id)}>Discard</button>
           </span>
         {/if}

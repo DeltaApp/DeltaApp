@@ -1,20 +1,16 @@
 <script lang="ts">
   import { appearance } from '$lib/store.svelte';
-  import { scanImage } from '$lib/api/nsfw/scanner';
+  import { scanImage } from '$lib/nsfw/scanner';
   import ScanSeal from '$lib/components/ScanSeal.svelte';
 
-  let {
-    src,
-    alt,
-    width,
-    height,
-  }: { src: string; alt: string; width?: number; height?: number } = $props();
+  let { src, alt, width, height }: { src: string; alt: string; width?: number; height?: number } =
+    $props();
 
   // scanning is opt-in (Settings > Privacy); with it off this is a plain image
   const scanning = $derived(!!$appearance?.scanImages);
 
-  // scanning: waiting on the model | clear | flagged | blocked: the server does not allow
-  // reading pixels (no CORS), so the image is shown but could not be checked
+  // scanning: waiting on the model | clear | flagged | blocked: could not be checked, most often because its server does not
+  // allow reading pixels (no CORS). Whoever wants it past the check picks such a server, so it is covered like a flagged one
   let phase = $state<'scanning' | 'clear' | 'flagged' | 'blocked'>('scanning');
   let revealed = $state(false);
   let cors = $state(true);
@@ -22,7 +18,6 @@
   async function check(img: HTMLImageElement) {
     phase = 'scanning';
     const result = await scanImage(img);
-    // an unreadable result is shown as-is, never labelled clear
     phase = result === 'error' ? 'blocked' : result;
   }
 
@@ -38,10 +33,10 @@
     }
   }
 
-  const hidden = $derived(scanning && (phase === 'scanning' || (phase === 'flagged' && !revealed)));
+  const hidden = $derived(scanning && phase !== 'clear' && !revealed);
 </script>
 
-<span class="wrap" class:hidden>
+<span class={['wrap', { covered: hidden }]}>
   <img
     {src}
     {alt}
@@ -52,16 +47,18 @@
     {onload}
     {onerror}
   />
-  {#if scanning && phase === 'flagged' && !revealed}
+  {#if scanning && (phase === 'flagged' || phase === 'blocked') && !revealed}
     <span class="cover">
-      <ScanSeal state="flagged" />
+      {#if phase === 'flagged'}<ScanSeal state="flagged" />{:else}<span class="unchecked"
+          >Could not check this image</span
+        >{/if}
       <button type="button" class="reveal" onclick={() => (revealed = true)}>Show image</button>
     </span>
   {:else if scanning && phase === 'scanning'}
     <span class="cover" aria-live="polite"><ScanSeal state="scanning" /></span>
   {/if}
-  {#if scanning && phase === 'blocked'}
-    <small class="note">Couldn't check this image on this device.</small>
+  {#if scanning && phase === 'blocked' && revealed}
+    <small class="note">Could not check this image on this device.</small>
   {/if}
 </span>
 
@@ -75,11 +72,19 @@
     display: block;
     max-width: 100%;
     height: auto;
+    /* a very tall picture would push everything else out of the log */
+    max-height: 420px;
+    object-fit: contain;
     border-radius: var(--radius-lg);
     border: 1px solid var(--rule);
     pointer-events: none;
   }
-  .hidden img {
+  /* room for the cover, however small the picture is */
+  .covered {
+    min-width: min(100%, 210px);
+    min-height: 92px;
+  }
+  .covered img {
     filter: blur(28px) brightness(0.7);
     /* keep the blurred edge inside the frame */
     clip-path: inset(0 round var(--radius-lg));
@@ -93,6 +98,11 @@
     justify-content: center;
     gap: 10px;
     color: var(--text-color);
+  }
+  .unchecked {
+    padding: 2px 8px;
+    background: var(--higher-color);
+    border-radius: var(--radius-sm);
   }
   .reveal {
     min-height: 36px;

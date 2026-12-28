@@ -1,6 +1,8 @@
 //! Secrets the app keeps for the user, behind Rust. The webview never gets a way to read them: there is no generic
 //! "read keyring entry" command, only the commands that use a secret for one purpose (`auth.rs`, `signal.rs`).
 
+#[cfg(not(target_os = "android"))]
+use std::sync::OnceLock;
 use std::{collections::HashMap, sync::Mutex};
 
 pub trait Vault: Send + Sync {
@@ -27,22 +29,41 @@ impl Vault for OsKeyring {
     }
 }
 
+/// The identifier of tauri.conf.json, once `set_app` was called.
+#[cfg(not(target_os = "android"))]
+static APP: OnceLock<String> = OnceLock::new();
+
+/// Entries are named after the app. Somebody's own build of it can be on the same computer: if both shared their entries, removing
+/// a device in one would delete the key that the messages of the other are sealed with.
+pub fn set_app(_identifier: &str) {
+    #[cfg(not(target_os = "android"))]
+    let _ = APP.set(_identifier.to_string());
+}
+
+#[cfg(not(target_os = "android"))]
+fn service_of(app: Option<&String>, service: &str) -> String {
+    app.map_or(service.to_string(), |app| service.replacen("net.deltaapp", app, 1))
+}
+
+#[cfg(not(target_os = "android"))]
+fn entry(service: &str, account: &str) -> Result<keyring::Entry, String> {
+    keyring::Entry::new(&service_of(APP.get(), service), account).map_err(|e| e.to_string())
+}
+
 #[cfg(not(target_os = "android"))]
 impl Vault for OsKeyring {
     fn get(&self, service: &str, account: &str) -> Result<Option<String>, String> {
-        match keyring::Entry::new(service, account).map_err(|e| e.to_string())?.get_password() {
+        match entry(service, account)?.get_password() {
             Ok(v) => Ok(Some(v)),
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(e.to_string()),
         }
     }
     fn set(&self, service: &str, account: &str, secret: &str) -> Result<(), String> {
-        keyring::Entry::new(service, account)
-            .and_then(|e| e.set_password(secret))
-            .map_err(|e| e.to_string())
+        entry(service, account)?.set_password(secret).map_err(|e| e.to_string())
     }
     fn delete(&self, service: &str, account: &str) -> Result<(), String> {
-        match keyring::Entry::new(service, account).map_err(|e| e.to_string())?.delete_credential() {
+        match entry(service, account)?.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(e) => Err(e.to_string()),
         }
@@ -91,7 +112,8 @@ impl<P: Vault> Vault for WithMemoryFallback<P> {
         if let Some(v) = self.memory.get(service, account)? {
             return Ok(Some(v));
         }
-        self.primary.get(service, account)
+        // unreadable counts as empty: an error here would look like "try again later" forever and hide the sign-in form
+        Ok(self.primary.get(service, account).unwrap_or(None))
     }
     fn set(&self, service: &str, account: &str, secret: &str) -> Result<(), String> {
         match self.primary.set(service, account, secret) {
@@ -123,6 +145,17 @@ mod tests {
     }
 
     #[test]
+    fn an_app_with_another_identifier_has_its_own_entries() {
+        let own = "org.example.chat".to_string();
+        assert_eq!(service_of(Some(&own), "net.deltaapp.session"), "org.example.chat.session");
+        assert_eq!(service_of(Some(&own), "net.deltaapp"), "org.example.chat");
+        // ours keep the names they always had
+        for app in [None, Some(&"net.deltaapp".to_string())] {
+            assert_eq!(service_of(app, "net.deltaapp.session"), "net.deltaapp.session");
+        }
+    }
+
+    #[test]
     fn memory_vault_stores_and_forgets() {
         let v = Memory::default();
         assert_eq!(v.get("s", "a").unwrap(), None);
@@ -138,6 +171,7 @@ mod tests {
     #[test]
     fn a_refused_keyring_falls_back_to_memory() {
         let v = WithMemoryFallback::new(Broken);
+        assert_eq!(v.get("s", "a").unwrap(), None, "signed out, not an error");
         v.set("s", "a", "secret").unwrap();
         assert_eq!(v.get("s", "a").unwrap().as_deref(), Some("secret"));
     }

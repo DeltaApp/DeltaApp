@@ -1,0 +1,8 @@
+// Both themes at once, the light one under .light: loading the one in use left the other behind, and the last loaded won.
+@use 'sass:meta';
+
+@include meta.load-css('highlight.js/styles/github-dark.css');
+
+.light {
+  @include meta.load-css('highlight.js/styles/github.css');
+}

@@ -7,7 +7,13 @@ export interface Peer {
   username: string;
   handle?: string;
   avatar: string | null;
+  /** the server they are from, when it is another one */
+  domain?: string;
+  /** the account was deleted: the conversation can only be read */
+  deleted?: boolean;
 }
+/** The server leaves deleted people out of `members` and does not say who they were. */
+const DELETED: Peer = { id: '', username: 'Deleted user', avatar: null, deleted: true };
 
 export interface Conversation {
   id: string;
@@ -26,10 +32,25 @@ export async function peerOf(api: DmApi, id: string): Promise<Peer> {
   return peer;
 }
 
-/** The other member of a DM channel. The server lists the two participants in `members`. */
+/** Someone has another name or avatar now, or their account was deleted. */
+export function changePeer(user: {
+  id: string;
+  username: string;
+  avatar: string | null;
+  deleted?: boolean;
+}) {
+  const now = (p: Peer): Peer =>
+    user.deleted ? DELETED : { ...p, username: user.username, avatar: user.avatar };
+  const known = users.get(user.id);
+  if (known) users.set(user.id, now(known));
+  conversations.update((all) =>
+    all.map((c) => (c.peer.id === user.id ? { ...c, peer: now(c.peer) } : c)),
+  );
+}
+
+/** The other member of a DM channel. The server lists the two participants in `members`, less the ones who deleted their account. */
 export function peerIdOf(channel: DmChannel, me: string): string | undefined {
-  const ids = Array.isArray(channel.members) ? channel.members : [];
-  return ids.find((id) => id !== me) ?? (ids.length === 1 ? ids[0] : undefined);
+  return Array.isArray(channel.members) ? channel.members.find((id) => id !== me) : undefined;
 }
 
 export async function loadConversations(api: DmApi): Promise<Conversation[]> {
@@ -37,13 +58,29 @@ export async function loadConversations(api: DmApi): Promise<Conversation[]> {
   const channels = await api.listDirect();
   const out = await Promise.all(
     channels.map(async (c) => {
-      const pid = me ? peerIdOf(c, me) : undefined;
-      return pid ? { id: c.id, peer: await peerOf(api, pid) } : undefined;
+      const pid = me && peerIdOf(c, me);
+      return { id: c.id, peer: pid ? await peerOf(api, pid) : DELETED };
     }),
   );
-  const list = out.filter((c): c is Conversation => !!c);
+  const list = me ? out : [];
   conversations.set(list);
   return list;
+}
+
+/**
+ * The server's list can name someone else by now, and what is here was said by the person this device knows: so that is who
+ * the list shows. `known`: `peer` of the service.
+ */
+export async function keepPeers(
+  api: DmApi,
+  known: (channelId: string) => Promise<string | undefined>,
+) {
+  for (const { id, peer } of get(conversations)) {
+    const pid = peer.deleted ? undefined : await known(id).catch(() => undefined);
+    if (!pid || pid === peer.id) continue;
+    const right = await peerOf(api, pid);
+    conversations.update((all) => all.map((c) => (c.id === id ? { ...c, peer: right } : c)));
+  }
 }
 
 /** Open (or create) the DM with a user and return its channel id. Throws ApiError (403 when no guild is shared). */

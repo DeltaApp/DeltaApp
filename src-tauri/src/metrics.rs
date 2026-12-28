@@ -7,7 +7,8 @@
 //! - only a fixed allow-list of metric names exists; callers cannot invent new ones
 //! - label keys and values are restricted to short `[A-Za-z0-9_.-]` strings
 //! - each metric holds at most `MAX_SERIES` label combinations
-//! - only loopback addresses are accepted unless `DELTA_METRICS_ALLOW_REMOTE=1`
+//! - only loopback addresses are accepted, as there is no password, and only requests to an address or to `localhost`: a website
+//!   can point a name of its own at this machine and read what answers there
 //! - nothing about users, channels, guilds, message text or tokens is ever recorded
 //!
 //! Pure `std`, no extra dependencies.
@@ -186,6 +187,14 @@ pub fn render(app_version: &str) -> String {
     out
 }
 
+/// Was this machine asked by its address or as `localhost`? `request` can be cut off: a host that isn't in it counts as wrong.
+fn asked_locally(request: &str) -> bool {
+    let host = request.lines().skip(1).filter_map(|l| l.split_once(':')).find(|(k, _)| k.eq_ignore_ascii_case("host"));
+    let host = host.map(|(_, v)| v.trim()).unwrap_or("");
+    let name = host.rsplit_once(':').filter(|(_, port)| port.bytes().all(|c| c.is_ascii_digit())).map_or(host, |(name, _)| name);
+    name.eq_ignore_ascii_case("localhost") || name.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_ok()
+}
+
 fn respond(mut stream: TcpStream, app_version: &str) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
@@ -199,6 +208,7 @@ fn respond(mut stream: TcpStream, app_version: &str) {
     let path = target.split('?').next().unwrap_or("");
 
     let (status, content_type, body) = match (method, path) {
+        _ if !asked_locally(&request) => ("403 Forbidden", "text/plain; charset=utf-8", "wrong host\n".into()),
         ("GET", "/metrics") => (
             "200 OK",
             "text/plain; version=0.0.4; charset=utf-8",
@@ -239,11 +249,8 @@ pub fn init_from_env(app_version: &'static str) -> Option<SocketAddr> {
         }
     };
 
-    let allow_remote = std::env::var("DELTA_METRICS_ALLOW_REMOTE").as_deref() == Ok("1");
-    if !addr.ip().is_loopback() && !allow_remote {
-        eprintln!(
-            "[metrics] refusing to listen on non-loopback {addr}; set DELTA_METRICS_ALLOW_REMOTE=1 to allow it"
-        );
+    if !addr.ip().is_loopback() {
+        eprintln!("[metrics] refusing to listen on {addr}: only this machine may read the metrics (127.0.0.1); exporter disabled");
         return None;
     }
 
@@ -290,6 +297,37 @@ mod tests {
         assert!(text.contains("delta_websocket_connected 1"));
         assert!(text.contains("delta_image_scan_duration_seconds_count 1"));
         assert!(!text.contains("not_a_metric"));
+    }
+
+    #[test]
+    fn other_machines_never_reach_it() {
+        for (addr, served) in [("0.0.0.0:0", false), ("[::]:0", false), ("127.0.0.1:0", true)] {
+            std::env::set_var("DELTA_METRICS_ADDR", addr);
+            assert_eq!(init_from_env("1").is_some(), served, "{addr}");
+        }
+    }
+
+    #[test]
+    fn a_website_that_points_its_name_at_this_machine_gets_nothing() {
+        let long = format!("GET /metrics?{} HTTP/1.1\r\nHost: evil.example\r\n\r\n", "x".repeat(2000));
+        for (request, served) in [
+            ("GET /metrics HTTP/1.1\r\nHost: 127.0.0.1:9464\r\n\r\n", true),
+            ("GET /metrics HTTP/1.1\r\nhost: localhost:9464\r\n\r\n", true),
+            ("GET /metrics HTTP/1.1\r\nHost: [::1]:9464\r\n\r\n", true),
+            ("GET /metrics HTTP/1.1\r\nHost: evil.example:9464\r\n\r\n", false),
+            ("GET /metrics HTTP/1.1\r\nHost: 127.0.0.1.evil.example\r\n\r\n", false),
+            ("GET /metrics HTTP/1.1\r\nX: Host: localhost\r\nHost: evil.example\r\n\r\n", false),
+            ("GET /metrics HTTP/1.1\r\n\r\n", false),
+            (long.as_str(), false),
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let mut client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+            client.write_all(request.as_bytes()).unwrap();
+            respond(listener.accept().unwrap().0, "1");
+            let mut answer = String::new();
+            let _ = client.read_to_string(&mut answer);
+            assert_eq!(answer.contains("delta_app_info"), served, "{}", &request[..request.len().min(80)]);
+        }
     }
 
     #[test]

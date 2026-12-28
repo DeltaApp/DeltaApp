@@ -85,7 +85,15 @@
     onpointerenter={() => (hovered = entry)}
     onfocus={() => (hovered = entry)}
   >
-    <img src={emojiSrc(entry[1])} alt="" width="26" height="26" loading="lazy" decoding="async" draggable="false" />
+    <img
+      src={emojiSrc(entry[1])}
+      alt=""
+      width="26"
+      height="26"
+      loading="lazy"
+      decoding="async"
+      draggable="false"
+    />
   </button>
 {/snippet}
 

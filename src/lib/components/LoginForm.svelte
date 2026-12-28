@@ -1,6 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { signIn } from '$lib/api/session';
+  import { afterSignIn } from '$lib/links';
 
   let { children } = $props();
   let error = $state('');
@@ -29,13 +31,13 @@
 
       if (result.ok) {
         // a client-side navigation: the tokens are in memory, a page load would lose them
-        await goto('/app');
+        await goto(afterSignIn(page.url)).catch(() => goto('/app'));
         return;
       }
 
       error = result.message;
     } catch {
-      error = 'Could not reach the server. Check your connection and try again.';
+      error = 'Could not connect. Check your connection and try again.';
     } finally {
       busy = false;
     }
@@ -55,7 +57,7 @@
         autocomplete="username"
         spellcheck="false"
         minlength="3"
-        maxlength="32"
+        maxlength="254"
         required
       />
     </div>
@@ -66,7 +68,6 @@
         id="password"
         name="password"
         autocomplete="current-password"
-        minlength="8"
         required
       />
     </div>

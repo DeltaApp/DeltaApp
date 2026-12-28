@@ -1,0 +1,41 @@
+# The web app on its own: no Rust and no Tauri needed. The native app has its own pipeline, ci-app.yml.
+name: CI web
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # the lockfile must match package.json (a stale one fails here, on purpose)
+      - run: pnpm install --frozen-lockfile
+
+      - name: Type and Svelte checks
+        run: pnpm check
+
+      - name: Build
+        run: pnpm build
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+      - name: Install the browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Browser tests (mock server, no backend needed)
+        run: pnpm test:e2e

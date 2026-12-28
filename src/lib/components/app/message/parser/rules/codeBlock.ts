@@ -9,7 +9,8 @@ export const codeBlock = extend(
     parse: function (capture, _parse, state) {
       return {
         lang: (capture[2] || '').trim(),
-        content: capture[3] || '',
+        // without the empty lines around it, but the first line keeps its indentation
+        content: (capture[3] || '').trimEnd().replace(/^(?:[ \v]*\n)+/, ''),
         inQuote: state.inQuote || false,
       };
     },

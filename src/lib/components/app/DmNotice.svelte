@@ -5,16 +5,16 @@
 {#if $dmState.status === 'off'}
   <p class="notice" role="status">
     <strong>Encrypted messages need the Delta app.</strong>
-    A web page can't keep the keys safely or run the encryption, so direct messages are switched off
-    here. Your server chats work as usual.
+    A web page can't keep the keys safely or run the encryption, so direct messages are switched off here.
+    Your server chats work as usual.
   </p>
 {:else if $dmState.status === 'starting'}
   <p class="notice" role="status">Setting up encrypted messages on this device…</p>
 {:else if $dmState.status === 'removed'}
   <p class="notice warn" role="alert">
     <strong>This device was removed from your account.</strong>
-    Its keys were deleted. Restart the app to set it up again; messages sent while it was removed
-    can't be read here.
+    Its keys were deleted. Restart the app to set it up again; messages sent while it was removed can't
+    be read here.
   </p>
 {:else if $dmState.status === 'error'}
   <p class="notice warn" role="alert">

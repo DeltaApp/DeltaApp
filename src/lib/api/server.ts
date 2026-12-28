@@ -109,7 +109,8 @@ export async function loadServerInfo(base = getServer()): Promise<ServerInfo> {
     const res = await fetch(`${base}${API_PREFIX}/info`, { signal: AbortSignal.timeout(4000) });
     if (res.ok) {
       const body = await res.json();
-      if (typeof body?.name === 'string' && body.name.trim()) info.name = body.name.trim().slice(0, 40);
+      if (typeof body?.name === 'string' && body.name.trim())
+        info.name = body.name.trim().slice(0, 40);
       const gif = body?.gif;
       if (gif && typeof gif === 'object') {
         if (gif.enabled === false) info.gif.enabled = false;

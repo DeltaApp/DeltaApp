@@ -1,63 +1,84 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { listSessions, revokeSession, type SessionInfo } from '$lib/api/sessions';
+  import Dialog from './Dialog.svelte';
 
-  let sessions = $state<SessionInfo[]>([]);
-  let loading = $state(true);
+  /** nothing until the server said so */
+  let sessions = $state<SessionInfo[]>();
   let error = $state('');
   let busy = $state('');
+  /** what is about to be signed out */
+  let ending = $state<SessionInfo | 'others'>();
 
   async function refresh() {
+    error = '';
     try {
       sessions = await listSessions();
-      error = '';
     } catch (e: any) {
-      error = e?.message ?? 'Could not load your sessions.';
+      error = e?.message ?? 'Could not load where you are signed in. Try again.';
     }
-    loading = false;
   }
   onMount(refresh);
 
   async function end(s: SessionInfo) {
-    const ok = confirm(s.current ? 'Sign out of this device?' : 'End this session? That device is signed out within minutes.');
-    if (!ok) return;
     busy = s.id;
+    error = '';
     try {
       await revokeSession(s);
       // ending our own session reloads into the sign-in page; for another one, drop the row
-      sessions = sessions.filter((x) => x.id !== s.id);
+      sessions = sessions?.filter((x) => x.id !== s.id);
     } catch (e: any) {
-      error = e?.message ?? 'Could not end the session.';
+      error = e?.message ?? 'Could not sign out that device. Try again.';
     }
     busy = '';
   }
 
   async function endOthers() {
-    if (!confirm('Sign out every other device?')) return;
     busy = '*';
     try {
-      for (const s of sessions.filter((x) => !x.current)) await revokeSession(s);
+      for (const s of others) await revokeSession(s);
       await refresh();
     } catch (e: any) {
-      error = e?.message ?? 'Could not end the sessions.';
+      await refresh(); // some may have ended
+      error = e?.message ?? 'Could not sign out every other device. Try again.';
     }
     busy = '';
   }
 
-  // "Mozilla/5.0 (…) Chrome/120" is noise: show the first product-looking words only
-  const label = (s: SessionInfo) => (s.userAgent ? s.userAgent.replace(/\s*\(.*?\)/g, '').slice(0, 60) : 'Unknown device');
-  const when = (s: SessionInfo) => (s.lastUsedAt ? `Last used ${new Date(s.lastUsedAt).toLocaleString()}` : '');
-  const others = $derived(sessions.filter((s) => !s.current).length);
+  // "Mozilla/5.0 (…) Chrome/120 Safari/537.36" names every browser there ever was: the first of these that is in it is the real one
+  const BROWSERS = {
+    Edg: 'Edge',
+    OPR: 'Opera',
+    Firefox: 'Firefox',
+    Chrome: 'Chrome',
+    Safari: 'Safari',
+  };
+  const SYSTEMS = {
+    Android: 'Android',
+    iPhone: 'iPhone',
+    iPad: 'iPad',
+    Windows: 'Windows',
+    'Mac OS': 'macOS',
+    Linux: 'Linux',
+  };
+  const pick = (names: Record<string, string>, ua: string) =>
+    Object.entries(names).find(([key]) => ua.includes(key))?.[1];
+  function label({ userAgent: ua }: SessionInfo) {
+    if (!ua) return 'Unknown device';
+    const browser = pick(BROWSERS, ua);
+    const system = pick(SYSTEMS, ua);
+    return browser ? browser + (system ? ` on ${system}` : '') : ua.slice(0, 60);
+  }
+  const when = (s: SessionInfo) =>
+    s.lastUsedAt ? `Last used ${new Date(s.lastUsedAt).toLocaleString()}` : '';
+  const others = $derived(sessions?.filter((s) => !s.current) ?? []);
 </script>
 
 <section class="sessions" aria-labelledby="sessions-title">
   <h2 id="sessions-title">Where you are signed in</h2>
-  <p class="hint">Each sign-in is a session. End any you don't recognise.</p>
-  {#if loading}
-    <p role="status">Loading…</p>
-  {:else if error}
-    <p class="error" role="alert">{error}</p>
-  {:else}
+  <p class="hint">Sign out any you don't recognise.</p>
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+  {#if sessions}
     <ul>
       {#each sessions as s (s.id)}
         <li>
@@ -66,15 +87,56 @@
             {#if s.current}<em>this device</em>{/if}
             <small>{when(s)}</small>
           </span>
-          <button type="button" disabled={!!busy} onclick={() => end(s)} aria-label={`Sign out ${label(s)}`}>Sign out</button>
+          <button
+            type="button"
+            disabled={!!busy}
+            onclick={() => (ending = s)}
+            aria-label={`Sign out ${label(s)}`}>Sign out</button
+          >
         </li>
       {/each}
     </ul>
-    {#if others > 0}
-      <button type="button" class="others" disabled={!!busy} onclick={endOthers}>Sign out every other device</button>
+    {#if others.length}
+      <button type="button" class="others" disabled={!!busy} onclick={() => (ending = 'others')}
+        >Sign out every other device</button
+      >
     {/if}
+  {:else if error}
+    <button type="button" onclick={refresh}>Try again</button>
+  {:else}
+    <p role="status">Loading…</p>
   {/if}
 </section>
+
+{#if ending}
+  <Dialog
+    title={ending === 'others'
+      ? 'Sign out every other device?'
+      : ending.current
+        ? 'Sign out of this device?'
+        : `Sign out ${label(ending)}?`}
+    onclose={() => (ending = undefined)}
+  >
+    {#snippet children(close)}
+      {#if ending === 'others'}
+        <p>They are signed out within minutes. This device stays signed in.</p>
+      {:else if !ending?.current}
+        <p>It is signed out within minutes.</p>
+      {/if}
+      <div class="acts">
+        <button type="button" class="plain" onclick={close}>Cancel</button>
+        <button
+          type="button"
+          class="go"
+          onclick={() => {
+            void (ending === 'others' ? endOthers() : end(ending!));
+            close();
+          }}>Sign out</button
+        >
+      </div>
+    {/snippet}
+  </Dialog>
+{/if}
 
 <style>
   .sessions {

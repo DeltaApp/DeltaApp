@@ -4,11 +4,8 @@ import { HeadingRegex } from '../regex';
 
 export const heading = extend(
   {
-    match: function (source, state) {
-      if (state.prevCapture === null || state.prevCapture.slice(-1)[0] === '\n') {
-        return HeadingRegex.exec(source);
-      }
-      return null;
+    match: function (source, _state, prevSource) {
+      return /^$|\n$/.test(prevSource) ? HeadingRegex.exec(source) : null;
     },
   },
   SimpleMarkdown.defaultRules.heading,

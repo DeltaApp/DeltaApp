@@ -1,16 +1,15 @@
 <script lang="ts">
   import { currentUser } from '$lib/store.svelte';
+  import { signOut } from '$lib/api/session';
   import UserAvatar from '../UserAvatar.svelte';
   import { goto } from '$app/navigation';
-  import { ChevronUp, Heart, LockKeyhole, LogOut, ScanEye, Settings } from '@lucide/svelte';
-  import { getProvider } from '$lib/dm/crypto';
-  import { dmUnreadTotal } from '$lib/dm/store';
-  const dmAvailable = getProvider().available;
+  import { ChevronUp, Gamepad2, Heart, LogOut, ScanEye, Settings } from '@lucide/svelte';
   import { tick } from 'svelte';
 
   let root = $state<HTMLDivElement>();
   let trigger = $state<HTMLButtonElement>();
   let open = $state(false);
+  let leaving = $state(false);
 
   async function show() {
     open = true;
@@ -28,18 +27,13 @@
     goto(path);
   }
 
-  function logout() {
-    // tells the server, wipes the tokens, and the end of the session reloads into the sign-in page, which also
-    // drops the socket and every in-memory store. Not a plain page load: tokens in memory would be gone before this ran.
-    goto('/auth/logout');
-  }
-
   function onkeydown(e: KeyboardEvent) {
     if (!open) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       return hide();
     }
+    if (e.key === 'Tab') return hide(false); // the focus goes on from here
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       const items = [...(root?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])];
@@ -79,13 +73,6 @@
         <strong>{$currentUser.username}</strong>
         <span>{$currentUser.handle}</span>
       </p>
-      {#if dmAvailable}
-        <button type="button" role="menuitem" class="item" onclick={() => go('/dm')}>
-          <LockKeyhole size={16} />
-          <span>Direct messages</span>
-          {#if $dmUnreadTotal}<span class="pill" aria-label={`${$dmUnreadTotal} unread`}>{$dmUnreadTotal}</span>{/if}
-        </button>
-      {/if}
       <button type="button" role="menuitem" class="item" onclick={() => go('/settings')}>
         <Settings size={16} />
         <span>Settings</span>
@@ -94,31 +81,34 @@
         <ScanEye size={16} />
         <span>Image scanner</span>
       </button>
+      <button type="button" role="menuitem" class="item" onclick={() => go('/games')}>
+        <Gamepad2 size={16} />
+        <span>Games</span>
+      </button>
       <button type="button" role="menuitem" class="item" onclick={() => go('/donate')}>
         <Heart size={16} />
         <span>Support Delta</span>
       </button>
       <hr class="sep" />
-      <button type="button" role="menuitem" class="item danger" onclick={logout}>
+      <button
+        type="button"
+        role="menuitem"
+        class="item danger"
+        disabled={leaving}
+        onclick={() => {
+          leaving = true;
+          // tells the server and wipes the tokens; the end of the session loads the sign-in page (+layout.svelte)
+          signOut();
+        }}
+      >
         <LogOut size={16} />
-        <span>Log out</span>
+        <span>{leaving ? 'Signing out…' : 'Sign out'}</span>
       </button>
     </div>
   {/if}
 </div>
 
 <style>
-  .pill {
-    margin-left: auto;
-    min-width: 20px;
-    padding: 0 6px;
-    background: var(--accent);
-    color: var(--accent-ink);
-    border-radius: 10px;
-    font-size: 12px;
-    font-weight: 700;
-    text-align: center;
-  }
   .account-menu {
     position: relative;
     flex: 1;
@@ -217,6 +207,9 @@
   }
   .item.danger {
     color: var(--danger);
+  }
+  .item:disabled {
+    opacity: 0.6;
   }
   .item.danger:hover,
   .item.danger:focus-visible {

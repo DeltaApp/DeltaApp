@@ -1,5 +1,6 @@
 import { authFetch, hasSession } from '$lib/api/session';
-import { apiUrl } from './server';
+import { refusal } from './refusal';
+import { apiUrl } from './host';
 
 export type DeleteUserResult = { ok: true } | { ok: false; message: string };
 
@@ -14,12 +15,10 @@ export async function deleteUser(id: string): Promise<DeleteUserResult> {
     method: 'DELETE',
   }).catch(() => undefined);
 
-  if (!res) return { ok: false, message: 'Could not reach the server.' };
+  if (!res)
+    return { ok: false, message: 'Could not connect. Check your connection and try again.' };
   if (res.ok) return { ok: true };
 
   const body = await res.json().catch(() => undefined);
-  return {
-    ok: false,
-    message: body?.message || res.statusText || `The server refused (${res.status}).`,
-  };
+  return { ok: false, message: refusal(res.status, body?.message) };
 }

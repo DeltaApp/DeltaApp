@@ -3,7 +3,7 @@ name: release
 on:
   push:
     branches: [release]
-    paths: ["src/**", "src-tauri/**", "plugins/**", "package.json", "pnpm-lock.yaml", ".github/workflows/**"]
+    paths: ["src/**", "src-tauri/**", "plugins/**", "static/**", "docs/openapi.yaml", "package.json", "pnpm-lock.yaml", "vite.config.ts", "sveltekit.config.js", ".github/workflows/**"]
   workflow_dispatch:
 
 permissions:
@@ -15,3 +15,13 @@ jobs:
     with:
       channel: release
     secrets: inherit
+
+  # the web app of the same version, once the release is out; off until it is switched on (see there)
+  web-image:
+    needs: build
+    uses: ./.github/workflows/web-image.yaml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write

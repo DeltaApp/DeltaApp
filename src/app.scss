@@ -19,7 +19,6 @@
   /* custody tokens */
   --accent: #ff6b1a;
   --accent-ink: #160b04;
-  --accent-soft: color-mix(in oklab, var(--accent) 16%, var(--background-color));
   --accent-text: #ff8a47;
   --muted: #a1a3ab;
   --rule: #343741;
@@ -39,8 +38,10 @@
   --fs-h1: 22px;
   --fs-display: 24px;
 
-  --bar-h: 44px;
-  --rail-w: 220px;
+  --bar-h: 48px;
+  --servers-w: 72px;
+  --servers-shade: 80%; /* how much of the ground is left in the server rail, the rest is black */
+  --rail-w: 240px;
   --lane-w: 48px;
   --radius-sm: 4px;
   --radius: 8px;
@@ -68,6 +69,69 @@
   --danger: #b3191f;
   --danger-fill: #b3191f;
   --ok: #17703d;
+  --servers-shade: 93%;
+}
+
+/*
+  Pink, on s.ily.cat only (static/theme-init.js sets the class). On the body, like people's own colours, which still win:
+  accent-soft and the spoiler follow them here, --servers-ground and --code-ground in applyAppearance().
+  Every pair of text and ground is checked in tests/pink.test.mts.
+*/
+.pink body {
+  --background-color: #4a0529;
+  --higher-color: #840a4a;
+  --background-hover: #640739;
+  --other-background: #f472b6;
+  --text-color: #fff0f7;
+  --link-color: #f9a8d4;
+  --link-hover: #fcd3e8;
+
+  --accent: #f472b6;
+  --accent-ink: #3a0621;
+  --accent-soft: var(--background-color);
+  --accent-text: #f9a8d4;
+  --muted: #eeb2cf;
+  --rule: #e06aa6;
+  --danger: #ffc2b0;
+  --danger-fill: #c42e10;
+  --ok: #8be0a8;
+  --servers-shade: 72%;
+  --code-ground: #35031e;
+  --spoiler-ground: var(--background-hover);
+}
+
+.pink body.light {
+  --background-color: #fdf0f7;
+  --higher-color: #f9a8d4;
+  --background-hover: #fbcfe8;
+  --other-background: #840a4a;
+  --text-color: #33061d;
+  --link-color: #840a4a;
+  --link-hover: #640739;
+
+  --accent: #840a4a;
+  --accent-ink: #ffffff;
+  --accent-soft: var(--background-color);
+  --accent-text: #840a4a;
+  --muted: #74284f;
+  --rule: #b2357a;
+  --danger: #7d0d00;
+  --danger-fill: #b3191f;
+  --ok: #14532d;
+  --servers-shade: 93%;
+  --servers-ground: #f472b6; /* the old ground, no mix with black makes it */
+  --code-ground: #ffffff;
+}
+
+/* the two code colours of github's themes that are too faint on these grounds */
+.pink body .hljs-section {
+  color: #79c0ff;
+}
+.pink body.light .hljs-section {
+  color: #005cc5;
+}
+.pink body.light :is(.hljs-built_in, .hljs-symbol) {
+  color: #a84300;
 }
 
 *,
@@ -86,6 +150,8 @@ body {
   font-size: var(--fs-body);
   line-height: 1.45;
   font-optical-sizing: auto;
+  // here and not on :root, as people's own accent and ground are on the body
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, var(--background-color));
   background: var(--background-color);
   color: var(--text-color);
   accent-color: var(--accent);
@@ -93,10 +159,8 @@ body {
   // overflow-y: hidden;
 }
 
-/* Screens that scroll inside their own panes (direct messages, the channel chat) lock the page itself.
-   The class is set by lockPageScroll() while the screen is mounted; every other page scrolls as usual. */
-html.dm-lock,
-html.dm-lock body,
+/* The chat screens (channels and direct messages) scroll inside their own panes and lock the page itself.
+   The class is set by lockPageScroll() while one of them is mounted; every other page scrolls as usual. */
 html.chat-lock,
 html.chat-lock body {
   height: var(--app-h, 100dvh);
@@ -178,6 +242,10 @@ kbd {
   padding: 0 4px;
   border-radius: var(--radius-sm);
   white-space: nowrap;
+}
+/* the soft accent is the page itself on pink; :where() so that a component's own .mention still wins */
+:where(.pink) .mention {
+  background: var(--higher-color);
 }
 
 .skip {
@@ -343,13 +411,13 @@ kbd {
   transition:
     background-color 0.15s var(--ease-out),
     filter 0.15s var(--ease-out);
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, [aria-disabled='true']) {
     filter: brightness(1.1);
   }
-  &:active:not(:disabled) {
+  &:active:not(:disabled, [aria-disabled='true']) {
     filter: brightness(0.95);
   }
-  &:disabled {
+  &:is(:disabled, [aria-disabled='true']) {
     opacity: 0.6;
     cursor: progress;
   }
@@ -374,4 +442,20 @@ kbd {
   border-radius: var(--radius);
   color: var(--danger);
   font-size: var(--fs-ui);
+}
+
+/* for fingers. The rules of the components would count more */
+@media (pointer: coarse) {
+  [role='menuitem'],
+  dialog button,
+  dialog fieldset label,
+  .outbox button,
+  .notice-bar button,
+  .members-head .shut,
+  .btn-link {
+    min-height: 44px !important;
+  }
+  .members-head .shut {
+    width: 44px !important;
+  }
 }

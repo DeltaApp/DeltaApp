@@ -6,11 +6,17 @@
   import { isTauri } from '@tauri-apps/api/core';
   import { goto } from '$app/navigation';
   import { emojiSrc, splitEmoji, useNative } from '$lib/emoji';
-  import { linkTarget } from '$lib/links';
+  import { getServer, OFFICIAL_SERVER } from '$lib/api/host';
+  import { DELTA_SITES, linkTarget, linkText } from '$lib/links';
 
   const { parse }: { parse: { type: string } & Record<string, unknown> } = $props();
 
   const here = () => (typeof location === 'undefined' ? 'http://localhost/' : location.href);
+  const target = (raw: string) =>
+    linkTarget(raw, here(), getServer() === OFFICIAL_SERVER ? DELTA_SITES : []);
+  const link = $derived(
+    parse.type === 'url' || parse.type === 'autolink' ? target(String(parse.target)) : undefined,
+  );
 
   function open(
     event: MouseEvent & {
@@ -19,16 +25,30 @@
   ) {
     event.preventDefault();
     // TODO: maybe add warnings for external links?
-    const link = linkTarget(event.currentTarget.href, here());
+    const link = target(event.currentTarget.href);
     if (!link) return;
-    if (isTauri()) {
-      openUrl(link.href);
-    } else if (link.internal) {
-      const url = new URL(link.href);
-      goto(url.pathname + url.hash + url.search);
-    } else window.open(link.href, '_blank', 'noopener,noreferrer');
+    // What is no page of the app, such as a file next to it, opens beside the chat like any other site.
+    if (link.path)
+      goto(link.path).catch(() => window.open(link.href, '_blank', 'noopener,noreferrer'));
+    else if (isTauri()) openUrl(link.href);
+    else window.open(link.href, '_blank', 'noopener,noreferrer');
+  }
+
+  /** somebody asked to see the spoiler. An edit draws the whole message anew (`what` in MessageRow), so another one in its place is hidden */
+  let shown = $state(false);
+  function reveal(event: MouseEvent | KeyboardEvent) {
+    if ('key' in event && event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    event.stopPropagation();
+    shown = true;
   }
 </script>
+
+{#snippet inner()}
+  {#each parse.content as (typeof parse)[] as p}
+    <ASTTree parse={p as typeof parse} />
+  {/each}
+{/snippet}
 
 {#if parse.type === 'text'}
   {#each splitEmoji(String(parse.content)) as part}{#if 'glyph' in part}<img
@@ -44,107 +64,84 @@
       />{:else}{part.text}{/if}{/each}
 {:else if parse.type === 'blockQuote'}
   <blockquote class="quote">
-    {#each parse.content as (typeof parse)[] as p}
-      {@const subParse = p as typeof parse}
-      <ASTTree parse={subParse} />
-    {/each}
+    {@render inner()}
   </blockquote>
 {:else if parse.type === 'inlineCode'}
-  <code class="inline-code">
-    {parse.content}
-  </code>
-{:else if parse.type === 'br'}
-  <br />
+  <code class="inline-code">{parse.content}</code>
 {:else if parse.type === 'subtext'}
   <span class="sub">
-    {#each parse.content as (typeof parse)[] as p}
-      {@const subParse = p as typeof parse}
-      <ASTTree parse={subParse} />
-    {/each}
+    {@render inner()}
     <br />
   </span>
 {:else if parse.type === 'smoltext'}
   <span class="smol">
-    {#each parse.content as (typeof parse)[] as p}
-      {@const subParse = p as typeof parse}
-      <ASTTree parse={subParse} />
-    {/each}
+    {@render inner()}
     <br />
   </span>
 {:else if parse.type === 'heading'}
   {#if parse.level === 1}
     <h1 class="hd1">
-      {#each parse.content as (typeof parse)[] as p}
-        {@const subParse = p as typeof parse}
-        <ASTTree parse={subParse} />
-      {/each}
+      {@render inner()}
     </h1>
   {:else if parse.level === 2}
     <h2 class="hd2">
-      {#each parse.content as (typeof parse)[] as p}
-        {@const subParse = p as typeof parse}
-        <ASTTree parse={subParse} />
-      {/each}
+      {@render inner()}
     </h2>
   {:else if parse.level === 3}
     <h3 class="hd3">
-      {#each parse.content as (typeof parse)[] as p}
-        {@const subParse = p as typeof parse}
-        <ASTTree parse={subParse} />
-      {/each}
+      {@render inner()}
     </h3>
   {/if}
 {:else if parse.type === 'codeBlock'}
   <Code {parse} />
 {:else if parse.type === 'strong'}
   <strong>
-    {#each parse.content as (typeof parse)[] as p}
-      {@const subParse = p as typeof parse}
-      <ASTTree parse={subParse} />
-    {/each}
+    {@render inner()}
   </strong>
 {:else if parse.type === 'em'}
   <em>
-    {#each parse.content as (typeof parse)[] as p}
-      {@const subParse = p as typeof parse}
-      <ASTTree parse={subParse} />
-    {/each}
+    {@render inner()}
   </em>
 {:else if parse.type === 'underline'}
   <u>
-    {#each parse.content as (typeof parse)[] as p}
-      {@const subParse = p as typeof parse}
-      <ASTTree parse={subParse} />
-    {/each}
+    {@render inner()}
   </u>
 {:else if parse.type === 'strikethrough'}
   <s>
-    {#each parse.content as (typeof parse)[] as p}
-      {@const subParse = p as typeof parse}
-      <ASTTree parse={subParse} />
-    {/each}
+    {@render inner()}
   </s>
 {:else if parse.type === 'spoiler'}
-  <span class="spoiler" role="button" tabindex="0" aria-label="Spoiler, hover or focus to reveal">
-    {#each parse.content as (typeof parse)[] as p}
-      {@const subParse = p as typeof parse}
-      <ASTTree parse={subParse} />
-    {/each}
-  </span>
+  {#if shown}
+    <span class="spoiler shown">
+      {@render inner()}
+    </span>
+  {:else}
+    <span
+      class="spoiler"
+      role="button"
+      tabindex="0"
+      aria-label="Spoiler, press to reveal"
+      onclick={reveal}
+      onkeydown={reveal}
+    >
+      <!-- a tap that is meant to show it must not open a link in it, nor may the keyboard or a screen reader get there before -->
+      <span inert>{@render inner()}</span>
+    </span>
+  {/if}
 {:else if parse.type === 'url' || parse.type === 'autolink'}
-  {@const link = linkTarget(String(parse.target), here())}
   {#if link}
     <a
       href={link.href}
       target="_blank"
       rel="noopener noreferrer"
       onclick={open}
-      title={parse.title as string}
+      dir="ltr"
+      title={link.href}
     >
-      {(parse.content as (typeof parse)[])[0].content}
+      {linkText(String(parse.target), link.href)}
     </a>
   {:else}
-    <span>{(parse.content as (typeof parse)[])[0].content}</span>
+    <span>{linkText(String(parse.target))}</span>
   {/if}
 {:else if parse.type === 'user'}
   <span class="nowrap"><User name={parse.name as string} /></span>
@@ -178,10 +175,11 @@
   }
   .inline-code {
     padding: 1px 5px;
-    background: var(--higher-color);
+    background: var(--code-ground, var(--higher-color));
     border: 1px solid var(--rule);
     border-radius: var(--radius-sm);
     font-size: 0.9em;
+    white-space: pre-wrap;
   }
   .sub {
     color: var(--muted);
@@ -210,16 +208,20 @@
   }
   .spoiler {
     padding: 0 3px;
-    background: var(--rule);
+    background: var(--spoiler-ground, var(--rule));
     border-radius: var(--radius-sm);
     filter: blur(5px);
     cursor: pointer;
     transition: filter 0.12s var(--ease-out);
   }
   .spoiler:hover,
-  .spoiler:focus-visible {
+  .spoiler:focus-visible,
+  .spoiler.shown {
     filter: none;
     background: transparent;
+  }
+  .spoiler.shown {
+    cursor: auto;
   }
   .nowrap {
     display: inline-block;

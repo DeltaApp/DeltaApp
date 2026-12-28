@@ -310,7 +310,8 @@
         return;
       }
       // the server may have stored it: keep what a retry needs to look for it instead of sending twice
-      if (e instanceof SendUncertainError) setOut((l) => l.map((x) => (x.key === o.key ? { ...x, attempt: e.attempt } : x)));
+      if (e instanceof SendUncertainError)
+        setOut((l) => l.map((x) => (x.key === o.key ? { ...x, attempt: e.attempt } : x)));
       patch(o.key, 'failed');
       if (e instanceof NoPeerDevicesError) error = e.message;
       else if (e instanceof ApiError && e.status === 404)

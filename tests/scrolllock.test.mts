@@ -2,16 +2,24 @@
 import assert from 'node:assert/strict';
 
 const classes = new Set<string>();
-(globalThis as any).document = { documentElement: { classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c), contains: (c: string) => classes.has(c) } } };
+(globalThis as any).document = {
+  documentElement: {
+    classList: {
+      add: (c: string) => classes.add(c),
+      remove: (c: string) => classes.delete(c),
+      contains: (c: string) => classes.has(c),
+    },
+  },
+};
 const { lockPageScroll } = await import('../src/lib/scrollLock.ts');
 
 {
-  const unlock = lockPageScroll('dm-lock');
-  assert.ok(classes.has('dm-lock'));
+  const unlock = lockPageScroll('chat-lock');
+  assert.ok(classes.has('chat-lock'));
   unlock();
-  assert.ok(!classes.has('dm-lock'), 'released');
+  assert.ok(!classes.has('chat-lock'), 'released');
   unlock(); // twice is harmless
-  assert.ok(!classes.has('dm-lock'));
+  assert.ok(!classes.has('chat-lock'));
 }
 {
   // the new screen mounts before the old one is destroyed
@@ -24,20 +32,12 @@ const { lockPageScroll } = await import('../src/lib/scrollLock.ts');
 }
 {
   // a stale release must not unlock someone else's hold
-  const a = lockPageScroll('dm-lock');
+  const a = lockPageScroll('chat-lock');
   a();
-  const b = lockPageScroll('dm-lock');
+  const b = lockPageScroll('chat-lock');
   a();
-  assert.ok(classes.has('dm-lock'));
+  assert.ok(classes.has('chat-lock'));
   b();
-  assert.ok(!classes.has('dm-lock'));
-}
-{
-  // the two screens lock independently
-  const dm = lockPageScroll('dm-lock');
-  const chat = lockPageScroll('chat-lock');
-  dm();
-  assert.ok(classes.has('chat-lock') && !classes.has('dm-lock'));
-  chat();
+  assert.ok(!classes.has('chat-lock'));
 }
 console.log('scroll lock ok');

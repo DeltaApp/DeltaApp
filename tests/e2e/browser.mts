@@ -2,24 +2,26 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Browser } from 'playwright';
 
+/** No other host has an address here: what a test forgets to answer itself must not reach a real server, such as api.deltaapp.net. */
+const args = [
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, EXCLUDE 127.0.0.1',
+];
+
 /**
- * Launches Chromium for the e2e tests.
+ * Launches Chromium for the e2e tests. It reaches nothing but this computer.
  *
  * Normally that is Playwright's own download (`npx playwright install chromium`). Machines that ship a browser
- * of another build (CI images, sandboxes) work too, without symlinks:
- *  - `DELTA_CHROMIUM=/path/to/chrome` always wins;
- *  - otherwise, if Playwright's expected build is missing, any Chromium under `PLAYWRIGHT_BROWSERS_PATH` is used.
+ * of another build (CI images, sandboxes) work too, without symlinks: if Playwright's expected build is missing, any
+ * Chromium under `PLAYWRIGHT_BROWSERS_PATH` is used.
  */
 export async function launchBrowser(): Promise<Browser> {
-  const explicit = process.env.DELTA_CHROMIUM;
-  if (explicit) return chromium.launch({ executablePath: explicit });
   try {
-    return await chromium.launch();
+    return await chromium.launch({ args });
   } catch (e: any) {
     if (!/Executable doesn't exist/i.test(String(e?.message))) throw e;
     const found = findChromium(process.env.PLAYWRIGHT_BROWSERS_PATH);
     if (!found) throw e;
-    return chromium.launch({ executablePath: found });
+    return chromium.launch({ executablePath: found, args });
   }
 }
 

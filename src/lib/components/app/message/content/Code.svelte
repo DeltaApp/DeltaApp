@@ -1,27 +1,43 @@
 <script lang="ts">
-  import hljs from 'highlight.js';
+  import { highlight } from '$lib/highlight';
+  import './code.scss';
 
   const { parse }: { parse: Record<string, unknown> } = $props();
 
-  const language = $derived(parse.lang || 'plaintext') as string;
-  const code = $derived(parse.content || '') as string;
+  const language = $derived(String(parse.lang ?? ''));
+  const code = $derived(String(parse.content ?? ''));
 
-  const result = $derived(
-    hljs.autoDetection(language)
-      ? hljs.highlight(code, {
-          language,
-        })
-      : hljs.highlightAuto(code),
-  );
+  /** the code in colour, once that is worked out */
+  let html = $state<string>();
+  let box = $state<HTMLElement>();
+  /** it was on the screen. The colours are elements too, and a channel can hold far more code than anyone looks at */
+  let seen = $state(false);
+  $effect(() => {
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.at(-1)!.isIntersecting) return;
+      seen = true;
+      io.disconnect();
+    });
+    io.observe(box!);
+    return () => io.disconnect();
+  });
+  $effect(() => {
+    let current = true;
+    html = undefined;
+    if (seen && language) highlight(code, language).then((h) => current && (html = h));
+    return () => (current = false);
+  });
 </script>
 
-<pre><code>{@html result.value.trim()}</code></pre>
+<pre bind:this={box}><code
+    >{#if html}{@html html}{:else}{code}{/if}</code
+  ></pre>
 
 <style>
   pre {
     margin: 4px 0;
     padding: 8px 12px;
-    background: var(--higher-color);
+    background: var(--code-ground, var(--higher-color));
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     overflow-x: auto;

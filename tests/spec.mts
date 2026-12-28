@@ -1,6 +1,7 @@
 // The reference API contract (docs/openapi.yaml is a verbatim copy of deltaapp/deltago's openapi.yaml) as a test tool:
 // `conforms()` checks a request or response body against the schema the spec gives for that operation, so the fake
-// servers in the tests can't drift away from the real one. Only the parts of JSON Schema the spec uses are handled.
+// servers in the tests can't drift away from the real one. Only the parts of JSON Schema the spec uses are handled
+// (openapi.test.mts checks that it uses no others), and of the formats only `byte` and `date-time`.
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 
@@ -40,6 +41,15 @@ export function check(schema: any, value: unknown, at = '$'): string[] {
   if (!s || typeof s !== 'object') return [];
   const errs: string[] = [];
   if (s.allOf) for (const part of s.allOf) errs.push(...check(part, value, at));
+  for (const either of [s.oneOf, s.anyOf]) {
+    if (!either) continue;
+    const tried: string[][] = either.map((part: any) => check(part, value, at));
+    const fits = tried.filter((e) => !e.length).length;
+    if (!fits)
+      errs.push(`${at}: fits none of ${either.length}: ${tried.map((e) => e[0]).join('; ')}`);
+    if (fits > 1 && either === s.oneOf)
+      errs.push(`${at}: fits ${fits} of ${either.length}, not one`);
+  }
   if (s.const !== undefined && value !== s.const)
     errs.push(`${at}: expected ${JSON.stringify(s.const)}`);
   if (s.enum && !s.enum.includes(value))
@@ -66,6 +76,8 @@ export function check(schema: any, value: unknown, at = '$'): string[] {
       errs.push(`${at}: longer than ${s.maxLength}`);
     if (s.minLength !== undefined && value.length < s.minLength)
       errs.push(`${at}: shorter than ${s.minLength}`);
+    if (s.pattern !== undefined && !new RegExp(s.pattern, 'u').test(value))
+      errs.push(`${at}: does not match ${s.pattern}`);
   }
   if (typeof value === 'number') {
     if (s.minimum !== undefined && value < s.minimum) errs.push(`${at}: below ${s.minimum}`);
@@ -79,13 +91,20 @@ export function check(schema: any, value: unknown, at = '$'): string[] {
     if (s.items) value.forEach((v, i) => errs.push(...check(s.items, v, `${at}[${i}]`)));
   } else if (typeof value === 'object') {
     const o = value as Record<string, unknown>;
+    const count = Object.keys(o).length;
+    if (s.minProperties !== undefined && count < s.minProperties)
+      errs.push(`${at}: fewer than ${s.minProperties} fields`);
+    if (s.maxProperties !== undefined && count > s.maxProperties)
+      errs.push(`${at}: more than ${s.maxProperties} fields`);
     for (const k of s.required ?? []) if (!(k in o)) errs.push(`${at}: missing "${k}"`);
     for (const [k, sub] of Object.entries<any>(s.properties ?? {}))
       if (k in o) errs.push(...check(sub, o[k], `${at}.${k}`));
-    if (s.additionalProperties && typeof s.additionalProperties === 'object')
-      for (const [k, v] of Object.entries(o))
-        if (!(s.properties && k in s.properties))
-          errs.push(...check(s.additionalProperties, v, `${at}.${k}`));
+    for (const [k, v] of Object.entries(o)) {
+      if (s.properties && k in s.properties) continue;
+      if (s.additionalProperties === false) errs.push(`${at}: "${k}" is not allowed`);
+      else if (typeof s.additionalProperties === 'object')
+        errs.push(...check(s.additionalProperties, v, `${at}.${k}`));
+    }
   }
   return errs;
 }

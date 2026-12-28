@@ -1,56 +1,21 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { NSFWClient } from '$lib/api/nsfw/nsfw.client';
-  import { fileToImageData } from '$lib/api/nsfw/utils';
-  import { classify } from '$lib/api/nsfw/scanner';
+  import { scanImage } from '$lib/nsfw/scanner';
   import ScanSeal from '$lib/components/ScanSeal.svelte';
-  import { inc, observe } from '$lib/api/metrics';
 
-  let worker: NSFWClient;
-  let preview = $state<string | null>(null);
-  let scanning = $state(false);
-  let ready = $state(false);
-  let outcome = $state<'clear' | 'flagged' | null>(null);
-  let failed = $state(false);
-  let startedAt = 0;
-
-  onMount(() => {
-    worker = new NSFWClient();
-
-    worker.onResult = (predictions) => {
-      scanning = false;
-
-      outcome = classify(predictions);
-
-      observe('delta_image_scan_duration_seconds', (performance.now() - startedAt) / 1000);
-      inc('delta_image_scans_total', { result: outcome });
-    };
-
-    const checkReady = setInterval(() => {
-      if (worker.ready) {
-        ready = true;
-        clearInterval(checkReady);
-      }
-    }, 100);
-
-    return () => clearInterval(checkReady);
-  });
+  let preview = $state<string>();
+  let outcome = $state<'scanning' | 'clear' | 'flagged' | 'error' | 'unreadable'>();
 
   async function handleFile(file: File) {
-    preview = URL.createObjectURL(file);
-    outcome = null;
-    failed = false;
-    scanning = true;
-    startedAt = performance.now();
-
-    try {
-      const imageData = await fileToImageData(file);
-      worker.scan(imageData);
-    } catch {
-      scanning = false;
-      failed = true;
-      inc('delta_image_scans_total', { result: 'error' });
-    }
+    if (preview) URL.revokeObjectURL(preview);
+    const src = (preview = URL.createObjectURL(file));
+    outcome = 'scanning';
+    const img = new Image();
+    img.src = src;
+    const result = await img.decode().then(
+      () => scanImage(img),
+      () => 'unreadable' as const,
+    );
+    if (src === preview) outcome = result; // or another file was chosen meanwhile
   }
 </script>
 
@@ -65,17 +30,13 @@
     The image is classified by a model that runs in this app. It is not uploaded anywhere.
   </p>
 
-  {#if !ready}
-    <p class="note" role="status">Loading the on-device model…</p>
-  {/if}
-
   <div class="field">
     <label for="file">Choose an image</label>
     <input
       id="file"
       type="file"
       accept="image/*"
-      disabled={!ready}
+      onclick={(e) => (e.currentTarget.value = '')}
       onchange={(e) => {
         const file = e.currentTarget.files?.item(0);
         if (file) handleFile(file);
@@ -83,17 +44,17 @@
     />
   </div>
 
-  {#if failed}
+  {#if outcome === 'unreadable'}
     <p class="form-error" role="alert">This file could not be read as an image. Try another one.</p>
-  {/if}
-
-  {#if preview}
+  {:else if outcome}
     <figure>
       <img src={preview} alt="Selected file preview" />
       <figcaption>
-        {#if scanning}
-          <ScanSeal state="scanning" />
-        {:else if outcome}
+        {#if outcome === 'error'}
+          <p class="form-error" role="alert">
+            The image could not be checked. Choose it again to retry.
+          </p>
+        {:else}
           <ScanSeal state={outcome} />
         {/if}
       </figcaption>
@@ -118,8 +79,7 @@
     font-size: var(--fs-display);
     font-weight: 800;
   }
-  .lede,
-  .note {
+  .lede {
     margin: 0;
     color: var(--muted);
   }
@@ -142,8 +102,5 @@
   }
   input[type='file'] {
     padding: 8px 0;
-  }
-  input[type='file']:disabled {
-    opacity: 0.5;
   }
 </style>

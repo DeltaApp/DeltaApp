@@ -9,7 +9,7 @@
 </main>
 
 <style>
-  :global(:root) {
+  :global(:root:has(.overlay)) {
     --background-color: transparent;
   }
   .overlay {

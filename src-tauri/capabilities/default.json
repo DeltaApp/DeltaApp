@@ -1,27 +1,17 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default capabilities of the main window: the app and everything it talks to.",
-  "windows": [
-    "main"
-  ],
+  "description": "Default capabilities of the main window. Nothing that makes requests is here, as src/servers.rs decides which servers the page may talk to, and nothing that takes a path: on Windows that can name another computer. So no core:default or opener:default.",
+  "windows": ["main"],
   "permissions": [
-    "core:default",
+    "core:event:default",
+    "core:webview:default",
+    "core:window:default",
     "core:window:allow-set-badge-count",
-    {
-      "identifier": "http:default",
-      "allow": [
-        {
-          "url": "https://api.deltaapp.net/*"
-        },
-        {
-          "url": "http://127.0.0.1:7831/*"
-        }
-      ]
-    },
+    "deep-link:default",
     "notification:default",
     "os:default",
-    "opener:default",
+    "opener:allow-default-urls",
     {
       "identifier": "opener:allow-open-url",
       "allow": [
@@ -33,6 +23,8 @@
         }
       ]
     },
+    "allow-server-add",
+    "allow-server-remove",
     "allow-auth-login",
     "allow-auth-register",
     "allow-auth-refresh",
@@ -50,13 +42,16 @@
     "allow-signal-encrypt",
     "allow-signal-decrypt",
     "allow-signal-identity-of",
+    "allow-signal-own-identity",
     "allow-signal-trust-identity",
     "allow-signal-forget-device",
+    "allow-signal-forget-read",
     "allow-signal-vault-get",
     "allow-signal-vault-put",
     "allow-signal-vault-delete",
     "allow-signal-wipe",
     "allow-create-notification-window",
+    "allow-update-available",
     "allow-update-application"
   ]
 }

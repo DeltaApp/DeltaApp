@@ -1,5 +1,4 @@
 // The emoji catalogue (names, tags, groups). Loaded on first use only, then kept in memory.
-import { emojiFile } from './index';
 
 /** [glyph, twemoji file stem, name, group index, search tags] */
 export type EmojiEntry = [string, string, string, number, string];
@@ -22,11 +21,41 @@ export const shortcodeOf = (name: string) =>
 
 /** Familiar chat shortcodes that differ from the official Unicode names. */
 const ALIASES: Record<string, string> = {
-  joy: '😂', smile: '😄', grin: '😁', laughing: '😆', sob: '😭', cry: '😢', heart: '❤️',
-  thumbsup: '👍', '+1': '👍', thumbsdown: '👎', '-1': '👎', fire: '🔥', tada: '🎉', ok_hand: '👌',
-  pray: '🙏', clap: '👏', wave: '👋', eyes: '👀', thinking: '🤔', rofl: '🤣', sunglasses: '😎',
-  wink: '😉', blush: '😊', sweat_smile: '😅', skull: '💀', poop: '💩', rocket: '🚀', star: '⭐',
-  check: '✅', x: '❌', warning: '⚠️', 100: '💯', sparkles: '✨', muscle: '💪', shrug: '🤷',
+  joy: '😂',
+  smile: '😄',
+  grin: '😁',
+  laughing: '😆',
+  sob: '😭',
+  cry: '😢',
+  heart: '❤️',
+  thumbsup: '👍',
+  '+1': '👍',
+  thumbsdown: '👎',
+  '-1': '👎',
+  fire: '🔥',
+  tada: '🎉',
+  ok_hand: '👌',
+  pray: '🙏',
+  clap: '👏',
+  wave: '👋',
+  eyes: '👀',
+  thinking: '🤔',
+  rofl: '🤣',
+  sunglasses: '😎',
+  wink: '😉',
+  blush: '😊',
+  sweat_smile: '😅',
+  skull: '💀',
+  poop: '💩',
+  rocket: '🚀',
+  star: '⭐',
+  check: '✅',
+  x: '❌',
+  warning: '⚠️',
+  100: '💯',
+  sparkles: '✨',
+  muscle: '💪',
+  shrug: '🤷',
 };
 
 export function loadCatalog(): Promise<Catalog> {
@@ -50,6 +79,7 @@ export function loadCatalog(): Promise<Catalog> {
       aliases,
     };
   });
+  loading.catch(() => (loading = undefined)); // offline just now: the next one asks again
   return loading;
 }
 
@@ -85,9 +115,15 @@ export function suggestEmoji(c: Catalog, partial: string, max = 8): EmojiEntry[]
 /** Replace finished `:smile:`-style codes with their emoji (used when sending, so plain text stays portable). */
 export function expandShortcodes(text: string, c: Catalog): string {
   return text.replace(/:([a-z0-9_+-]{2,}):/gi, (all, code: string) => {
-    const hit = c.byCode.get(shortcodeOf(code));
+    // as it is first: `+1` and `-1` are the same without their signs
+    const hit = c.byCode.get(code.toLowerCase()) ?? c.byCode.get(shortcodeOf(code));
     return hit ? hit[0] : all;
   });
 }
 
-export { emojiFile };
+/** Finished :codes: become real emoji before a message is sent. If the catalogue can't be loaded they stay as they are. */
+export async function withEmoji(text: string): Promise<string> {
+  if (!/:[a-z0-9_+-]{2,}:/i.test(text)) return text;
+  const catalog = await loadCatalog().catch(console.error);
+  return catalog ? expandShortcodes(text, catalog) : text;
+}

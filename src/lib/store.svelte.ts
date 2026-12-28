@@ -1,4 +1,5 @@
 import { writable } from 'svelte/store';
+import type { IAppearance } from './appearance';
 import type { IUser, IMessage } from './types/delta';
 
 /**
@@ -32,13 +33,12 @@ export const messages = writable<IMessage[]>([]);
 export const messageContainer = writable<HTMLElement>();
 
 /**
- * the left side menu, used for channels, and
- * TODO: settings, guilds
+ * servers and channels, on the left
  */
 export const sidemenu = writable<HTMLElement | undefined>();
 
 /**
- * members side menu
+ * members of the open channel, on the right
  */
 export const membersmenu = writable<HTMLElement | undefined>();
 
@@ -48,8 +48,7 @@ export const membersmenu = writable<HTMLElement | undefined>();
 export const chatBox = writable<HTMLElement | undefined>();
 
 /**
- * current chat input draft
- * TODO: make one for each channel or something
+ * what is being written in the open channel; MessageBox keeps the drafts of the others
  */
 export const draft = writable<string | undefined>();
 
@@ -58,8 +57,14 @@ export const draft = writable<string | undefined>();
  */
 export const messageLinking = writable<string>();
 
+/**
+ * the channel that message is in
+ */
+export const messageLinkingIn = writable<string>();
+
 /** A message the person sent that the server has not confirmed yet, or that failed. */
 export type OutboxItem = {
+  /** also the nonce it is sent with */
   id: string;
   guildId: string;
   channelId: string;
@@ -67,6 +72,12 @@ export type OutboxItem = {
   embeds?: IMessage['embeds'];
   status: 'sending' | 'failed';
   error?: string;
+  /** when the newest message in the channel was sent, as it was written: it can only come after that. By the clock of the server, as the one here can be wrong */
+  after: number;
+  /** no answer came, so the server may have it */
+  lost?: boolean;
+  /** the server had it, and somebody deleted it: nothing to try again */
+  gone?: boolean;
 };
 
 export const outbox = writable<OutboxItem[]>([]);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { connected, heights } from '$lib/store.svelte';
+  import { connected } from '$lib/store.svelte';
   import { onMount } from 'svelte';
 
   let online = $state(true);
@@ -29,18 +29,13 @@
 </script>
 
 {#if down && late}
-  <div class="banner" role="status" style="top: {heights[0] + 8}px">
+  <div class="banner" role="status">
     {online ? 'Connection lost. Reconnecting…' : "You're offline. Waiting for a connection…"}
   </div>
 {/if}
 
 <style>
   .banner {
-    position: fixed;
-    left: 50%;
-    z-index: 15;
-    width: max-content;
-    max-width: calc(100vw - 32px);
     text-align: center;
     padding: 6px 14px;
     background: var(--higher-color);
@@ -48,7 +43,6 @@
     border-radius: var(--radius-lg);
     color: var(--text-color);
     font-size: var(--fs-ui);
-    transform: translateX(-50%);
     box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
     animation: enter 0.18s var(--ease-out);
     --tw-enter-translate-y: -6px;

@@ -1,4 +1,4 @@
-// Some screens scroll inside their own panes (direct messages, the channel chat), so the page itself must not
+// The chat screens scroll inside their own panes, so the page itself must not
 // scroll there. This puts a class on <html> (the CSS is in app.scss) and takes it off again; other routes are
 // never touched, so Settings, Donate and Terms keep scrolling.
 //
@@ -7,7 +7,7 @@
 
 import { followViewport } from './viewport';
 
-export type PageLock = 'dm-lock' | 'chat-lock';
+export type PageLock = 'chat-lock';
 
 const held = new Map<PageLock, number>();
 let stopFollowing: (() => void) | undefined;

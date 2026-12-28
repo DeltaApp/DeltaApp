@@ -2,73 +2,97 @@
   import { onMount } from 'svelte';
   import type { DeviceInfo } from '$lib/dm/api';
   import { appApi } from '$lib/dm/client';
-  import { dmDeviceId, dmState, onRemoved, startDm } from '$lib/dm/store';
+  import { dmDeviceId, dmState, removeThisDevice, startDm } from '$lib/dm/store';
+  import Dialog from './Dialog.svelte';
 
   const api = appApi(() => dmDeviceId());
-  let devices = $state<DeviceInfo[]>([]);
-  let loading = $state(true);
+  /** nothing until the server said so */
+  let devices = $state<DeviceInfo[]>();
   let error = $state('');
   let busy = $state('');
+  /** the one that is about to be removed */
+  let removing = $state<DeviceInfo>();
 
   async function refresh() {
+    error = '';
     try {
       await startDm();
       devices = await api.listDevices();
-      error = '';
     } catch (e: any) {
       error = e?.message ?? 'Could not load your devices.';
     }
-    loading = false;
   }
   onMount(refresh);
 
   async function remove(d: DeviceInfo) {
-    const mine = d.id === dmDeviceId();
-    const ok = confirm(
-      mine
-        ? 'Remove this device? Its keys and its copy of your encrypted messages are deleted and cannot be recovered.'
-        : `Remove "${d.name}"? It will stop receiving encrypted messages.`,
-    );
-    if (!ok) return;
     busy = d.id;
+    error = '';
     try {
-      await api.removeDevice(d.id);
-      if (mine) await onRemoved();
-      devices = devices.filter((x) => x.id !== d.id);
+      await (d.id === dmDeviceId() ? removeThisDevice() : api.removeDevice(d.id));
+      devices = devices?.filter((x) => x.id !== d.id);
     } catch (e: any) {
-      error = e?.message ?? 'Could not remove the device.';
+      if (e?.status === 404) await refresh(); // removed from another place meanwhile
+      else error = e?.message ?? 'Could not remove the device.';
     }
     busy = '';
   }
 
-  const seen = (d: DeviceInfo) => (d.lastSeen ? `Last seen ${new Date(d.lastSeen).toLocaleDateString()}` : '');
+  // two devices of one kind have the same name: the times tell them apart
+  const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const times = (d: DeviceInfo) =>
+    [d.createdAt && `Added ${when(d.createdAt)}`, d.lastSeenAt && `last seen ${when(d.lastSeenAt)}`].filter(Boolean).join(' · ');
 </script>
 
 <section class="devices" aria-labelledby="devices-title">
   <h2 id="devices-title">Devices for encrypted messages</h2>
   <p class="hint">Each place you use encrypted messages is a device with its own keys. Remove any you don't recognise.</p>
-  {#if loading}
-    <p role="status">Loading…</p>
-  {:else if error}
-    <p class="error" role="alert">{error}</p>
-  {:else if !devices.length}
-    <p class="hint">No devices yet.</p>
-  {:else}
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+  {#if devices?.length}
     <ul>
       {#each devices as d (d.id)}
         <li>
           <span class="what">
             <strong>{d.name}</strong>
             {#if d.id === dmDeviceId()}<em>this device</em>{/if}
-            <small>{seen(d)}</small>
+            <small>{times(d)}</small>
           </span>
-          <button type="button" disabled={busy === d.id} onclick={() => remove(d)} aria-label={`Remove ${d.name}`}>Remove</button>
+          <button type="button" disabled={busy === d.id} onclick={() => (removing = d)} aria-label={`Remove ${d.name}, ${times(d)}`}>Remove</button>
         </li>
       {/each}
     </ul>
+  {:else if devices}
+    <p class="hint">No devices yet.</p>
+  {:else if error}
+    <button type="button" onclick={refresh}>Try again</button>
+  {:else}
+    <p role="status">Loading…</p>
   {/if}
   {#if $dmState.status === 'removed'}<p class="hint" role="status">This device was removed.</p>{/if}
 </section>
+
+{#if removing}
+  {const mine = $derived(removing.id === dmDeviceId())}
+  <Dialog title={mine ? 'Remove this device?' : `Remove ${removing.name}?`} onclose={() => (removing = undefined)}>
+    {#snippet children(close)}
+      <p>
+        {mine
+          ? 'Its keys and its copy of your encrypted messages are deleted. They cannot be recovered.'
+          : 'It gets no more encrypted messages.'}
+      </p>
+      <div class="acts">
+        <button type="button" class="plain" onclick={close}>Cancel</button>
+        <button
+          type="button"
+          class="go"
+          onclick={() => {
+            void remove(removing!);
+            close();
+          }}>Remove device</button
+        >
+      </div>
+    {/snippet}
+  </Dialog>
+{/if}
 
 <style>
   .devices {

@@ -5,7 +5,7 @@ import AppSkeleton from '$lib/components/AppSkeleton.svelte';
 // component on screen the moment the client starts (hooks.client.ts), and the root layout removes it
 // once the app has rendered its own copy in the same place.
 /** Only the chat routes wait on several requests before they can render; Settings, Donate, Terms etc. don't. */
-export const needsSkeleton = (pathname: string) => /^\/(channels|app)(\/|$)/.test(pathname);
+export const needsSkeleton = (pathname: string) => /^\/(channels|dm|join|app)(\/|$)/.test(pathname);
 
 let host: HTMLDivElement | undefined;
 let instance: ReturnType<typeof mount> | undefined;

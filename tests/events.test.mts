@@ -18,15 +18,17 @@ const late: number[] = [];
 e.on((v) => late.push(v));
 assert.deepEqual(late, [], 'nothing is replayed to a late listener');
 
-// a throwing listener does not hide the event from the rest
+// a throwing listener does not hide the event from the rest, and its error is still reported
 const c = emitter<string>();
 const got: string[] = [];
 c.on(() => {
   throw new Error('boom');
 });
 c.on((v) => got.push(v));
-process.once('uncaughtException', () => {});
+const reported: string[] = [];
+process.once('uncaughtException', (e) => reported.push(e.message));
 c.emit('x');
 assert.deepEqual(got, ['x']);
 await new Promise((r) => setTimeout(r, 5));
+assert.deepEqual(reported, ['boom']);
 console.log('events test passed');

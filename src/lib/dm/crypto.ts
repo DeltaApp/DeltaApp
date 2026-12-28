@@ -1,4 +1,5 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { getServer } from '$lib/api/host';
 import { b64dec, b64enc } from './b64';
 
 /** A bundle as `GET /users/{id}/keys` lists it for one device. */
@@ -69,30 +70,50 @@ export interface CryptoProvider {
   open(account: string): Promise<boolean>;
   register(): Promise<DeviceKeys>;
   replenish(count: number): Promise<{ oneTimePreKeys: { id: number; publicKey: string }[] }>;
-  rotateSigned(): Promise<{ signedPreKey: DeviceKeys['signedPreKey'] }>;
+  /** new signed prekeys; the last three of each are kept for messages written with an older one */
+  rotateSigned(): Promise<Pick<DeviceKeys, 'signedPreKey' | 'kyberPreKey'>>;
   hasSession(user: string, device: string): Promise<boolean>;
   processBundle(user: string, device: string, bundle: DeviceBundle): Promise<void>;
   encrypt(user: string, device: string, plaintext: Uint8Array): Promise<Envelope>;
-  decrypt(user: string, device: string, type: number, body: Uint8Array): Promise<Uint8Array>;
+  /**
+   * Reads a ciphertext once. The last one read can be asked for again, also after a restart, but only with the same
+   * `message` (which message it is): under another one it is `duplicate`, or a server could show one message twice. `io`
+   * and `not_open` mean that nothing was used up: the message can be read later.
+   */
+  decrypt(
+    user: string,
+    device: string,
+    type: number,
+    body: Uint8Array,
+    message: string,
+  ): Promise<Uint8Array>;
   identityOf(user: string, device: string): Promise<string | null>;
+  /** the public identity key (base64) of this device */
+  ownIdentity(): Promise<string>;
   trustIdentity(user: string, device: string, identityKey: string): Promise<void>;
   forgetDevice(user: string, device: string): Promise<void>;
+  /** These messages (named as for `decrypt`) are gone: if the last one read is among them, its text goes too and can't be asked for again. */
+  forgetRead(messages: string[]): Promise<void>;
   vaultGet(name: string): Promise<string | null>;
   vaultPut(name: string, value: string): Promise<void>;
   vaultDelete(name: string): Promise<void>;
-  /** delete every key and the whole vault of the open account */
+  /** delete every key and the whole vault of the account `open` was last called with, also when that failed */
   wipe(): Promise<void>;
 }
 
 // ---- web: not available -----------------------------------------------------------------------
 
-export const unavailableProvider: CryptoProvider = new Proxy({ available: false } as CryptoProvider, {
-  get(target, prop) {
-    if (prop === 'available') return false;
-    if (prop === 'then') return undefined;
-    return () => Promise.reject(new CryptoError('unavailable', 'Encrypted messages need the Delta app.'));
+export const unavailableProvider: CryptoProvider = new Proxy(
+  { available: false } as CryptoProvider,
+  {
+    get(target, prop) {
+      if (prop === 'available') return false;
+      if (prop === 'then') return undefined;
+      return () =>
+        Promise.reject(new CryptoError('unavailable', 'Encrypted messages need the Delta app.'));
+    },
   },
-});
+);
 
 // ---- Tauri: the Rust crate ---------------------------------------------------------------------
 
@@ -114,24 +135,31 @@ export function tauriProvider(): CryptoProvider {
     async open(a) {
       account = a;
       // the key that seals the store stays in Rust and the OS keyring; it is never sent here
-      return call<boolean>('signal_open', { account: a });
+      return call<boolean>('signal_open', { server: getServer(), account: a });
     },
     register: () => call('signal_register', {}),
     replenish: (count) => call('signal_replenish', { count }),
     rotateSigned: () => call('signal_rotate_signed'),
     hasSession: (user, device) => call('signal_has_session', { user, device }),
-    processBundle: (user, device, bundle) => call('signal_process_bundle', { user, device, bundle }),
-    encrypt: (user, device, plaintext) => call('signal_encrypt', { user, device, plaintext: b64enc(plaintext) }),
-    decrypt: async (user, device, kind, body) =>
-      b64dec(await call<string>('signal_decrypt', { user, device, kind, body: b64enc(body) })),
+    processBundle: (user, device, bundle) =>
+      call('signal_process_bundle', { user, device, bundle }),
+    encrypt: (user, device, plaintext) =>
+      call('signal_encrypt', { user, device, plaintext: b64enc(plaintext) }),
+    decrypt: async (user, device, kind, body, message) =>
+      b64dec(
+        await call<string>('signal_decrypt', { user, device, kind, body: b64enc(body), message }),
+      ),
     identityOf: (user, device) => call('signal_identity_of', { user, device }),
-    trustIdentity: (user, device, identityKey) => call('signal_trust_identity', { user, device, identityKey }),
+    ownIdentity: () => call('signal_own_identity'),
+    trustIdentity: (user, device, identityKey) =>
+      call('signal_trust_identity', { user, device, identityKey }),
     forgetDevice: (user, device) => call('signal_forget_device', { user, device }),
+    forgetRead: (messages) => call('signal_forget_read', { messages }),
     vaultGet: (name) => call('signal_vault_get', { name }),
     vaultPut: (name, value) => call('signal_vault_put', { name, value }),
     vaultDelete: (name) => call('signal_vault_delete', { name }),
     wipe: async () => {
-      await call('signal_wipe', { account });
+      await call('signal_wipe', { server: getServer(), account });
     },
   };
 }
@@ -143,6 +171,7 @@ export function getProvider(): CryptoProvider {
     const fake = (globalThis as { __deltaTestCrypto?: CryptoProvider }).__deltaTestCrypto;
     if (fake) return fake;
   }
-  // a Tauri build without the `e2ee` feature has no Signal code to call (LICENSING.md)
-  return (provider ??= isTauri() && (typeof __DELTA_E2EE__ === 'undefined' || __DELTA_E2EE__) ? tauriProvider() : unavailableProvider);
+  // a Tauri build without the `e2ee` feature has no Signal code to call (docs/LICENSING.md); `open_window` in servers.rs says so
+  return (provider ??=
+    isTauri() && !('__DELTA_NO_DMS__' in globalThis) ? tauriProvider() : unavailableProvider);
 }
