@@ -8,7 +8,9 @@
     android:name="android.hardware.touchscreen"
     android:required="false" />
 
+  <!-- no copy of the app's data in the backups of the phone or of a computer it is plugged into -->
   <application
+    android:allowBackup="false"
     android:icon="@mipmap/ic_launcher"
     android:label="@string/app_name"
     android:theme="@style/Theme.delta"
@@ -26,12 +28,20 @@
         <!-- AndroidTV support -->
         <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
       </intent-filter>
-      <!-- HTTPS deep linking suppoer -->
+      <!-- HTTPS deep linking support: the pages the app can show (PAGES in src/lib/links.ts). Not /donate: the button on
+        that page leads to https://deltaapp.net/donate, which would open the app again. -->
       <intent-filter android:autoVerify="true">
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="https" android:host="deltaapp.net" android:pathPrefix="/" />
+        <data android:scheme="https" />
+        <data android:host="deltaapp.net" />
+        <data android:pathPrefix="/channels/" />
+        <data android:path="/dm" />
+        <data android:pathPrefix="/dm/" />
+        <data android:pathPrefix="/join/" />
+        <data android:path="/settings" />
+        <data android:path="/terms" />
       </intent-filter>
       <!-- Custom Scheme -->
       <intent-filter>

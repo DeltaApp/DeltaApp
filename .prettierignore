@@ -9,7 +9,6 @@ yarn.lock
 src-tauri/icons/
 src-tauri/target/
 src-tauri/gen/
-plugins/tauri-*/
 
 # Ignore android and rust files
 **/android/

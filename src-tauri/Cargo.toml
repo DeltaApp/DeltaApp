@@ -17,19 +17,43 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+[features]
+default = ["e2ee"]
+e2ee = ["dep:delta-signal"]
+
 [dependencies]
-tauri = { version = "2", features = ["devtools"] }
+tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tauri-plugin-http = { version = "2", features = ["json"] }
-# source: https://github.com/LightraysTech/tauri-plugin-keyring/tree/932c076af6efa72c2bc520ab0b6d2ca6b97a7b79
-tauri-plugin-keyring = { path = "../plugins/tauri-plugin-keyring" }
+reqwest = { version = "0.12", default-features = false, features = ["json", "charset", "http2", "macos-system-configuration", "rustls-tls"] }
+# libsignal is AGPL-3.0: it is only linked with the `e2ee` feature (on by default). Without it the app has no end-to-end
+# encrypted messages and contains no libsignal code. See docs/LICENSING.md.
+delta-signal = { path = "../plugins/delta-signal", optional = true }
+base64 = "0.22"
+getrandom = "0.2"
+# only for the question before a server is added (servers.rs); no capability lets the page use it
+tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-os = "2"
-tauri-plugin-process = "2"
 tauri-plugin-deep-link = "2"
 tauri-plugin-opener = "2"
 
+# the OS keyring is used from Rust only (secrets.rs); no plugin hands it to the webview. Android has no keyring backend in
+# this crate: there the session is kept in memory until the app quits (secrets.rs).
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service"] }
+
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }
+
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# the computer's own certificates as well, which the webview goes by too: servers at home or in a company often have a CA of their own
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots"] }
+tauri-plugin-process = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
-tauri-plugin-updater = "2"
+# an older one takes no notice of `requireSignedVersion` in tauri.conf.json
+tauri-plugin-updater = "2.14.1"

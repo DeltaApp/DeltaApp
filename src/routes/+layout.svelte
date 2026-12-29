@@ -1,19 +1,46 @@
 <script lang="ts">
+  import '../app.scss';
+  import { hideBoot, needsSkeleton } from '$lib/boot';
   import { onMount } from 'svelte';
-  import { listen } from '@tauri-apps/api/event';
+  import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link';
   import { goto } from '$app/navigation';
   import { appearance, theme } from '$lib/store.svelte';
-  import { NSFWClient } from '$lib/api/nsfw/nsfw.client';
-  import '../app.scss';
+  import '@fontsource-variable/public-sans';
   import { isTauri } from '@tauri-apps/api/core';
+  import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
+  import { navigating, page } from '$app/state';
+  import AppSkeleton from '$lib/components/AppSkeleton.svelte';
+  import ForeignLink from '$lib/components/ForeignLink.svelte';
+  import { findKnown, getServer, loadServerInfo } from '$lib/api/host';
+  import { showBadge } from '$lib/api/unread';
+  import { deepLinkPath, deepLinkServer } from '$lib/links';
+  import { applyAppearance, type IAppearance } from '$lib/appearance';
+  import { get } from 'svelte/store';
+  import { hasSession, onSessionEnd } from '$lib/api/session';
+  import { playing } from '$lib/games/now.svelte';
 
   let { children } = $props();
   let mounted = $state(false);
+  // first entry into the chat (sign-in or reload) waits on several requests; switches inside it do not
+  const entering = $derived(
+    !!navigating.to && needsSkeleton(navigating.to.url.pathname) && !needsSkeleton(page.url.pathname),
+  );
+  // pages that load nothing (settings, donate, terms...) render straight away, with no skeleton
+  const skeleton = $derived((!mounted && needsSkeleton(page.url.pathname)) || entering);
+
+  // the number on the app's icon outlives the page, and the page before may have been about another server. Here and not in
+  // onMount, as the chat sets its own right after
+  void showBadge(0);
 
   onMount(async () => {
     mounted = true;
-    // load nsfw client
-    new NSFWClient();
+    // The session ended (signed out here, refused by the server, or ended from the sessions list). The tokens are
+    // already gone; a full load of the sign-in page also drops the socket and every per-user store in memory.
+    onSessionEnd(() => location.assign('/'));
+    // the in-place skeleton above is showing the same thing, so the early one can go
+    hideBoot();
+    // what the configured server says about itself (name, GIF search); defaults when it says nothing
+    loadServerInfo();
 
     theme.set(
       localStorage.getItem('theme') ||
@@ -27,10 +54,15 @@
       document.body.classList.toggle('dark', value === 'dark');
       // toggle the "light" class
       document.body.classList.toggle('light', value === 'light');
+      // each theme has its own custom colours
+      applyAppearance(get(appearance), value);
     });
 
     // appearance settings
     const settings: IAppearance = JSON.parse(localStorage.getItem('appearance') || '{}');
+    // desktop-width windows open with the channel rail pinned; an explicit unpin is respected
+    if (settings.sideMenuPinned === undefined && window.innerWidth >= 760)
+      settings.sideMenuPinned = true;
     appearance.set(settings);
 
     appearance.subscribe((settings) => {
@@ -38,63 +70,61 @@
       const str = JSON.stringify(settings);
       localStorage.setItem('appearance', str);
 
-      // load the custom CSS if it exists
-      if (settings.css) {
-        Object.entries(settings.css).forEach(([key, value]) => {
-          document.documentElement.style.setProperty(key, value);
-        });
-      }
+      const t = get(theme);
+      if (t) applyAppearance(settings, t);
     });
 
-    if (isTauri()) {
-      // handle deep links
-      await listen('deep-link://new-url', (event) => {
-        const url = event.payload as string;
-        handleDeepLink(url);
-      });
-
-      // cold start handling
-      if (['deltaapp.net', 'tauri.localhost'].includes(window.location.origin)) {
-        handleDeepLink(window.location.href);
+    // the message overlay is a window of its own and must stay on its page
+    if (isTauri() && !page.url.pathname.startsWith('/app/overlay')) {
+      // a message it still shows is from the page before this one, maybe of another account or server
+      WebviewWindow.getByLabel('message_overlay').then((overlay) => overlay?.hide()).catch(() => {});
+      await onOpenUrl(openDeepLink);
+      // the link that started the app: only once, not again after every full load of the page
+      if (!sessionStorage.getItem('started')) {
+        sessionStorage.setItem('started', '1');
+        openDeepLink((await getCurrent()) ?? []);
       }
     }
   });
 
-  function handleDeepLink(url: string) {
-    try {
-      const { pathname, search } = new URL(url);
-      // handle the deep link based on the path and search parameters
-      goto(pathname + search);
-    } catch (error) {
-      console.error('Failed to handle deep link:', error);
-    }
+  /** a link that is about another server */
+  let foreign = $state<{ path: string; server: string }>();
+
+  /** deltaapp://open/channels/... Any website can open these, so they only show things. */
+  function openDeepLink([url]: string[]) {
+    const path = url && deepLinkPath(url);
+    const server = url && deepLinkServer(url);
+    foreign = undefined;
+    if (path && server && (findKnown(server) ?? server) !== getServer()) return void (foreign = { path, server });
+    // it refuses what is no page of the app: then the one that is open stays
+    if (path) goto(path).catch(() => {});
   }
 </script>
 
-<div
-  class="w-full flex flex-col"
-  style={!mounted || !$appearance?.sideMenuPinned
-    ? 'justify-content: center; align-items: center;'
-    : ''}
->
-  {#if !mounted}
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 100 101"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      class="w-32 h-screen text-gray-200 animate-spin fill-blue-600"
-    >
-      <path
-        d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
-        fill="currentColor"
-      />
-      <path
-        d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
-        fill="currentFill"
-      />
-    </svg>
+<!-- Back can bring a page back as it was: not one somebody has signed out of -->
+<svelte:window onpageshow={(e) => e.persisted && !hasSession() && location.reload()} />
+
+<div class="shell">
+  {#if skeleton}
+    <AppSkeleton />
   {:else}
     {@render children()}
   {/if}
 </div>
+{#if foreign}
+  {#key foreign}<ForeignLink {...foreign} onclose={() => (foreign = undefined)} />{/key}
+{/if}
+{#if playing.id && playing.where === 'window'}
+  {#await import('$lib/games/Floating.svelte') then { default: Floating }}
+    <Floating />
+  {/await}
+{/if}
+
+<style>
+  .shell {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: var(--app-h, 100dvh);
+  }
+</style>

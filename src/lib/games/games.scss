@@ -1,0 +1,128 @@
+/*
+  The colours of the games: one sombre palette, ink and cold stone with a pale light in it. It is set on `.games` itself, so
+  the theme and a person's own colours (both live on <body>) never reach it. The app's variables are mapped to it as well:
+  its buttons, focus rings, scrollbars and form fields work inside `.games` and take these colours.
+*/
+.games {
+  color-scheme: dark;
+
+  --g-bg: #0c0f17; /* the ground */
+  --g-panel: #131824; /* bars, cards */
+  --g-raised: #1d2434; /* buttons, tiles, whatever can be pressed */
+  --g-line: #36415a; /* every 1px border */
+  --g-text: #e2e6ee;
+  --g-muted: #9ca8be;
+  --g-accent: #a9cbe0; /* the pale light: where to act, focus, what is chosen */
+  --g-accent-ink: #0a121b; /* text on it */
+  --g-good: #86c9a6;
+  --g-bad: #ea929b;
+  --g-gold: #dcbf83; /* records and rewards only */
+
+  --background-color: var(--g-bg);
+  --higher-color: var(--g-panel);
+  --background-hover: var(--g-raised);
+  --other-background: var(--g-text);
+  --text-color: var(--g-text);
+  --link-color: var(--g-accent);
+  --link-hover: #cfe3ef;
+  --accent: var(--g-accent);
+  --accent-ink: var(--g-accent-ink);
+  --accent-text: var(--g-accent);
+  --accent-soft: #232f40;
+  --muted: var(--g-muted);
+  --rule: var(--g-line);
+  --danger: var(--g-bad);
+  --danger-fill: #8a2f3c;
+  --ok: var(--g-good);
+
+  background: var(--g-bg);
+  color: var(--g-text);
+  accent-color: var(--g-accent);
+  caret-color: var(--g-accent);
+}
+
+/* the quiet button; the loud one is the app's .btn-primary */
+.g-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  background: var(--g-raised);
+  color: var(--g-text);
+  border: 1px solid var(--g-line);
+  border-radius: var(--radius);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  transition:
+    background-color 0.12s var(--ease-out),
+    border-color 0.12s var(--ease-out);
+  &:hover:not(:disabled) {
+    border-color: var(--g-muted);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  /* chosen: by the border, the fill and aria-pressed, never by colour alone */
+  &[aria-pressed='true'] {
+    background: var(--accent-soft);
+    border-color: var(--g-accent);
+  }
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+/* over the whole game (its root needs `position: relative`): paused, won, lost */
+.g-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  overflow: auto;
+  background: rgb(6 8 13 / 0.72);
+}
+
+.g-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(320px, 100%);
+  padding: 16px;
+  background: var(--g-panel);
+  border: 1px solid var(--g-line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  & > h2 {
+    margin: 0;
+    font-size: var(--fs-h2);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  & > p {
+    margin: 0;
+    color: var(--g-muted);
+    font-size: var(--fs-ui);
+  }
+}
+
+/* the element of the running game, which is moved between the page, the small window and picture-in-picture */
+.game-host {
+  container: stage / size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* the body of the picture-in-picture window */
+body.game-pip {
+  height: 100vh;
+  overflow: hidden;
+}

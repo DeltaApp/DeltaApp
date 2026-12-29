@@ -1,202 +1,151 @@
-<script lang="ts">
-  import functions from '$lib/api/tauri';
-  import { appearance, heights, membersmenu, sidemenu } from '$lib/store.svelte';
-  import { onDestroy, onMount } from 'svelte';
-  import { Download, Menu, UsersRound } from '@lucide/svelte';
-  import type { IChannel, IGuild } from '$lib/types/delta';
-
-  const {
-    channel,
-    guild,
-  }: {
-    channel: Pick<IChannel, 'id' | 'name' | 'type'>;
-    guild: Pick<IGuild, 'id' | 'name' | 'members' | 'ownerId' | 'icon'>;
-    channels: Pick<IChannel, 'id' | 'name' | 'type'>[];
-  } = $props();
-
+<script module lang="ts">
+  // every chat has its own bar: ask for an update once, not at every one that opens
   let updateAvailable = $state<boolean>();
+  let updating = $state(false);
+  let updateFailed = $state(false);
+</script>
+
+<script lang="ts">
+  import { onMount, type Snippet } from 'svelte';
+  import { Download, Menu, PanelLeft, Wrench } from '@lucide/svelte';
+  import { devtools } from '$lib/devtools.svelte';
+  import { drawers, navFits, toggleNav } from '$lib/drawers.svelte';
+  import { checkForUpdate, update } from '$lib/native/update';
+  import { appearance, connected, heights } from '$lib/store.svelte';
+  import Dialog from './Dialog.svelte';
+
+  /** The bar above every chat. `children`: what is open. `actions`: buttons at the right end. */
+  let { children, actions }: { children?: Snippet; actions?: Snippet } = $props();
+
+  const navShown = $derived(navFits.current ? !!$appearance?.sideMenuPinned : drawers.nav);
 
   onMount(async () => {
-    // mostly a check for development, but who knows if it'll be useful in the future for prod
-    registerEvents();
-
     // TODO: check if update is REQUIRED and if so just download/install it
-    if (updateAvailable === undefined) updateAvailable = await functions.checkForUpdate();
+    if (updateAvailable === undefined) updateAvailable = await checkForUpdate();
   });
 
   async function updateAndDownload() {
-    updateAvailable = false;
-    alert('Downloading update...');
-    functions.update();
-  }
-
-  onDestroy(destroyEvents);
-
-  // events
-  function registerEvents() {
-    document.addEventListener('click', CloseMenu);
-    document.addEventListener('auxclick', CloseMenu);
-    // swipers and related logic
-    document.addEventListener('touchstart', handlePointerDown);
-    document.addEventListener('touchmove', handlePointerMove, { passive: false });
-    document.addEventListener('touchend', handlePointerUp);
-  }
-
-  function destroyEvents() {
-    document.removeEventListener('click', CloseMenu);
-    document.removeEventListener('auxclick', CloseMenu);
-    document.removeEventListener('touchstart', handlePointerDown);
-    document.removeEventListener('touchmove', handlePointerMove);
-    document.removeEventListener('touchend', handlePointerUp);
-  }
-
-  // function for closing the menu and its logic/exceptions
-  function CloseMenu(e: Event) {
-    const target = e.target as HTMLElement;
-    if (
-      !($sidemenu && $membersmenu) ||
-      // for sidemenu channels
-      ($sidemenu.contains(target) && target.tagName !== 'A') ||
-      target.role === 'separator'
-    )
-      return;
-    if (target.ariaLabel !== 'sidemenu-button' && !$appearance?.sideMenuPinned)
-      $sidemenu.dataset.open = 'false';
-    if (target.ariaLabel !== 'membersmenu-button') $membersmenu.dataset.open = 'false';
-  }
-
-  /// Menu Swiping Logic
-  /* x, y, timestamp */
-  let start = [0, 0, 0];
-  let current = [0, 0];
-  let firstPos = [0, 0];
-  let isSwiping = false;
-  let menu: HTMLElement | undefined;
-
-  function handlePointerDown(event: TouchEvent) {
-    if (!$sidemenu || !$membersmenu) return;
-    start = [event.changedTouches[0].clientX, event.changedTouches[0].clientY, Date.now()];
-    firstPos[0] = $sidemenu.getBoundingClientRect().left;
-    firstPos[1] = $membersmenu.getBoundingClientRect().left;
-    isSwiping = true;
-  }
-
-  function handlePointerMove(event: TouchEvent) {
-    if (!isSwiping || !$sidemenu || !$membersmenu) return;
-    current = [event.changedTouches[0].clientX, event.changedTouches[0].clientY];
-
-    const deltaX = current[0] - start[0];
-    const deltaY = current[1] - start[1];
-
-    // If vertical movement is greater, ignore the move
-    if (Math.abs(deltaY) > Math.abs(deltaX)) {
-      $sidemenu.style.transform = '';
-      $membersmenu.style.transform = '';
-      return (isSwiping = false);
-    } else event.preventDefault();
-
-    [$sidemenu, $membersmenu].map((CurrentMenu, i, arr) => {
-      // if the other menu is opened, ignore the swipe
-      if (arr[(i + 1) % arr.length].dataset.open === 'true') return;
-      if (CurrentMenu.ariaLabel === 'sidemenu' && $appearance?.sideMenuPinned) return;
-
-      let newX = firstPos[i] + deltaX;
-
-      // if swipe is beyond the item width, return to default
-      if (
-        Math.abs(newX) >= CurrentMenu.clientWidth ||
-        (i === 0 && newX >= 0) ||
-        (i === 1 && newX <= 0)
-      )
-        return (CurrentMenu.style.transform = '');
-
-      CurrentMenu.style.transitionDuration = '0ms';
-
-      CurrentMenu.style.transform = 'translateX(' + newX + 'px)';
-
-      menu = CurrentMenu;
-    });
-  }
-
-  function handlePointerUp(event: TouchEvent) {
-    if (!isSwiping || !menu) return;
-    isSwiping = false;
-    const end = event.changedTouches[0].clientX;
-    const timelimit = 300;
-    let diff = end - start[0];
-
-    menu.style.transitionDuration = '';
-    menu.style.transform = '';
-
-    // check if the menu is the sidemenu & if it is pinned
-    if (menu.ariaLabel === 'sidemenu' && $appearance?.sideMenuPinned) return;
-
-    let bounding = Math.abs(
-      menu.ariaLabel === 'membersmenu'
-        ? menu.getBoundingClientRect().left
-        : menu.getBoundingClientRect().right,
-    );
-
-    const isOpened = menu.dataset.open === 'true';
-
-    let clientWidth = menu.clientWidth;
-
-    // members menu is on the right side, so we need to invert the diff
-    if (menu.ariaLabel === 'membersmenu') {
-      diff = -diff;
-      clientWidth = -clientWidth;
-      bounding = -bounding;
-    }
-
-    //? Comments here reference the logic of the sidemenu only
-    // not opened & from left to right
-    if (!isOpened && diff > 0) {
-      // if its dragged beyond the middle of the screen
-      if (bounding >= clientWidth / 2 || Date.now() - start[2] <= timelimit) {
-        return (menu.dataset.open = 'true');
-      } else {
-        return (menu.dataset.open = 'false');
-      }
-    } else if (isOpened && diff < 0) {
-      // if its dragged beyond the middle of the screen
-      if (bounding <= clientWidth / 2 || Date.now() - start[2] <= timelimit) {
-        return (menu.dataset.open = 'false');
-      } else {
-        return (menu.dataset.open = 'true');
-      }
-    } else {
-      return (menu.dataset.open = isOpened ? 'true' : 'false');
-    }
+    if (updating) return;
+    updating = true;
+    await update().catch(() => (updateFailed = true));
+    updating = false;
   }
 </script>
 
-<div bind:clientHeight={heights[0]} class="relative w-full bg-white dark:bg-#1F1F1F max-h-40px m-0">
-  <!-- TODO: change this ugly format -->
-  <span class="text-lg float-right py-1.5 px-2">{guild.name} #{channel.name}</span>
+<header bind:offsetHeight={heights[0]} class="topbar">
   <button
-    aria-label="membersmenu-button"
-    title="Show Members"
-    class="p-2 float-right"
-    onclick={() => {
-      if ($membersmenu)
-        $membersmenu.dataset.open = $membersmenu.dataset.open === 'true' ? 'false' : 'true';
-    }}
+    type="button"
+    class="icon-btn"
+    title={navShown ? 'Hide channels' : 'Show channels'}
+    aria-label={navShown ? 'Hide channels' : 'Show channels'}
+    aria-controls="nav"
+    aria-expanded={navShown}
+    onclick={toggleNav}
   >
-    <UsersRound class="pointer-events-none" />
+    {#if navFits.current}<PanelLeft size={20} aria-hidden="true" />{:else}<Menu size={20} aria-hidden="true" />{/if}
   </button>
-  <button
-    aria-label="sidemenu-button"
-    title="Toggle Menu"
-    class="ml-2 p-2 float-left"
-    onclick={() => {
-      if ($sidemenu) $sidemenu.dataset.open = $sidemenu.dataset.open === 'true' ? 'false' : 'true';
-    }}
-  >
-    <Menu class="pointer-events-none" />
-  </button>
+  <div class="open">{@render children?.()}</div>
+  {#if $connected === false}
+    <!-- ConnectionBanner reads it out -->
+    <span class="offline">Offline</span>
+  {/if}
   {#if updateAvailable}
-    <button title="Update" class="p-2 float-right" onclick={updateAndDownload}>
-      <Download color="rgb(71, 152, 71)" />
+    <button type="button" class="update" title="Download and install the update" aria-disabled={updating} onclick={updateAndDownload}>
+      <Download size={16} aria-hidden="true" />
+      <span aria-live="polite">{updating ? 'Updating…' : 'Update'}</span>
     </button>
   {/if}
-</div>
+  {@render actions?.()}
+  {#if $appearance?.devTools}
+    <button
+      type="button"
+      class="icon-btn"
+      title="Developer tools"
+      aria-label="Developer tools"
+      aria-pressed={devtools.open}
+      onclick={() => (devtools.open ? devtools.close() : (devtools.open = true))}
+    >
+      <Wrench size={20} aria-hidden="true" />
+    </button>
+  {/if}
+</header>
+{#if updateFailed}
+  <Dialog title="The update could not be installed" onclose={() => (updateFailed = false)}>
+    {#snippet children(close)}
+      <p>Try again later.</p>
+      <div class="acts"><button type="button" class="plain" onclick={close}>Close</button></div>
+    {/snippet}
+  </Dialog>
+{/if}
+
+<style>
+  .topbar {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: var(--bar-h);
+    padding: 0 8px;
+    background: var(--higher-color);
+    border-bottom: 1px solid var(--rule);
+  }
+  .open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .topbar :global(.icon-btn) {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    background: none;
+    border: 0;
+    border-radius: var(--radius);
+    color: var(--muted);
+    transition:
+      background-color 0.12s var(--ease-out),
+      color 0.12s var(--ease-out);
+  }
+  .topbar :global(.icon-btn:hover),
+  .topbar :global(.icon-btn[aria-pressed='true']) {
+    background: var(--background-hover);
+    color: var(--text-color);
+  }
+  .offline {
+    flex: none;
+    padding: 0 6px;
+    border: 1px solid var(--danger);
+    border-radius: var(--radius-sm);
+    color: var(--danger);
+    font-size: var(--fs-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 20px;
+    text-transform: uppercase;
+  }
+  .update {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    border-radius: var(--radius);
+    font-size: var(--fs-label);
+    font-weight: 700;
+  }
+  .update[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+</style>

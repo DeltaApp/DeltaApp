@@ -1,29 +1,59 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default Capabilities",
-  "windows": ["main", "message_overlay"],
+  "description": "Default capabilities of the main window. Nothing that makes requests is here, as src/servers.rs decides which servers the page may talk to, and nothing that takes a path: on Windows that can name another computer. So no core:default or opener:default.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
-    "core:default",
-    {
-      "identifier": "http:default",
-      "allow": [
-        {
-          "url": "https://api.deltaapp.net/*"
-        }
-      ]
-    },
-    "keyring:allow-all",
+    "core:event:default",
+    "core:webview:default",
+    "core:window:default",
+    "core:window:allow-set-badge-count",
+    "deep-link:default",
     "notification:default",
     "os:default",
-    "opener:default",
+    "opener:allow-default-urls",
     {
       "identifier": "opener:allow-open-url",
       "allow": [
         {
           "url": "deltaapp://open/*"
+        },
+        {
+          "url": "https://deltaapp.net/donate"
         }
       ]
-    }
+    },
+    "allow-server-add",
+    "allow-server-remove",
+    "allow-auth-login",
+    "allow-auth-register",
+    "allow-auth-refresh",
+    "allow-auth-logout",
+    "allow-metrics-enabled",
+    "allow-metrics-inc",
+    "allow-metrics-set",
+    "allow-metrics-observe",
+    "allow-signal-open",
+    "allow-signal-register",
+    "allow-signal-replenish",
+    "allow-signal-rotate-signed",
+    "allow-signal-has-session",
+    "allow-signal-process-bundle",
+    "allow-signal-encrypt",
+    "allow-signal-decrypt",
+    "allow-signal-identity-of",
+    "allow-signal-own-identity",
+    "allow-signal-trust-identity",
+    "allow-signal-forget-device",
+    "allow-signal-forget-read",
+    "allow-signal-vault-get",
+    "allow-signal-vault-put",
+    "allow-signal-vault-delete",
+    "allow-signal-wipe",
+    "allow-create-notification-window",
+    "allow-update-available",
+    "allow-update-application"
   ]
 }

@@ -10,8 +10,8 @@ export const blockQuote: ParserRule = extend(
 
     parse: function (capture, parse, state) {
       const all = capture[0];
-      const isBlock = Boolean(/^ *>>> ?/.exec(all));
-      const removeSyntaxRegex = isBlock ? /^ *>>> ?/ : /^ *> ?/gm;
+      const isBlock = Boolean(/^[ \v]*>>>[ \v]?/.exec(all));
+      const removeSyntaxRegex = isBlock ? /^[ \v]*>>>[ \v]?/ : /^[ \v]*>[ \v]?/gm;
       const content = all.replace(removeSyntaxRegex, '');
 
       return {

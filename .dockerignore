@@ -1,0 +1,12 @@
+# only what the web app is built from
+*
+!src
+!docs/openapi.yaml
+!static
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!sveltekit.config.js
+!vite.config.ts
+!tsconfig.json
+!nginx.conf

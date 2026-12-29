@@ -4,29 +4,32 @@
   import { listen } from '@tauri-apps/api/event';
   import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
   import { writable } from 'svelte/store';
+  import { describeMessage } from '$lib/a11y';
   import parse from '$lib/components/app/message/parser/index';
-  import { goto } from '$app/navigation';
-  import { isTauri } from '@tauri-apps/api/core';
   import AstTree from '$lib/components/app/message/ASTTree.svelte';
+  import UserAvatar from '$lib/components/app/UserAvatar.svelte';
+  import UserName from '$lib/components/app/UserName.svelte';
   import type { IMessage } from '$lib/types/delta';
 
   const currentWindow = getCurrentWebviewWindow();
-  const message = writable<IMessage>();
-  let bar: HTMLDivElement;
+  const message = writable<IMessage | undefined>();
+  let bar = $state<HTMLDivElement>();
   let timeout: NodeJS.Timeout;
+  let hiding: NodeJS.Timeout;
 
   onMount(() => {
-    if (!isTauri()) return goto('/');
-
     currentWindow.emitTo('message_overlay', 'ready');
 
     listen<IMessage>('message', (event) => {
       message.set(event.payload);
+      // here and not in the window that sent it: that one is loaded again when someone signs out, and forgets its timers
+      clearTimeout(hiding);
+      hiding = setTimeout(() => message.set(undefined), 15 * 1000);
       if (!bar) return;
       bar.style.animation = 'none';
       if (timeout) clearTimeout(timeout);
       timeout = setTimeout(() => {
-        bar.style.animation = '';
+        if (bar) bar.style.animation = '';
       }, 10);
     });
 
@@ -44,60 +47,92 @@
         channelId: $message.channelId,
         guildId: $message.guildId,
       });
-    currentWindow.hide();
+    message.set(undefined);
     if (bar) bar.style.animation = 'none';
   }
 
-  function message_content() {
-    const content = $message?.content?.trim();
-    if (!content) return '';
-    return content.substring(0, 37) + (content.length > 37 ? '...' : '');
-  }
-
-  let date = new Date($message?.createdAt || Date.now());
-  let shortTime = date.toLocaleTimeString(undefined, { timeStyle: 'short' });
+  const date = $derived(new Date($message?.createdAt || Date.now()));
+  const shortTime = $derived(date.toLocaleTimeString(undefined, { timeStyle: 'short', hourCycle: 'h23' }));
 </script>
 
-<button class="w-full h-full" {onclick}>
+<!-- its label is all a screen reader says, so that has the text as well -->
+<button class="card" {onclick} aria-label={$message && `${describeMessage($message)}, open mention`}>
   {#if $message}
-    <div class="w-full inline-flex items-center justify-start mx-auto pt-1">
-      <img
-        src={$message.author.avatar || 'https://api.deltaapp.net/images/delta-0.png'}
-        alt={$message.author.username}
-        height="40"
-        width="40"
-        class="rounded-full select-none max-w-40px max-h-40px"
-        loading="eager"
-      />
-      <h3 class="ml-10px">
-        <span class="text-gray-200 text-lg cursor-pointer hover:underline">
-          {$message.author.username}
-        </span>
-        <time class="text-gray-600 dark:text-gray-400 text-xs pointer-events-none">
-          {date.toDateString()}
-          {shortTime}
-        </time>
-      </h3>
+    <div class="head">
+      <UserAvatar author={$message.author} size={24} />
+      <span class="name"><UserName user={$message.author} /></span>
+      <!-- beside the name, as a long one would push it out of sight -->
+      {#if $message.unverified}<span class="unproven">not confirmed</span>{/if}
+      <time class="tnum" datetime={Number.isNaN(date.getTime()) ? undefined : date.toISOString()}>{shortTime}</time>
     </div>
-
-    <div class="px-2px">
-      {#each parse(message_content()) as chunk, i (i)}
-        <AstTree parse={chunk} />
-      {/each}
+    <!-- a click anywhere opens the message: a link in it must not lead this window to another page, where nothing waits for mentions -->
+    <div class="text" inert>
+      <!-- one that cannot be drawn must not leave an error page in this window, over all mentions after it -->
+      {#key $message}
+        <svelte:boundary>
+          <!-- all of it: cut in the middle, a spoiler has no end and stands there as text -->
+          {#each parse($message.content?.trim() ?? '', $message.mentions) as chunk, i (i)}
+            <AstTree parse={chunk} />
+          {/each}
+          {#snippet failed()}{/snippet}
+        </svelte:boundary>
+      {/key}
     </div>
   {/if}
 </button>
-<div bind:this={bar} class="progress-bar h-2px bg-blue-500 bottom-0" style="animation: none;"></div>
+<div bind:this={bar} class="progress-bar" style="animation: none;"></div>
 
 <style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    padding: 10px 12px;
+    background: none;
+    border: 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  .unproven,
+  time {
+    flex: none;
+    color: #a1a3ab;
+    font-size: var(--fs-label);
+  }
+  .text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: var(--fs-ui);
+    overflow-wrap: anywhere;
+  }
   @keyframes fillProgress {
     to {
       width: 100%;
     }
   }
-
   .progress-bar {
+    height: 2px;
     width: 0%;
+    background: #ff6b1a;
     animation: fillProgress 15s linear forwards;
   }
 </style>

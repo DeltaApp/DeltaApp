@@ -3,11 +3,8 @@ import { SubtextRegex } from '../regex';
 
 export const subtext: ParserRule = {
   order: SimpleMarkdown.defaultRules.heading.order - 0.5,
-  match: function (source, state) {
-    if (state.prevCapture === null || state.prevCapture.slice(-1)[0] === '\n') {
-      return SubtextRegex.exec(source);
-    }
-    return null;
+  match: function (source, _state, prevSource) {
+    return /^$|\n$/.test(prevSource) ? SubtextRegex.exec(source) : null;
   },
   parse: function (capture, parse, state) {
     return {

@@ -1,0 +1,18 @@
+# What Cloudflare Pages sends with the web app: the same as nginx.conf, which says why (docs/SERVERS.md, "Hosting the web app").
+# When two rules fit, both policies count. No Cache-Control: Pages answers with the page for a file that isn't there, and a
+# browser would keep that under the name of the file.
+
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+  Permissions-Policy: camera=(), geolocation=(), microphone=()
+
+/_app/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+
+/tfjs-wasm/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+
+/theme-init.js
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'

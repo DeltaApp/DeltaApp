@@ -1,57 +1,293 @@
-@import url('https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+/*
+  Custody Log world.
+  The seven legacy variables below are a public contract (the `appearance.css`
+  setting overrides them); every new token derives from or sits beside them.
+*/
 
 :root {
-  --background-color: #111111;
-  --other-background: #eeeeee;
-  --background-hover: #808080;
-  --higher-color: #323232;
-  --text-color: white;
-  --link-color: #60a5fa;
-  --link-hover: #1919e1;
+  color-scheme: dark;
+
+  /* legacy contract */
+  --background-color: #14151a; /* ground */
+  --higher-color: #1c1e24; /* raised: rail, header, composer, code */
+  --background-hover: #262932;
+  --other-background: #d9d7d0; /* inverse */
+  --text-color: #ecebe6;
+  --link-color: #ffa467;
+  --link-hover: #ffc9a3;
+
+  /* custody tokens */
+  --accent: #ff6b1a;
+  --accent-ink: #160b04;
+  --accent-text: #ff8a47;
+  --muted: #a1a3ab;
+  --rule: #343741;
+  --danger: #ff7a7a;
+  --danger-fill: #8f1f24;
+  --ok: #62d394;
+
+  --font-sans: 'Public Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+
+  /* type ramp (DESIGN.md typography) */
+  --fs-label: 12px;
+  --fs-ui: 14px;
+  --fs-body: 15px;
+  --fs-h3: 16px;
+  --fs-h2: 19px;
+  --fs-h1: 22px;
+  --fs-display: 24px;
+
+  --bar-h: 48px;
+  --servers-w: 72px;
+  --servers-shade: 80%; /* how much of the ground is left in the server rail, the rest is black */
+  --rail-w: 240px;
+  --lane-w: 48px;
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root .light {
-  --background-color: #eeeeee;
-  --background-hover: #cccccc;
-  --other-background: #111111;
+  color-scheme: light;
+
+  --background-color: #eceef1;
   --higher-color: #ffffff;
-  --text-color: #323232;
-  --link-color: #2f2fff;
-  --link-hover: #0000ff;
+  --background-hover: #dfe2e7;
+  --other-background: #1a1c21;
+  --text-color: #1a1c21;
+  --link-color: #a33600;
+  --link-hover: #7a2800;
+
+  --accent: #c23d00;
+  --accent-ink: #ffffff;
+  --accent-text: #b03600;
+  --accent-soft: color-mix(in oklab, var(--accent) 12%, var(--background-color));
+  --muted: #555963;
+  --rule: #c6c9d0;
+  --danger: #b3191f;
+  --danger-fill: #b3191f;
+  --ok: #17703d;
+  --servers-shade: 93%;
+}
+
+/*
+  Pink, on s.ily.cat only (static/theme-init.js sets the class). On the body, like people's own colours, which still win:
+  accent-soft and the spoiler follow them here, --servers-ground and --code-ground in applyAppearance().
+  Every pair of text and ground is checked in tests/pink.test.mts.
+*/
+.pink body {
+  --background-color: #4a0529;
+  --higher-color: #840a4a;
+  --background-hover: #640739;
+  --other-background: #f472b6;
+  --text-color: #fff0f7;
+  --link-color: #f9a8d4;
+  --link-hover: #fcd3e8;
+
+  --accent: #f472b6;
+  --accent-ink: #3a0621;
+  --accent-soft: var(--background-color);
+  --accent-text: #f9a8d4;
+  --muted: #eeb2cf;
+  --rule: #e06aa6;
+  --danger: #ffc2b0;
+  --danger-fill: #c42e10;
+  --ok: #8be0a8;
+  --servers-shade: 72%;
+  --code-ground: #35031e;
+  --spoiler-ground: var(--background-hover);
+}
+
+.pink body.light {
+  --background-color: #fdf0f7;
+  --higher-color: #f9a8d4;
+  --background-hover: #fbcfe8;
+  --other-background: #840a4a;
+  --text-color: #33061d;
+  --link-color: #840a4a;
+  --link-hover: #640739;
+
+  --accent: #840a4a;
+  --accent-ink: #ffffff;
+  --accent-soft: var(--background-color);
+  --accent-text: #840a4a;
+  --muted: #74284f;
+  --rule: #b2357a;
+  --danger: #7d0d00;
+  --danger-fill: #b3191f;
+  --ok: #14532d;
+  --servers-shade: 93%;
+  --servers-ground: #f472b6; /* the old ground, no mix with black makes it */
+  --code-ground: #ffffff;
+}
+
+/* the two code colours of github's themes that are too faint on these grounds */
+.pink body .hljs-section {
+  color: #79c0ff;
+}
+.pink body.light .hljs-section {
+  color: #005cc5;
+}
+.pink body.light :is(.hljs-built_in, .hljs-symbol) {
+  color: #a84300;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  font-family: 'Comic Neue', 'Comic Sans MS', 'Comic Sans', sans-serif;
-  font-size: large;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  font-optical-sizing: auto;
+  // here and not on :root, as people's own accent and ground are on the body
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, var(--background-color));
   background: var(--background-color);
   color: var(--text-color);
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+  // overflow-y: hidden;
+}
+
+/* The chat screens (channels and direct messages) scroll inside their own panes and lock the page itself.
+   The class is set by lockPageScroll() while one of them is mounted; every other page scrolls as usual. */
+html.chat-lock,
+html.chat-lock body {
+  height: var(--app-h, 100dvh);
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
 }
 
 a {
-  text-decoration: underline;
   color: var(--link-color);
-  transition: color 0.3s ease;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+  transition: color 0.15s var(--ease-out);
   &:hover {
     color: var(--link-hover);
   }
 }
 
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* tabular figures wherever numbers line up */
+time,
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+}
+
+/* scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted) 55%, transparent) transparent;
+}
+
 ::-webkit-scrollbar {
-  width: 3px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
   background: transparent;
-  &:hover {
-    background: color-mix(in oklab, var(--background-color) 90%, var(--other-background) 10%);
-  }
 }
 
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--other-background) 70%, var(--higher-color) 30%);
-  border-radius: 1rem;
+  background: color-mix(in oklab, var(--muted) 50%, transparent);
+  border-radius: 0;
+  &:hover {
+    background: var(--muted);
+  }
 }
 
+/* inline mention, shared by the parser output and composer */
+.mention {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+/* the soft accent is the page itself on pink; :where() so that a component's own .mention still wins */
+:where(.pink) .mention {
+  background: var(--higher-color);
+}
+
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: var(--radius);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* keyframes kept for existing components (context menu, jump-to-message) */
 @keyframes enter {
   0% {
     opacity: var(--tw-enter-opacity, 1);
@@ -70,23 +306,156 @@ a {
   }
 }
 
+/* jump-to-message: two accent pulses, then settle */
 @keyframes color-pulse {
-  0% {
-    background-color: var(--background-hover);
+  0%,
+  50% {
+    background-color: var(--accent-soft);
   }
-  20% {
-    background-color: var(--background-color);
-  }
-  40% {
-    background-color: var(--background-hover);
-  }
-  60% {
-    background-color: var(--background-color);
-  }
-  80% {
-    background-color: var(--background-hover);
+  25%,
+  75% {
+    background-color: color-mix(in oklab, var(--accent) 30%, var(--background-color));
   }
   100% {
-    background-color: var(--background-color);
+    background-color: transparent;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- auth ---- */
+.auth-panel {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  background: var(--higher-color);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  border-top: 4px solid var(--accent);
+}
+
+.auth-panel > header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.auth-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--fs-ui);
+  & > label {
+    font-weight: 600;
+  }
+  & > input[type='text'],
+  & > input[type='password'] {
+    background: var(--background-color);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    min-height: 44px;
+    &::placeholder {
+      color: var(--muted);
+      opacity: 0.8;
+    }
+    &:hover {
+      border-color: var(--muted);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 0;
+      border-color: var(--accent);
+    }
+    &:user-invalid {
+      border-color: var(--danger);
+    }
+  }
+  & > small {
+    color: var(--muted);
+  }
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-ui);
+  & input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  min-height: 44px;
+  padding: 0 18px;
+  font-weight: 700;
+  transition:
+    background-color 0.15s var(--ease-out),
+    filter 0.15s var(--ease-out);
+  &:hover:not(:disabled, [aria-disabled='true']) {
+    filter: brightness(1.1);
+  }
+  &:active:not(:disabled, [aria-disabled='true']) {
+    filter: brightness(0.95);
+  }
+  &:is(:disabled, [aria-disabled='true']) {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}
+
+.btn-link {
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  color: var(--link-color);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  &:hover {
+    color: var(--link-hover);
+  }
+}
+
+.form-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  color: var(--danger);
+  font-size: var(--fs-ui);
+}
+
+/* for fingers. The rules of the components would count more */
+@media (pointer: coarse) {
+  [role='menuitem'],
+  dialog button,
+  dialog fieldset label,
+  .outbox button,
+  .notice-bar button,
+  .members-head .shut,
+  .btn-link {
+    min-height: 44px !important;
+  }
+  .members-head .shut {
+    width: 44px !important;
   }
 }

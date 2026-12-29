@@ -1,3 +1,7 @@
+import { DOMAIN } from '../../../../address';
+
+// `\v` stands for a tab, see `parser`
+
 /**
  * Matches block quotes in two formats:
  * 1. Single line: ">>> text"
@@ -5,7 +9,7 @@
  *
  * @example >>> This is a block quote
  */
-export const BlockQuoteRegex = /^( *>>> ([\s\S]*))|^( *> [^\n]*(\n *> [^\n]*)*\n?)/;
+export const BlockQuoteRegex = /^([ \v]*>>>[ \v]([\s\S]*))|^([ \v]*>[ \v][^\n]*(\n[ \v]*>[ \v][^\n]*)*\n?)/;
 
 /**
  * Matches code blocks with optional language specification.
@@ -14,7 +18,7 @@ export const BlockQuoteRegex = /^( *>>> ([\s\S]*))|^( *> [^\n]*(\n *> [^\n]*)*\n
  * const example = "code";
  * ```
  */
-export const CodeBlockRegex = /^```(([a-z0-9_+\-.#]+?)\n+)?\n*([^]+?)\n*```/i;
+export const CodeBlockRegex = /^```(([a-z0-9_+\-.#]+?)\n)?([^]+?)```/i;
 
 /**
  * Matches the ¯\_(ツ)_/¯ emoticon.
@@ -38,17 +42,10 @@ export const StrikeThroughRegex = /^~~([\s\S]+?)~~(?!_)/;
 /**
  * Matches plain text content in messages.
  *
- * This regex is designed to capture text up to certain delimiters
- * like punctuation, newlines, or specific patterns.
+ * It goes up to the next sign that another rule can start with, so a new rule may need one more here. Every stop costs a try of
+ * all rules, so it must not stop at each emoji or letter of another alphabet.
  */
-export const TextRegex = /^[\s\S]+?(?=[^0-9A-Za-z\s]|\n\n|\n|\w+:\S|$)/;
-
-/**
- * Matches Discord timestamp mentions.
- *
- * @example <t:123456> or <t:123456:t> for specific formats
- */
-export const TimestampRegex = /^<t:(-?\d+)(?::(R|t|T|d|D|f|F))?>/;
+export const TextRegex = /^[\s\S]+?(?=[\\*_~|`<>#@¯\n-]|https?:\/\/|$)/;
 
 /**
  * Matches markdown headings (H1-H3 level).
@@ -57,25 +54,25 @@ export const TimestampRegex = /^<t:(-?\d+)(?::(R|t|T|d|D|f|F))?>/;
  * @example ## Subheading
  * @example ### Subsubheading
  */
-export const HeadingRegex = /^(#{1,3}) +([^\n]+?)(\n|$)/;
+export const HeadingRegex = /^(#{1,3})[ \v]+([^\n]+?)(\n|$)/;
 
 /**
  * Matches subtext in markdown headings.
  *
  * @example -# Subtext
  */
-export const SubtextRegex = /^-# +([^\n]+?)(\n|$)/;
+export const SubtextRegex = /^-#[ \v]+([^\n]+?)(\n|$)/;
 
 /**
  * Matches stupid "subsubtext" in markdown headings.
  *
  * @example --# Smol Text
  */
-export const SmoltextRegex = /^--# +([^\n]+?)(\n|$)/;
+export const SmoltextRegex = /^--#[ \v]+([^\n]+?)(\n|$)/;
 
 /**
  * Matches user mentions in the format <@username> or <@id>
  *
- * @example <@noro> or <@u1234567890>
+ * @example <@noro>, <@noro@b.example> or <@u1234567890>
  */
-export const UserMentionRegex = /^<@(\w+)>/;
+export const UserMentionRegex = new RegExp(`^<@([\\w.-]+(?:@${DOMAIN})?)>`);
