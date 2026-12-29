@@ -46,11 +46,7 @@
     // the root layout only ever sets custom variables, so clear them here too
     for (const key of Object.keys($appearance?.css ?? {}))
       document.documentElement.style.removeProperty(key);
-    appearance.update((a) => ({
-      sideMenuPinned: a?.sideMenuPinned,
-      scanImages: a?.scanImages,
-      devTools: a?.devTools,
-    }));
+    appearance.update((a) => ({ sideMenuPinned: a?.sideMenuPinned, scanImages: a?.scanImages, devTools: a?.devTools }));
     theme.set(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   }
 </script>
@@ -76,24 +72,12 @@
     <fieldset class="choices">
       <legend class="sr-only">Theme</legend>
       <label class={['choice', { on: $theme === 'dark' }]}>
-        <input
-          type="radio"
-          name="theme"
-          value="dark"
-          checked={$theme === 'dark'}
-          onchange={() => theme.set('dark')}
-        />
+        <input type="radio" name="theme" value="dark" checked={$theme === 'dark'} onchange={() => theme.set('dark')} />
         <Moon size={18} aria-hidden="true" />
         <span>Dark</span>
       </label>
       <label class={['choice', { on: $theme === 'light' }]}>
-        <input
-          type="radio"
-          name="theme"
-          value="light"
-          checked={$theme === 'light'}
-          onchange={() => theme.set('light')}
-        />
+        <input type="radio" name="theme" value="light" checked={$theme === 'light'} onchange={() => theme.set('light')} />
         <Sun size={18} aria-hidden="true" />
         <span>Light</span>
       </label>
@@ -147,17 +131,17 @@
       <span>
         <strong>Check images on this device</strong>
         <small>
-          Images in messages are classified by a model that runs in this app, nothing is uploaded
-          for it, and flagged images are blurred until you choose to show them. GIFs are checked on
-          their first frame. Images from servers that don't allow it can't be checked and stay
-          covered as well. The first check downloads the 2.7 MB model from the app itself and keeps
-          it.
+          Images in messages are classified by a model that runs in this app, nothing is uploaded for
+          it, and flagged images are blurred until you choose to show them. GIFs are checked on their
+          first frame. Images from servers that don't allow it can't be checked and stay covered
+          as well. The first check downloads the 2.7 MB model from the app itself and keeps it.
         </small>
       </span>
       <input
         type="checkbox"
         checked={!!$appearance?.scanImages}
-        onchange={(e) => appearance.update((a) => ({ ...a, scanImages: e.currentTarget.checked }))}
+        onchange={(e) =>
+          appearance.update((a) => ({ ...a, scanImages: e.currentTarget.checked }))}
       />
     </label>
   </section>
@@ -180,10 +164,7 @@
     <label class="row">
       <span>
         <strong>Developer tools</strong>
-        <small
-          >Adds a button above the chat that lists what the server sends, event by event. For people
-          who build or debug Delta.</small
-        >
+        <small>Adds a button above the chat that lists what the server sends, event by event. For people who build or debug Delta.</small>
       </span>
       <input
         type="checkbox"

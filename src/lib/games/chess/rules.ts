@@ -100,8 +100,7 @@ export class Position {
 
   constructor(fen = START) {
     const [rows, turn, rights, passant, half = '0', full = '1'] = fen.trim().split(/\s+/);
-    for (let rank = 0; rank < 8; rank++)
-      for (let file = 0; file < 8; file++) this.board[squareAt(file, rank)] = 0;
+    for (let rank = 0; rank < 8; rank++) for (let file = 0; file < 8; file++) this.board[squareAt(file, rank)] = 0;
 
     const ranks = rows.split('/');
     if (ranks.length !== 8) throw new Error('FEN: not 8 ranks');
@@ -111,17 +110,13 @@ export class Position {
         const type = LETTERS.indexOf(letter.toLowerCase());
         if (/[1-8]/.test(letter)) file += Number(letter);
         else if (type < PAWN || file > 7) throw new Error('FEN: a rank is wrong');
-        else if (type === PAWN && (i === 0 || i === 7))
-          throw new Error('FEN: a pawn on the last rank');
-        else
-          this.put(squareAt(file++, 7 - i), pieceOf(letter === letter.toLowerCase() ? 1 : 0, type));
+        else if (type === PAWN && (i === 0 || i === 7)) throw new Error('FEN: a pawn on the last rank');
+        else this.put(squareAt(file++, 7 - i), pieceOf(letter === letter.toLowerCase() ? 1 : 0, type));
       }
       if (file !== 8) throw new Error('FEN: a rank is not 8 long');
     });
     for (const side of [0, 1] as const) {
-      const kings = this.squares
-        .subarray(side * 16, side * 16 + this.counts[side])
-        .filter((s) => typeOf(this.board[s]) === KING);
+      const kings = this.squares.subarray(side * 16, side * 16 + this.counts[side]).filter((s) => typeOf(this.board[s]) === KING);
       if (kings.length !== 1) throw new Error('FEN: not one king each');
       this.kings[side] = kings[0];
     }
@@ -139,24 +134,16 @@ export class Position {
     ] as const) {
       const side = right > 2 ? 1 : 0;
       if (!rights?.includes(letter)) continue;
-      if (this.board[king] === pieceOf(side, KING) && this.board[rook] === pieceOf(side, ROOK))
-        this.rights |= right;
+      if (this.board[king] === pieceOf(side, KING) && this.board[rook] === pieceOf(side, ROOK)) this.rights |= right;
     }
     this.lo ^= KEYS_LO[RIGHTS_KEY | this.rights];
     this.hi ^= KEYS_HI[RIGHTS_KEY | this.rights];
     const target = squareNamed(passant ?? '');
     const pawn = target + (this.turn ? 16 : -16);
-    if (
-      target &&
-      rankOf(target) === (this.turn ? 2 : 5) &&
-      !this.board[target] &&
-      this.board[pawn] === pieceOf(this.other, PAWN)
-    )
-      this.setPassant(target);
+    if (target && rankOf(target) === (this.turn ? 2 : 5) && !this.board[target] && this.board[pawn] === pieceOf(this.other, PAWN)) this.setPassant(target);
     this.half = Math.max(0, Math.trunc(Number(half)) || 0);
     this.offset = (Math.max(1, Math.trunc(Number(full)) || 1) - 1) * 2 + this.turn;
-    if (this.attacked(this.kings[this.other], this.turn))
-      throw new Error('FEN: the king of the side that just moved is in check');
+    if (this.attacked(this.kings[this.other], this.turn)) throw new Error('FEN: the king of the side that just moved is in check');
   }
 
   get other(): Side {
@@ -194,8 +181,7 @@ export class Position {
     const { board } = this;
     const own = 8 << by;
     const back = by ? 16 : -16;
-    if (board[square + back - 1] === (own | PAWN) || board[square + back + 1] === (own | PAWN))
-      return true;
+    if (board[square + back - 1] === (own | PAWN) || board[square + back + 1] === (own | PAWN)) return true;
     for (let i = 0; i < 8; i++) if (board[square + JUMPS[i]] === (own | KNIGHT)) return true;
     for (let i = 0; i < 8; i++) {
       const step = LINES[i];
@@ -234,8 +220,7 @@ export class Position {
           if (row === last) at = this.promote(out, at, from | (one << 8), loud);
           else {
             out[at++] = from | (one << 8);
-            if (row === first && board[one + forward] === 0)
-              out[at++] = from | ((one + forward) << 8) | (TWO_STEPS << 19);
+            if (row === first && board[one + forward] === 0) out[at++] = from | ((one + forward) << 8) | (TWO_STEPS << 19);
           }
         }
         for (let to = one - 1; to <= one + 1; to += 2) {
@@ -273,13 +258,7 @@ export class Position {
       if (rights & 1 && !board[king + 1] && !board[king + 2] && !this.attacked(king + 1, them)) {
         out[at++] = king | ((king + 2) << 8) | (CASTLING << 19);
       }
-      if (
-        rights & 2 &&
-        !board[king - 1] &&
-        !board[king - 2] &&
-        !board[king - 3] &&
-        !this.attacked(king - 1, them)
-      ) {
+      if (rights & 2 && !board[king - 1] && !board[king - 2] && !board[king - 3] && !this.attacked(king - 1, them)) {
         out[at++] = king | ((king - 2) << 8) | (CASTLING << 19);
       }
     }
@@ -474,12 +453,7 @@ export class Position {
     const { past, lo, hi } = this;
     let times = 0;
     for (let i = this.made - 4, end = Math.max(0, this.made - this.half); i >= end; i -= 2) {
-      if (
-        past[i * STRIDE + 3] === lo &&
-        past[i * STRIDE + 4] === hi &&
-        (i >= start || ++times === 2)
-      )
-        return true;
+      if (past[i * STRIDE + 3] === lo && past[i * STRIDE + 4] === hi && (i >= start || ++times === 2)) return true;
     }
     return false;
   }

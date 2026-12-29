@@ -40,16 +40,10 @@ export const changes = emitter<Change>();
 /** Take over a change: pushed by the server, or made by this tab, as the socket can be down while requests work. */
 export function applyChange(change: Change) {
   currentUser.update((me) => me && changeSelf(me, change));
-  members.update((all) =>
-    Object.fromEntries(
-      Object.entries(all).map(([id, list]) => [id, changeMembers(list, id, change)]),
-    ),
-  );
+  members.update((all) => Object.fromEntries(Object.entries(all).map(([id, list]) => [id, changeMembers(list, id, change)])));
   if (change.op === WebSocketOP.USER_UPDATE) {
     const { d: user } = change;
-    messages.update((all) =>
-      all.map((m) => (m.author.id === user.id ? { ...m, author: { ...m.author, ...user } } : m)),
-    );
+    messages.update((all) => all.map((m) => (m.author.id === user.id ? { ...m, author: { ...m.author, ...user } } : m)));
     changePeer(user);
   }
   changes.emit(change);
@@ -61,10 +55,7 @@ export async function loadSelf(fetchFn?: typeof fetch): Promise<{ status: number
     changes,
     async () => {
       const res = await authFetch(apiUrl('/users/@me'), {}, fetchFn).catch(() => undefined);
-      return {
-        status: res?.status ?? 0,
-        user: res?.ok ? self(await res.json().catch(console.error)) : undefined,
-      };
+      return { status: res?.status ?? 0, user: res?.ok ? self(await res.json().catch(console.error)) : undefined };
     },
     ({ status, user }, change) => ({ status, user: user && changeSelf(user, change) }),
   );
@@ -77,9 +68,7 @@ export async function loadMembers(guildId: string, fetchFn?: typeof fetch): Prom
   const people = await withChanges<IUser[] | undefined>(
     changes,
     async () => {
-      const res = await authFetch(apiUrl(`/guilds/${guildId}/members`), {}, fetchFn).catch(
-        console.error,
-      );
+      const res = await authFetch(apiUrl(`/guilds/${guildId}/members`), {}, fetchFn).catch(console.error);
       const body = res?.ok ? await res.json().catch(console.error) : undefined;
       return body?.members && list(body.members, user);
     },
@@ -99,10 +88,7 @@ export async function catchUp(guildId: string | undefined) {
   changes.emit({ op: WebSocketOP.HELLO, d: undefined }); // what is being loaded right now may be from before the gap
   const { user } = await loadSelf();
   // a server we are not in any more has no list for us
-  const list =
-    !guildId ||
-    !get(currentUser)?.guilds.some((g) => g.id === guildId) ||
-    (await loadMembers(guildId));
+  const list = !guildId || !get(currentUser)?.guilds.some((g) => g.id === guildId) || (await loadMembers(guildId));
   if (!(user && list) && turn === asked) setTimeout(() => turn === asked && catchUp(guildId), 5000);
 }
 export const stopCatchingUp = () => void asked++;

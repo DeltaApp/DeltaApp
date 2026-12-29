@@ -61,14 +61,12 @@ type Node = { type: string; content?: unknown } & Record<string, unknown>;
 
 /** How many signs can open something. Those in a code block can't, but only one that is certain to be read as such is left out. */
 function signs(source: string) {
-  for (let code: RegExpExecArray | null; (code = CODE_FIRST.exec(source));)
-    source = source.slice(code[0].length);
+  for (let code: RegExpExecArray | null; (code = CODE_FIRST.exec(source)); ) source = source.slice(code[0].length);
   return source.split(SIGNS).length;
 }
 
 /** Characters that can't be seen, and ones that change the order of those around them. Emoji and Persian need the joiners. */
-const UNSEEN =
-  /[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]|(?<![\u0080-\uffff])[\u200c\u200d]|[\u200c\u200d](?![\u0080-\uffff])/g;
+const UNSEEN = /[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]|(?<![\u0080-\uffff])[\u200c\u200d]|[\u200c\u200d](?![\u0080-\uffff])/g;
 /** Code reads like what it copies, and that has the tabs it was sent with: `parser` hands them on as `\v`. */
 const codeText = (text: string) => text.replace(UNSEEN, '').replace(/\v/g, '\t');
 
@@ -83,18 +81,9 @@ function mergeText(nodes: Node[], depth = 0): Node[] {
   const out: Node[] = [];
   for (let n of nodes) {
     if (n.type === 'br') n = { type: 'text', content: '\n' };
-    else if (typeof n.content === 'string')
-      n = {
-        ...n,
-        content: n.type === 'text' ? n.content.replace(/\v/g, '    ') : codeText(n.content),
-      };
+    else if (typeof n.content === 'string') n = { ...n, content: n.type === 'text' ? n.content.replace(/\v/g, '    ') : codeText(n.content) };
     const last = out[out.length - 1];
-    if (
-      n.type === 'text' &&
-      last?.type === 'text' &&
-      typeof n.content === 'string' &&
-      typeof last.content === 'string'
-    ) {
+    if (n.type === 'text' && last?.type === 'text' && typeof n.content === 'string' && typeof last.content === 'string') {
       out[out.length - 1] = { ...last, content: last.content + n.content };
     } else if (Array.isArray(n.content)) {
       out.push({ ...n, content: mergeText(n.content as Node[], depth + 1) });
@@ -109,17 +98,7 @@ function pictures(text: string) {
   return n;
 }
 const pieces = (nodes: Node[]): number =>
-  nodes.reduce(
-    (sum, n) =>
-      sum +
-      (DOUBLE.includes(n.type) ? 2 : 1) +
-      (Array.isArray(n.content)
-        ? pieces(n.content)
-        : n.type === 'text'
-          ? pictures(String(n.content))
-          : 0),
-    0,
-  );
+  nodes.reduce((sum, n) => sum + (DOUBLE.includes(n.type) ? 2 : 1) + (Array.isArray(n.content) ? pieces(n.content) : n.type === 'text' ? pictures(String(n.content)) : 0), 0);
 
 /** The message as it was written. What stands between the first and the last `||` is hidden: every spoiler is in there. */
 function unparsed(source: string): Node[] {
@@ -139,9 +118,7 @@ function unparsed(source: string): Node[] {
 const parser = (written: string, mentions: Record<string, string> = {}): Node[] => {
   // the first two turn around everything after them, links and code too, so that it reads like something else
   const source = written.replace(/[\u202d\u202e\f\v]/g, '');
-  const people = Object.values(mentions ?? {})
-    .filter((name) => name.includes('@'))
-    .sort((a, b) => b.length - a.length);
+  const people = Object.values(mentions ?? {}).filter((name) => name.includes('@')).sort((a, b) => b.length - a.length);
   try {
     if (source.length <= MAX_LENGTH && signs(source) <= MAX_SIGNS) {
       // simple-markdown makes spaces of tabs, in code too. `\v` is a space for every rule as well, and it leaves those alone

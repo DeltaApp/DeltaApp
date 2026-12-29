@@ -10,8 +10,7 @@ const guild = new RegExp(`^(g\\d{1,20})(?:@(${DOMAIN}))?$`);
 export const isDomain = (text: string) => text.length <= 221 && domain.test(text);
 
 /** Whether a domain is `above` or belongs to it: whoever has a domain can make any number of names below it. */
-export const isBelow = (domain: string, above: string) =>
-  domain === above || domain.endsWith(`.${above}`);
+export const isBelow = (domain: string, above: string) => domain === above || domain.endsWith(`.${above}`);
 
 /** `domain`: the server lives there. `host`: all we know is a link to a website, which can have another name than its server. */
 export type Invite = { id: string; domain?: string; host?: string };
@@ -31,15 +30,12 @@ export function readInvite(text: string): Invite | undefined {
   if (typed) return { id: typed[1] };
   try {
     const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(input) ? input : `https://${input}`);
-    if (!['https:', 'http:', 'deltaapp:'].includes(url.protocol) || url.username || url.password)
-      return undefined;
-    const [, page, what] =
-      /^\/(join|channels)\/([^/]+)(?:\/[^/]+){0,2}\/?$/.exec(url.pathname) ?? [];
+    if (!['https:', 'http:', 'deltaapp:'].includes(url.protocol) || url.username || url.password) return undefined;
+    const [, page, what] = /^\/(join|channels)\/([^/]+)(?:\/[^/]+){0,2}\/?$/.exec(url.pathname) ?? [];
     const found = page && readAddress(decodeURIComponent(what));
     if (!found || found.domain) return found || undefined;
     // a link that opens the app names its server, and one without means Delta's own
-    const host =
-      url.protocol === 'deltaapp:' ? (url.searchParams.get('server') ?? 'deltaapp.net') : url.host;
+    const host = url.protocol === 'deltaapp:' ? (url.searchParams.get('server') ?? 'deltaapp.net') : url.host;
     return url.protocol === 'deltaapp:' && !isDomain(host) ? undefined : { ...found, host };
   } catch {
     return undefined;
@@ -49,21 +45,13 @@ export function readInvite(text: string): Invite | undefined {
 export const inviteLink = (web: string, address: string) => `${web}/join/${address}`;
 
 /** What people on any server need to join this one. */
-export const addressOf = (
-  g: { id: string; domain?: string; address?: string },
-  ownDomain: string,
-) => (g.domain ? g.address : `${g.id}@${ownDomain}`);
+export const addressOf = (g: { id: string; domain?: string; address?: string }, ownDomain: string) =>
+  g.domain ? g.address : `${g.id}@${ownDomain}`;
 
 /** Somebody's name in two parts. People from here have no domain, whatever their name looks like. */
-export function splitName({ username, domain }: { username: string; domain?: string }): {
-  name: string;
-  domain?: string;
-} {
+export function splitName({ username, domain }: { username: string; domain?: string }): { name: string; domain?: string } {
   if (!domain) return { name: username };
-  return {
-    name: username.endsWith(`@${domain}`) ? username.slice(0, -domain.length - 1) : username,
-    domain,
-  };
+  return { name: username.endsWith(`@${domain}`) ? username.slice(0, -domain.length - 1) : username, domain };
 }
 
 /**

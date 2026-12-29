@@ -29,14 +29,7 @@ export interface LocalMessage {
    */
   status: 'ok' | 'undecryptable' | 'identity' | 'device' | 'deleted' | 'expired';
   /** kept only while status is 'identity', so it can be read once the key is accepted (identityKey is the new key to trust) */
-  pending?: {
-    senderDeviceId: string;
-    type: number;
-    body: string;
-    identityKey?: string;
-    commitment?: string;
-    frankingTag?: string;
-  };
+  pending?: { senderDeviceId: string; type: number; body: string; identityKey?: string; commitment?: string; frankingTag?: string };
 }
 
 export class IdentityChangedError extends Error {
@@ -83,15 +76,8 @@ export interface Held {
  * message. Hand `attempt` back to `send`.
  */
 export class SendUncertainError extends ApiError {
-  constructor(
-    cause: Error,
-    public attempt: SendAttempt,
-  ) {
-    super(
-      cause instanceof ApiError ? cause.status : 0,
-      cause.message,
-      cause instanceof ApiError ? cause.body : undefined,
-    );
+  constructor(cause: Error, public attempt: SendAttempt) {
+    super(cause instanceof ApiError ? cause.status : 0, cause.message, cause instanceof ApiError ? cause.body : undefined);
     this.name = 'SendUncertainError';
   }
 }
@@ -99,9 +85,7 @@ export class SendUncertainError extends ApiError {
 /** The caller, or the server, names another person for this conversation than the one this device knows. */
 export class PeerChangedError extends Error {
   constructor() {
-    super(
-      'This conversation is with someone else, so the message was not sent. Open the chat again from the list.',
-    );
+    super('This conversation is with someone else, so the message was not sent. Open the chat again from the list.');
     this.name = 'PeerChangedError';
   }
 }
@@ -133,9 +117,7 @@ export interface Compared {
 }
 export class NoPeerDevicesError extends Error {
   constructor() {
-    super(
-      "This person hasn't set up encrypted messages yet. They have to open the Delta app once.",
-    );
+    super("This person hasn't set up encrypted messages yet. They have to open the Delta app once.");
     this.name = 'NoPeerDevicesError';
   }
 }
@@ -182,10 +164,7 @@ type Fetched = { newest: Mark; oldest?: Mark; floor?: Mark };
 
 /** What `decryptInto` needs of a message. */
 type Sealed = {
-  wire: Pick<
-    WireMessage,
-    'id' | 'channelId' | 'createdAt' | 'expiresAt' | 'commitment' | 'frankingTag'
-  > & { author: { id: string } };
+  wire: Pick<WireMessage, 'id' | 'channelId' | 'createdAt' | 'expiresAt' | 'commitment' | 'frankingTag'> & { author: { id: string } };
   env: { senderDeviceId: string; type: number; body: string };
 };
 
@@ -246,8 +225,7 @@ export function createDmService(o: DmServiceOptions) {
   // a file each, and some disks ignore case: two ids that end up in one would put one person's messages into the chat with another
   const docName = (channelId: string) => {
     // `dm-devices` is taken, see `readDevices`
-    if (!/^[a-z0-9]+$/.test(channelId) || channelId === 'devices')
-      throw new Error('This conversation does not exist.');
+    if (!/^[a-z0-9]+$/.test(channelId) || channelId === 'devices') throw new Error('This conversation does not exist.');
     return `dm-${channelId}`;
   };
 
@@ -260,14 +238,10 @@ export function createDmService(o: DmServiceOptions) {
       return [];
     }
   }
-  const byTime = (a: Mark, b: Mark) =>
-    a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+  const byTime = (a: Mark, b: Mark) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
   const live = (m: LocalMessage) => !m.expiresAt || Date.parse(m.expiresAt) > now();
   /** What is left of a message */
-  const mark = (
-    { id, channelId, authorId, createdAt, outgoing }: LocalMessage,
-    status: 'deleted' | 'expired',
-  ): LocalMessage => ({ id, channelId, authorId, createdAt, text: '', outgoing, status });
+  const mark = ({ id, channelId, authorId, createdAt, outgoing }: LocalMessage, status: 'deleted' | 'expired'): LocalMessage => ({ id, channelId, authorId, createdAt, text: '', outgoing, status });
   /** The server's time in one spelling, which sorts as text and leaves room for a line after it. Nothing for what is no time. */
   const dated = (at: unknown): string | undefined => {
     const t = typeof at === 'string' ? Date.parse(at) : NaN;
@@ -282,14 +256,10 @@ export function createDmService(o: DmServiceOptions) {
         return createdAt ? [{ ...w, createdAt }] : [];
       })
       .sort(byTime);
-  const own = <T>(all: Record<string, T>, key: string): T | undefined =>
-    Object.hasOwn(all, key) ? all[key] : undefined;
+  const own = <T>(all: Record<string, T>, key: string): T | undefined => (Object.hasOwn(all, key) ? all[key] : undefined);
   /** What the provider calls a message that it reads. It keeps the text of the last one: whoever takes a message away calls `forgetRead`. */
   const readName = ({ id, channelId }: { id: string; channelId: string }) => `${channelId}/${id}`;
-  async function writeChannel(
-    channelId: string,
-    messages: LocalMessage[],
-  ): Promise<LocalMessage[]> {
+  async function writeChannel(channelId: string, messages: LocalMessage[]): Promise<LocalMessage[]> {
     const ended = messages.filter((m) => !live(m));
     // first, so that when it fails the next try finds them again
     if (ended.length) await provider.forgetRead(ended.map(readName));
@@ -331,28 +301,21 @@ export function createDmService(o: DmServiceOptions) {
   function schedule() {
     clearTimeout(dueTimer);
     if (stopped || !due.size) return;
-    dueTimer = setTimeout(
-      expire,
-      Math.min(CLOCK_CHECK, Math.max(0, Math.min(...due.values()) - now())),
-    );
+    dueTimer = setTimeout(expire, Math.min(CLOCK_CHECK, Math.max(0, Math.min(...due.values()) - now())));
   }
   async function expire() {
     for (const [channelId, at] of [...due]) {
       if (stopped) return;
       if (at > now()) continue;
       due.delete(channelId);
-      await exclusive(() => current(channelId)).catch(() =>
-        due.set(channelId, now() + CLOCK_CHECK),
-      );
+      await exclusive(() => current(channelId)).catch(() => due.set(channelId, now() + CLOCK_CHECK));
     }
     schedule();
   }
 
   /** Is `m` the line about this device? The second form is for a server that gives devices of both accounts the same id. */
   const isLine = (m: LocalMessage, user: string, device: string) =>
-    m.status === 'device' &&
-    m.authorId === user &&
-    (m.id === `device-${device}` || m.id === `device-${device}-${user}`);
+    m.status === 'device' && m.authorId === user && (m.id === `device-${device}` || m.id === `device-${device}-${user}`);
   /** `devices`: what the message came from or went to, by account. The lines about those devices stay above it. */
   async function upsert(m: LocalMessage, devices: Record<string, string[]> = {}) {
     const all = await readChannel(m.channelId);
@@ -361,14 +324,7 @@ export function createDmService(o: DmServiceOptions) {
     else all.push(m);
     // the same time is enough: the id decides then, and `device-…` sorts before `m…`. Not past another message: the server
     // says when a message was written, and an old date would take the line to where nobody looks
-    const moved = all.filter(
-      (x) =>
-        x.createdAt > m.createdAt &&
-        devices[x.authorId]?.some((d) => isLine(x, x.authorId, d)) &&
-        !all.some(
-          (y) => y.status !== 'device' && y.createdAt > m.createdAt && y.createdAt < x.createdAt,
-        ),
-    );
+    const moved = all.filter((x) => x.createdAt > m.createdAt && devices[x.authorId]?.some((d) => isLine(x, x.authorId, d)) && !all.some((y) => y.status !== 'device' && y.createdAt > m.createdAt && y.createdAt < x.createdAt));
     for (const x of moved) x.createdAt = m.createdAt;
     await writeChannel(m.channelId, all);
     for (const x of moved) o.onDevice?.(x);
@@ -381,8 +337,7 @@ export function createDmService(o: DmServiceOptions) {
       return {};
     }
   };
-  const writeDevices = (d: Record<string, string[]>) =>
-    provider.vaultPut('dm-devices', JSON.stringify(d));
+  const writeDevices = (d: Record<string, string[]>) => provider.vaultPut('dm-devices', JSON.stringify(d));
 
   // none of these is `dm-…`: that could be the log of a channel, and the server names those
   const SEEN = 'seen-devices';
@@ -393,13 +348,10 @@ export function createDmService(o: DmServiceOptions) {
   const UNSENT = 'unsent-messages';
   const ROTATED = 'rotated-keys';
   const COMPARED = 'compared-safety-numbers';
-  const readHeld = async (): Promise<Held[]> =>
-    JSON.parse((await provider.vaultGet(UNSENT)) ?? '[]');
+  const readHeld = async (): Promise<Held[]> => JSON.parse((await provider.vaultGet(UNSENT)) ?? '[]');
   const writeHeld = (h: Held[]) => provider.vaultPut(UNSENT, JSON.stringify(h));
-  const readFetched = async (): Promise<Record<string, Fetched>> =>
-    JSON.parse((await provider.vaultGet(FETCHED)) ?? '{}');
-  const readPeers = async (): Promise<Record<string, string>> =>
-    JSON.parse((await provider.vaultGet(PEERS)) ?? '{}');
+  const readFetched = async (): Promise<Record<string, Fetched>> => JSON.parse((await provider.vaultGet(FETCHED)) ?? '{}');
+  const readPeers = async (): Promise<Record<string, string>> => JSON.parse((await provider.vaultGet(PEERS)) ?? '{}');
   /**
    * The other person of a conversation. The server's list says who, once: what this device has seen there stays, so the
    * server can't put someone else in their place later. Undefined when the list doesn't say, throws when it can't be read.
@@ -424,10 +376,7 @@ export function createDmService(o: DmServiceOptions) {
   const readSeen = async (): Promise<Seen> => JSON.parse((await provider.vaultGet(SEEN)) ?? '{}');
   const writeSeen = (s: Seen) => provider.vaultPut(SEEN, JSON.stringify(s));
   /** an account whose device list is this one, none of them news */
-  const metWith = (ids: string[]): Seen[string] => ({
-    listed: true,
-    ids: Object.fromEntries(ids.map((d) => [d, 0])),
-  });
+  const metWith = (ids: string[]): Seen[string] => ({ listed: true, ids: Object.fromEntries(ids.map((d) => [d, 0])) });
 
   /**
    * Add a line to the conversation for each of these devices of `user` that is new to us. `from` is the message that came
@@ -435,12 +384,7 @@ export function createDmService(o: DmServiceOptions) {
    * Call it inside `exclusive` and before the device gets a session. Then a line that can't be stored stops the send or
    * the read, and a device with a pinned key but no record here can only be one from before this record existed.
    */
-  async function noteDevices(
-    channelId: string,
-    user: string,
-    ids: string[],
-    from?: { createdAt: string },
-  ) {
+  async function noteDevices(channelId: string, user: string, ids: string[], from?: { createdAt: string }) {
     const all = await readSeen();
     const seen = (all[user] ??= { ids: {} });
     // the first list, or the first message while there is no list, says who they were when we met
@@ -450,11 +394,7 @@ export function createDmService(o: DmServiceOptions) {
     for (const id of ids) {
       if (user === userId && id === deviceId) continue;
       const known = Object.hasOwn(seen.ids, id);
-      const since = known
-        ? seen.ids[id]
-        : met && !(await provider.identityOf(user, id))
-          ? now()
-          : 0;
+      const since = known ? seen.ids[id] : met && !(await provider.identityOf(user, id)) ? now() : 0;
       if (!known) {
         seen.ids[id] = since;
         changed = true;
@@ -471,20 +411,9 @@ export function createDmService(o: DmServiceOptions) {
       // before sending the message has no time yet: go below the log, `upsert` moves the line if the server's clock is behind.
       // The same for a message that is older than others here, as its date may be a lie
       const newest = log.at(-1)?.createdAt ?? '';
-      const createdAt =
-        from && from.createdAt >= newest
-          ? from.createdAt
-          : new Date(Math.max(now(), (Date.parse(newest) || 0) + 1)).toISOString();
+      const createdAt = from && from.createdAt >= newest ? from.createdAt : new Date(Math.max(now(), (Date.parse(newest) || 0) + 1)).toISOString();
       const taken = log.some((m) => m.status === 'device' && m.id === `device-${id}`);
-      const line: LocalMessage = {
-        id: taken ? `device-${id}-${user}` : `device-${id}`,
-        channelId,
-        authorId: user,
-        createdAt,
-        text: '',
-        outgoing: false,
-        status: 'device',
-      };
+      const line: LocalMessage = { id: taken ? `device-${id}-${user}` : `device-${id}`, channelId, authorId: user, createdAt, text: '', outgoing: false, status: 'device' };
       await upsert(line);
       o.onDevice?.(line);
     }
@@ -602,28 +531,15 @@ export function createDmService(o: DmServiceOptions) {
    */
   async function wipeDevice(byServer = false) {
     const opened = await provider.open(userId).catch(() => false);
-    const numbers =
-      byServer && opened ? Object.entries(await readCompared().catch(() => ({}))) : [];
-    const id =
-      deviceId ??
-      (opened ? await provider.vaultGet(DEVICE).catch(() => null) : null) ??
-      meta.get(deviceKey);
-    const untold = id
-      ? await api.removeDevice(id).then(
-          () => undefined,
-          (e) => (e.status === 404 ? undefined : e),
-        )
-      : undefined;
+    const numbers = byServer && opened ? Object.entries(await readCompared().catch(() => ({}))) : [];
+    const id = deviceId ?? (opened ? await provider.vaultGet(DEVICE).catch(() => null) : null) ?? meta.get(deviceKey);
+    const untold = id ? await api.removeDevice(id).then(() => undefined, (e) => (e.status === 404 ? undefined : e)) : undefined;
     await provider.wipe();
     meta.set(deviceKey, null);
     meta.set(rotatedKey, null);
-    const left = numbers.map(([channelId, c]): [string, Compared] => [
-      channelId,
-      { ...c, name: '', changed: true },
-    ]);
+    const left = numbers.map(([channelId, c]): [string, Compared] => [channelId, { ...c, name: '', changed: true }]);
     // none to be found the second time: what the first one left stays
-    if (left.length || !byServer)
-      meta.set(comparedKey, left.length ? JSON.stringify(Object.fromEntries(left)) : null);
+    if (left.length || !byServer) meta.set(comparedKey, left.length ? JSON.stringify(Object.fromEntries(left)) : null);
     deviceId = null;
     // an open chat still holds this service: it must not register the device again
     ready = Promise.reject(new DeviceRemovedError());
@@ -635,8 +551,7 @@ export function createDmService(o: DmServiceOptions) {
 
   async function fetchBundles(user: string): Promise<(DeviceBundle & { id: string })[]> {
     const list = (await api.userKeys(user)) as (DeviceBundle & { id: string })[];
-    if (!list.every((d) => DEVICE_ID.test(d.id)))
-      throw new Error("The server listed a device that can't be written to.");
+    if (!list.every((d) => DEVICE_ID.test(d.id))) throw new Error("The server listed a device that can't be written to.");
     const cache = await readDevices();
     cache[user] = list.map((d) => d.id);
     await writeDevices(cache);
@@ -648,14 +563,12 @@ export function createDmService(o: DmServiceOptions) {
     for (const b of bundles) {
       if (user === userId && b.id === deviceId) continue;
       const pinned = await provider.identityOf(user, b.id);
-      if (pinned && pinned !== b.identityKey)
-        throw new IdentityChangedError(user, b.id, b.identityKey);
+      if (pinned && pinned !== b.identityKey) throw new IdentityChangedError(user, b.id, b.identityKey);
       if (await provider.hasSession(user, b.id)) continue;
       try {
         await provider.processBundle(user, b.id, b);
       } catch (e) {
-        if (e instanceof CryptoError && e.code === 'identity_changed')
-          throw new IdentityChangedError(user, b.id, e.identityKey ?? b.identityKey);
+        if (e instanceof CryptoError && e.code === 'identity_changed') throw new IdentityChangedError(user, b.id, e.identityKey ?? b.identityKey);
         throw e;
       }
     }
@@ -663,8 +576,7 @@ export function createDmService(o: DmServiceOptions) {
 
   // ---- safety numbers ----------------------------------------------------------------------------
 
-  const readCompared = async (): Promise<Record<string, Compared>> =>
-    JSON.parse((await provider.vaultGet(COMPARED)) ?? '{}');
+  const readCompared = async (): Promise<Record<string, Compared>> => JSON.parse((await provider.vaultGet(COMPARED)) ?? '{}');
   const writeCompared = async (channelId: string, c: Compared | undefined) =>
     provider.vaultPut(COMPARED, JSON.stringify({ ...(await readCompared()), [channelId]: c }));
 
@@ -680,33 +592,18 @@ export function createDmService(o: DmServiceOptions) {
     const others = (await fetchBundles(userId)).filter((b) => b.id !== deviceId);
     return exclusive(async () => {
       const seen = await readSeen();
-      const keysOf = (user: string, list: typeof listed) =>
-        Promise.all(
-          list.map(async (b) => (await provider.identityOf(user, b.id)) ?? b.identityKey),
-        );
-      const goneOf = (user: string, list: typeof listed) =>
-        Object.keys(own(seen, user)?.ids ?? {}).filter(
-          (id) => id !== deviceId && !list.some((b) => b.id === id),
-        ).length;
+      const keysOf = (user: string, list: typeof listed) => Promise.all(list.map(async (b) => (await provider.identityOf(user, b.id)) ?? b.identityKey));
+      const goneOf = (user: string, list: typeof listed) => Object.keys(own(seen, user)?.ids ?? {}).filter((id) => id !== deviceId && !list.some((b) => b.id === id)).length;
       const mine = [await provider.ownIdentity(), ...(await keysOf(userId, others))];
       const theirs = await keysOf(peer, listed);
       for (const k of mine) await covered(channelId, userId, k);
       for (const k of theirs) await covered(channelId, peer, k);
-      return {
-        number: await safetyNumber(mine, theirs),
-        mine,
-        theirs,
-        gone: goneOf(userId, others) + goneOf(peer, listed),
-        seen: await seenIn(channelId),
-      };
+      return { number: await safetyNumber(mine, theirs), mine, theirs, gone: goneOf(userId, others) + goneOf(peer, listed), seen: await seenIn(channelId) };
     });
   }
   async function seenIn(channelId: string) {
     const seen = await readSeen();
-    return [userId, own(await readPeers(), channelId) ?? ''].reduce(
-      (n, user) => n + Object.keys(own(seen, user)?.ids ?? {}).length,
-      0,
-    );
+    return [userId, own(await readPeers(), channelId) ?? ''].reduce((n, user) => n + Object.keys(own(seen, user)?.ids ?? {}).length, 0);
   }
   /**
    * The user has compared it with the other person and both have the same. `null`: go on without. Throws when a device has
@@ -714,17 +611,10 @@ export function createDmService(o: DmServiceOptions) {
    */
   const compare = (channelId: string, s: Safety | null, name = '') =>
     exclusive(async () => {
-      if (s && (await seenIn(channelId)) !== s.seen)
-        throw new Error(
-          'A new device turned up while you compared. Close this and compare the number again.',
-        );
-      await writeCompared(
-        channelId,
-        s ? { mine: s.mine, theirs: s.theirs, at: now(), name } : undefined,
-      );
+      if (s && (await seenIn(channelId)) !== s.seen) throw new Error('A new device turned up while you compared. Close this and compare the number again.');
+      await writeCompared(channelId, s ? { mine: s.mine, theirs: s.theirs, at: now(), name } : undefined);
     });
-  const compared = (channelId: string): Promise<Compared | undefined> =>
-    exclusive(async () => own(await readCompared(), channelId));
+  const compared = (channelId: string): Promise<Compared | undefined> => exclusive(async () => own(await readCompared(), channelId));
   /**
    * Is this the key of a device that the user has compared, if they did, and as one of the same person? When not, that is
    * remembered. Call it inside `exclusive`.
@@ -753,14 +643,9 @@ export function createDmService(o: DmServiceOptions) {
       return stored;
     }
     const known = new Set(log.map((m) => m.id));
-    const early = (w: WireMessage) =>
-      Date.parse(w.createdAt) < (a.after ? Date.parse(a.after) : a.since) - CLOCK_SKEW;
+    const early = (w: WireMessage) => Date.parse(w.createdAt) < (a.after ? Date.parse(a.after) : a.since) - CLOCK_SKEW;
     const fits = (w: WireMessage) =>
-      w.author.id === userId &&
-      !w.ciphertext &&
-      !known.has(w.id) &&
-      !w.id.startsWith('device-') &&
-      (w.commitment ? w.commitment === a.commitment : !early(w));
+      w.author.id === userId && !w.ciphertext && !known.has(w.id) && !w.id.startsWith('device-') && (w.commitment ? w.commitment === a.commitment : !early(w));
     // back to when it was written: after a restart any number of newer messages can be in front of it
     let lost: WireMessage | undefined;
     let before: string | undefined;
@@ -775,34 +660,14 @@ export function createDmService(o: DmServiceOptions) {
     }
     if (!lost) return null;
     const msg: LocalMessage = {
-      id: lost.id,
-      channelId,
-      authorId: userId,
-      createdAt: lost.createdAt,
-      expiresAt: lost.expiresAt ?? null,
-      text: a.text,
-      ...(a.replyTo ? { replyTo: a.replyTo } : {}),
-      raw: a.raw,
-      frankingKey: a.frankingKey,
-      outgoing: true,
-      status: 'ok',
+      id: lost.id, channelId, authorId: userId, createdAt: lost.createdAt, expiresAt: lost.expiresAt ?? null,
+      text: a.text, ...(a.replyTo ? { replyTo: a.replyTo } : {}), raw: a.raw, frankingKey: a.frankingKey, outgoing: true, status: 'ok',
     };
     await exclusive(async () => upsert(unlessGone(msg), await readDevices()));
     return unlessGone(msg);
   }
 
-  async function send(
-    channelId: string,
-    peerId: string,
-    text: string,
-    opts: {
-      replyTo?: string;
-      expiresIn?: number;
-      attempt?: SendAttempt;
-      key?: string;
-      at?: string;
-    } = {},
-  ): Promise<LocalMessage> {
+  async function send(channelId: string, peerId: string, text: string, opts: { replyTo?: string; expiresIn?: number; attempt?: SendAttempt; key?: string; at?: string } = {}): Promise<LocalMessage> {
     const me = await ensureDevice();
     // `peerId` may come from a link or from a server that changed its mind
     const peer = await peerOf(channelId);
@@ -818,35 +683,14 @@ export function createDmService(o: DmServiceOptions) {
       }
     }
     const sealed = opts.attempt
-      ? {
-          bytes: b64dec(opts.attempt.raw),
-          frankingKey: b64dec(opts.attempt.frankingKey),
-          commitment: b64dec(opts.attempt.commitment),
-        }
+      ? { bytes: b64dec(opts.attempt.raw), frankingKey: b64dec(opts.attempt.frankingKey), commitment: b64dec(opts.attempt.commitment) }
       : await seal({ text, replyTo: opts.replyTo, to: peerId });
-    if (opts.attempt) {
-      text = opts.attempt.text;
-      opts = { ...opts, replyTo: opts.attempt.replyTo };
-    }
+    if (opts.attempt) { text = opts.attempt.text; opts = { ...opts, replyTo: opts.attempt.replyTo }; }
     const commitment = b64enc(sealed.commitment);
-    const attempt: SendAttempt = opts.attempt ?? {
-      since: now(),
-      after: (await last(channelId))?.createdAt,
-      text,
-      ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
-      raw: b64enc(sealed.bytes),
-      frankingKey: b64enc(sealed.frankingKey),
-      commitment,
-    };
+    const attempt: SendAttempt = opts.attempt ?? { since: now(), after: (await last(channelId))?.createdAt, text, ...(opts.replyTo ? { replyTo: opts.replyTo } : {}), raw: b64enc(sealed.bytes), frankingKey: b64enc(sealed.frankingKey), commitment };
     const key = opts.key ?? commitment;
     // written down before it can reach the server, or closing the app in between would lose it here
-    await hold({
-      key,
-      channelId,
-      text,
-      at: opts.at ?? new Date(attempt.since).toISOString(),
-      attempt,
-    });
+    await hold({ key, channelId, text, at: opts.at ?? new Date(attempt.since).toISOString(), attempt });
 
     let cache = await readDevices();
     let fresh: Record<string, (DeviceBundle & { id: string })[]> = {};
@@ -864,23 +708,13 @@ export function createDmService(o: DmServiceOptions) {
           const others = () => (cache[user] ?? []).filter((d) => !(user === userId && d === me));
           // a device we know about but never opened a session with (an earlier send failed half way), or that never answered. It
           // can be gone by now
-          for (const d of others())
-            if (!fresh[user] && !(await provider.hasSession(user, d)))
-              fresh[user] = await fetchBundles(user);
+          for (const d of others()) if (!fresh[user] && !(await provider.hasSession(user, d))) fresh[user] = await fetchBundles(user);
           if (fresh[user]) cache[user] = fresh[user].map((b) => b.id);
           const ids = others();
           if (user === peerId && ids.length === 0) throw new NoPeerDevicesError();
           await noteDevices(channelId, user, cache[user] ?? []);
           for (const d of ids)
-            if (
-              !(await covered(
-                channelId,
-                user,
-                fresh[user]?.find((b) => b.id === d)?.identityKey ??
-                  (await provider.identityOf(user, d)),
-              ))
-            )
-              throw new SafetyChangedError(user);
+            if (!(await covered(channelId, user, fresh[user]?.find((b) => b.id === d)?.identityKey ?? (await provider.identityOf(user, d))))) throw new SafetyChangedError(user);
           if (fresh[user]) await establish(user, fresh[user]);
           for (const d of ids) {
             const enc = await provider.encrypt(user, d, sealed.bytes);
@@ -889,12 +723,7 @@ export function createDmService(o: DmServiceOptions) {
         }
       });
       try {
-        const res = await api.send(channelId, {
-          envelopes,
-          commitment,
-          nonce: commitment,
-          ...(opts.expiresIn ? { expiresIn: opts.expiresIn } : {}),
-        });
+        const res = await api.send(channelId, { envelopes, commitment, nonce: commitment, ...(opts.expiresIn ? { expiresIn: opts.expiresIn } : {}) });
         const msg: LocalMessage = {
           id: res.id,
           channelId,
@@ -911,11 +740,7 @@ export function createDmService(o: DmServiceOptions) {
         await exclusive(async () => {
           // it would take the place of what is there under this name, without a trace. By the nonce the server can also answer with
           // this very message
-          if (
-            msg.id.startsWith('device-') ||
-            (await readChannel(channelId)).some((m) => m.id === msg.id && m.raw !== msg.raw)
-          )
-            throw new Error('The server gave the message the name of another one.');
+          if (msg.id.startsWith('device-') || (await readChannel(channelId)).some((m) => m.id === msg.id && m.raw !== msg.raw)) throw new Error('The server gave the message the name of another one.');
           await upsert(unlessGone(msg), cache);
         });
         await release(key);
@@ -923,12 +748,10 @@ export function createDmService(o: DmServiceOptions) {
       } catch (e) {
         // no answer, or a server error: it may have stored the message anyway. Anything else that is no answer of the
         // server went wrong after it took the message (this device could not store it)
-        if (!(e instanceof ApiError) || e.status === 0 || e.status >= 500)
-          throw new SendUncertainError(e as Error, attempt);
+        if (!(e instanceof ApiError) || e.status === 0 || e.status >= 500) throw new SendUncertainError(e as Error, attempt);
         // 409: our device lists were out of date. Nothing was stored, so look again and resend.
         // Without the lists it is about something else that trying again does not change.
-        if (e.status !== 409 || !(e.body?.missing || e.body?.extra) || tries >= MAX_RETRIES - 1)
-          throw e;
+        if (e.status !== 409 || !(e.body?.missing || e.body?.extra) || tries >= MAX_RETRIES - 1) throw e;
         const missing: string[] = e.body?.missing ?? [];
         const extra: string[] = Array.isArray(e.body?.extra) ? e.body.extra.filter(isId) : [];
         fresh = {};
@@ -937,8 +760,7 @@ export function createDmService(o: DmServiceOptions) {
         if (!(cache[peerId] ?? []).length) throw new NoPeerDevicesError();
         await exclusive(async () => {
           await finish(); // the provider may have the only copy of a message from there
-          for (const d of extra)
-            for (const user of [peerId, userId]) await provider.forgetDevice(user, d);
+          for (const d of extra) for (const user of [peerId, userId]) await provider.forgetDevice(user, d);
         });
         void missing; // new devices are covered by the refetch: they have no session yet, so `establish` builds one
       }
@@ -948,9 +770,7 @@ export function createDmService(o: DmServiceOptions) {
   /** Write down a message that is about to be sent. Rejects when the vault does not take it. */
   function hold(h: Held): Promise<void> {
     ours.add(h.key);
-    return exclusive(async () =>
-      writeHeld([...(await readHeld()).filter((x) => x.key !== h.key), h]),
-    );
+    return exclusive(async () => writeHeld([...(await readHeld()).filter((x) => x.key !== h.key), h]));
   }
   /** It arrived, or the user threw it away. If that can't be written, `unsent` finds the message in the log next time. */
   function release(key: string): Promise<void> {
@@ -971,8 +791,7 @@ export function createDmService(o: DmServiceOptions) {
       const sent = held.attempt && (await recover(held.channelId, held.attempt).catch(() => null));
       if (sent) await release(held.key);
       // sent again or thrown away in the meantime
-      else if (ours.has(held.key) || !(await exclusive(readHeld)).some((h) => h.key === held.key))
-        continue;
+      else if (ours.has(held.key) || !(await exclusive(readHeld)).some((h) => h.key === held.key)) continue;
       out.push({ held, ...(sent ? { sent } : {}) });
     }
     return out;
@@ -980,77 +799,31 @@ export function createDmService(o: DmServiceOptions) {
 
   // ---- receiving ---------------------------------------------------------------------------------
 
-  const unreadable = ({
-    id,
-    channelId,
-    author,
-    createdAt,
-    expiresAt,
-  }: Sealed['wire']): LocalMessage => ({
-    id,
-    channelId,
-    authorId: author.id,
-    createdAt,
-    expiresAt: expiresAt ?? null,
-    text: '',
-    outgoing: author.id === userId,
-    status: 'undecryptable',
-  });
+  const unreadable = ({ id, channelId, author, createdAt, expiresAt }: Sealed['wire']): LocalMessage => ({ id, channelId, authorId: author.id, createdAt, expiresAt: expiresAt ?? null, text: '', outgoing: author.id === userId, status: 'undecryptable' });
 
   async function decryptInto({ wire, env }: Sealed): Promise<LocalMessage> {
     const base = unreadable(wire);
     const { commitment, frankingTag } = wire;
-    const franking = {
-      ...(commitment ? { commitment } : {}),
-      ...(frankingTag ? { frankingTag } : {}),
-    };
+    const franking = { ...(commitment ? { commitment } : {}), ...(frankingTag ? { frankingTag } : {}) };
     try {
-      const bytes = await provider.decrypt(
-        wire.author.id,
-        env.senderDeviceId,
-        env.type,
-        b64dec(env.body),
-        readName(wire),
-      );
+      const bytes = await provider.decrypt(wire.author.id, env.senderDeviceId, env.type, b64dec(env.body), readName(wire));
       const p = openPayload(bytes);
       // the server lets a message be reported only if this fits. A server from before the field sends none
-      if (commitment && b64enc(await hmac(b64dec(p.frankingKey), bytes)) !== commitment)
-        throw new Error('bad commitment');
+      if (commitment && b64enc(await hmac(b64dec(p.frankingKey), bytes)) !== commitment) throw new Error('bad commitment');
       if (base.outgoing && p.to) {
         const peers = await readPeers();
         const known = own(peers, wire.channelId);
         if (known && known !== p.to) throw new Error('written to somebody else');
-        if (!known)
-          await provider.vaultPut(PEERS, JSON.stringify({ ...peers, [wire.channelId]: p.to }));
+        if (!known) await provider.vaultPut(PEERS, JSON.stringify({ ...peers, [wire.channelId]: p.to }));
       }
-      await covered(
-        wire.channelId,
-        wire.author.id,
-        await provider.identityOf(wire.author.id, env.senderDeviceId),
-      );
-      return {
-        ...base,
-        text: p.text,
-        ...(p.replyTo ? { replyTo: p.replyTo } : {}),
-        raw: b64enc(bytes),
-        frankingKey: p.frankingKey,
-        ...franking,
-        status: 'ok',
-      };
+      await covered(wire.channelId, wire.author.id, await provider.identityOf(wire.author.id, env.senderDeviceId));
+      return { ...base, text: p.text, ...(p.replyTo ? { replyTo: p.replyTo } : {}), raw: b64enc(bytes), frankingKey: p.frankingKey, ...franking, status: 'ok' };
     } catch (e) {
       // trouble with the store and not with the message: the provider has put its keys back, so it can be read later
       if (e instanceof CryptoError && (e.code === 'io' || e.code === 'not_open')) throw e;
       if (e instanceof CryptoError && e.code === 'identity_changed') {
         await covered(wire.channelId, wire.author.id, e.identityKey ?? null);
-        return {
-          ...base,
-          status: 'identity',
-          pending: {
-            ...env,
-            ...(e.identityKey ? { identityKey: e.identityKey } : {}),
-            ...franking,
-          },
-        };
+        return { ...base, status: 'identity', pending: { ...env, ...(e.identityKey ? { identityKey: e.identityKey } : {}), ...franking } };
       }
       return base;
     }
@@ -1060,22 +833,8 @@ export function createDmService(o: DmServiceOptions) {
    * Decrypt a message and store it. A message can be decrypted once, except that the provider repeats the last one it read.
    * So it is written down first, and nothing else is read before it is stored: see `finish`.
    */
-  async function readInto(
-    { wire: { id, channelId, author, createdAt, expiresAt, commitment, frankingTag }, env }: Sealed,
-    again = false,
-  ): Promise<LocalMessage> {
-    const s: Sealed = {
-      wire: {
-        id,
-        channelId,
-        author: { id: author.id },
-        createdAt,
-        expiresAt,
-        commitment,
-        frankingTag,
-      },
-      env,
-    };
+  async function readInto({ wire: { id, channelId, author, createdAt, expiresAt, commitment, frankingTag }, env }: Sealed, again = false): Promise<LocalMessage> {
+    const s: Sealed = { wire: { id, channelId, author: { id: author.id }, createdAt, expiresAt, commitment, frankingTag }, env };
     if (gone.has(id)) {
       const left = mark(unreadable(s.wire), 'deleted');
       await upsert(left);
@@ -1091,8 +850,7 @@ export function createDmService(o: DmServiceOptions) {
   /** Store the message that was being read when the vault failed or the app was closed. Call it before reading another one. */
   async function finish() {
     if (reading === undefined) return;
-    const s: (Sealed & { again?: boolean }) | null =
-      reading ?? JSON.parse((await provider.vaultGet(READING)) ?? 'null');
+    const s: (Sealed & { again?: boolean }) | null = reading ?? JSON.parse((await provider.vaultGet(READING)) ?? 'null');
     if (s) {
       const had = (await readChannel(s.wire.channelId)).find((m) => m.id === s.wire.id);
       // after a restart one more try is all it gets: a message that brings the app down must not do so at every start
@@ -1139,24 +897,12 @@ export function createDmService(o: DmServiceOptions) {
       // this device knows what it sent and never writes to itself: the server is putting words in my mouth
       if (wire.author.id === userId && parsed.senderDeviceId === deviceId) return null;
       await noteDevices(wire.channelId, wire.author.id, [parsed.senderDeviceId], wire);
-      return readInto({
-        wire,
-        env: {
-          senderDeviceId: parsed.senderDeviceId,
-          type: env.type,
-          body: b64enc(parsed.signalMessage),
-        },
-      });
+      return readInto({ wire, env: { senderDeviceId: parsed.senderDeviceId, type: env.type, body: b64enc(parsed.signalMessage) } });
     });
   }
 
   /** The user accepted a changed key: trust it and read what was waiting. Returns the messages that became readable. */
-  async function acceptIdentity(
-    user: string,
-    device: string,
-    identityKey: string,
-    channelId?: string,
-  ): Promise<LocalMessage[]> {
+  async function acceptIdentity(user: string, device: string, identityKey: string, channelId?: string): Promise<LocalMessage[]> {
     return exclusive(async () => {
       await finish(); // first, or it would read a waiting message itself once the key is trusted
       await provider.trustIdentity(user, device, identityKey);
@@ -1164,20 +910,9 @@ export function createDmService(o: DmServiceOptions) {
       if (!channelId) return out;
       await covered(channelId, user, identityKey);
       for (const m of await readChannel(channelId)) {
-        if (
-          m.status !== 'identity' ||
-          !m.pending ||
-          m.authorId !== user ||
-          m.pending.senderDeviceId !== device
-        )
-          continue;
+        if (m.status !== 'identity' || !m.pending || m.authorId !== user || m.pending.senderDeviceId !== device) continue;
         const { commitment, frankingTag, senderDeviceId, type, body } = m.pending;
-        out.push(
-          await readInto({
-            wire: { ...m, author: { id: user }, commitment, frankingTag },
-            env: { senderDeviceId, type, body },
-          }),
-        );
+        out.push(await readInto({ wire: { ...m, author: { id: user }, commitment, frankingTag }, env: { senderDeviceId, type, body } }));
       }
       return out;
     });
@@ -1189,10 +924,7 @@ export function createDmService(o: DmServiceOptions) {
    * says that something is still missing before `since`, and `earlier` goes on from there. Stored messages from before the
    * hole are returned too. `failed`: the key store could not read some messages right now, the next load tries them again.
    */
-  async function load(
-    channelId: string,
-    { earlier }: { earlier?: boolean } = {},
-  ): Promise<{ messages: LocalMessage[]; hasMore: boolean; since?: string; failed: boolean }> {
+  async function load(channelId: string, { earlier }: { earlier?: boolean } = {}): Promise<{ messages: LocalMessage[]; hasMore: boolean; since?: string; failed: boolean }> {
     await ensureDevice();
     const had: Fetched | undefined = (await readFetched())[channelId];
     // `joined`: past the newest message of the last load, where that one ended is where this one goes on
@@ -1223,11 +955,7 @@ export function createDmService(o: DmServiceOptions) {
         oldest = had.oldest;
       } else {
         // the other person's message without an envelope for this device is from before it existed, and so are all older ones
-        done =
-          reached ||
-          !page.hasMore ||
-          !list.length ||
-          list.some((w) => !w.ciphertext && w.author.id !== userId);
+        done = reached || !page.hasMore || !list.length || list.some((w) => !w.ciphertext && w.author.id !== userId);
       }
     }
 
@@ -1254,14 +982,8 @@ export function createDmService(o: DmServiceOptions) {
       await finish().catch(() => (failed = true));
       // not when some were left unread, for now or because nobody could say who the other person is: the next load comes past them again
       if (newest && !failed && !(theirs && !peer)) {
-        const now: Fetched = {
-          newest: point(newest),
-          ...(done ? {} : { oldest: point(oldest!), ...(floor ? { floor } : {}) }),
-        };
-        await provider.vaultPut(
-          FETCHED,
-          JSON.stringify({ ...(await readFetched()), [channelId]: now }),
-        );
+        const now: Fetched = { newest: point(newest), ...(done ? {} : { oldest: point(oldest!), ...(floor ? { floor } : {}) }) };
+        await provider.vaultPut(FETCHED, JSON.stringify({ ...(await readFetched()), [channelId]: now }));
       }
       return current(channelId);
     });
@@ -1274,12 +996,7 @@ export function createDmService(o: DmServiceOptions) {
    * Rejects when the server can't be reached or is asked too often; the next call begins with what is left.
    */
   async function readAll(): Promise<void> {
-    const list = await Promise.all(
-      (await api.listDirect()).map(async ({ id }) => ({
-        id,
-        at: (await last(id).catch(() => undefined))?.createdAt ?? '',
-      })),
-    );
+    const list = await Promise.all((await api.listDirect()).map(async ({ id }) => ({ id, at: (await last(id).catch(() => undefined))?.createdAt ?? '' })));
     // people who never wrote before, then the newest
     list.sort((a, b) => Number(!!a.at) - Number(!!b.at) || b.at.localeCompare(a.at));
     for (const { id } of list) todo.add(id);
@@ -1335,8 +1052,7 @@ export function createDmService(o: DmServiceOptions) {
         /* fall through to the full log */
       }
       const all = await current(channelId);
-      if (all.length && !(await provider.vaultGet(lastName(channelId))))
-        await writeChannel(channelId, all);
+      if (all.length && !(await provider.vaultGet(lastName(channelId)))) await writeChannel(channelId, all);
       return all.findLast(shown);
     });
   }
@@ -1345,8 +1061,7 @@ export function createDmService(o: DmServiceOptions) {
    * The server says that the author deleted a message. Its text goes, but not without a trace: nobody can check who wanted it
    * gone. Returns what is left of it, or nothing when it is not here.
    */
-  const deleted = async (channelId: string, id: string): Promise<LocalMessage | undefined> =>
-    (await allDeleted(channelId, [id]))[0];
+  const deleted = async (channelId: string, id: string): Promise<LocalMessage | undefined> => (await allDeleted(channelId, [id]))[0];
   /** The same for many: what is left of those that are here. */
   function allDeleted(channelId: string, ids: string[]): Promise<LocalMessage[]> {
     return exclusive(async () => {
@@ -1354,39 +1069,18 @@ export function createDmService(o: DmServiceOptions) {
       for (const id of ids) gone.add(id); // also when it is here: a send that is not through yet would show it again
       await provider.forgetRead(ids.map((id) => readName({ id, channelId }))); // also when it is not: it may not have been stored
       const all = new Set(ids);
-      const left = new Map(
-        log.filter((m) => all.has(m.id) && isMessage(m)).map((m) => [m.id, mark(m, 'deleted')]),
-      );
-      if (left.size)
-        await writeChannel(
-          channelId,
-          log.map((m) => left.get(m.id) ?? m),
-        );
+      const left = new Map(log.filter((m) => all.has(m.id) && isMessage(m)).map((m) => [m.id, mark(m, 'deleted')]));
+      if (left.size) await writeChannel(channelId, log.map((m) => left.get(m.id) ?? m));
       return [...left.values()];
     });
   }
 
   /** Report a message of the other person: only this shows it to the staff of the server, which checks that it was not made up. */
-  async function report(
-    channelId: string,
-    id: string,
-    category: ReportCategory,
-    reason?: string,
-  ): Promise<void> {
+  async function report(channelId: string, id: string, category: ReportCategory, reason?: string): Promise<void> {
     const m = (await local(channelId)).find((x) => x.id === id);
-    if (!m || m.outgoing || !m.raw || !m.frankingKey)
-      throw new Error("This message can't be reported.");
+    if (!m || m.outgoing || !m.raw || !m.frankingKey) throw new Error("This message can't be reported.");
     const { raw: plaintext, frankingKey, commitment, frankingTag } = m;
-    await api.report({
-      channelId,
-      messageId: id,
-      category,
-      reason,
-      plaintext,
-      frankingKey,
-      commitment,
-      frankingTag,
-    });
+    await api.report({ channelId, messageId: id, category, reason, plaintext, frankingKey, commitment, frankingTag });
   }
 
   return {

@@ -1,14 +1,4 @@
-import {
-  maxMines,
-  MAX_HEIGHT,
-  MAX_WIDTH,
-  MIN_SIDE,
-  pack,
-  SIZES,
-  unpack,
-  type Game,
-  type Size,
-} from './rules';
+import { maxMines, MAX_HEIGHT, MAX_WIDTH, MIN_SIDE, pack, SIZES, unpack, type Game, type Size } from './rules';
 
 export type SizeId = keyof typeof SIZES | 'own';
 
@@ -22,32 +12,21 @@ export interface Settings {
   noGuess: boolean;
 }
 
-export const DEFAULTS: Settings = {
-  size: 'beginner',
-  own: { width: 12, height: 12, mines: 24 },
-  questions: false,
-  noGuess: true,
-};
+export const DEFAULTS: Settings = { size: 'beginner', own: { width: 12, height: 12, mines: 24 }, questions: false, noGuess: true };
 
 export const sizeOf = ({ size, own }: Settings): Size => (size === 'own' ? own : SIZES[size]);
 
 /** The best times a board counts for. The board decides and not the settings, which may be for the next one. */
 export const boardOf = (g: Size) =>
   (Object.keys(SIZES) as (keyof typeof SIZES)[]).find(
-    (id) =>
-      SIZES[id].width === g.width && SIZES[id].height === g.height && SIZES[id].mines === g.mines,
+    (id) => SIZES[id].width === g.width && SIZES[id].height === g.height && SIZES[id].mines === g.mines,
   );
 
-const whole = (v: unknown, min: number, max: number): v is number =>
-  Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+const whole = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
 export function validSize(v: unknown): Size | undefined {
   const { width, height, mines } = (v ?? {}) as Record<string, unknown>;
-  if (
-    whole(width, MIN_SIDE, MAX_WIDTH) &&
-    whole(height, MIN_SIDE, MAX_HEIGHT) &&
-    whole(mines, 1, maxMines(width, height))
-  )
+  if (whole(width, MIN_SIDE, MAX_WIDTH) && whole(height, MIN_SIDE, MAX_HEIGHT) && whole(mines, 1, maxMines(width, height)))
     return { width, height, mines };
 }
 
@@ -63,10 +42,7 @@ export function readSave(v: unknown): Settings & { ms: number; lucky: boolean; g
   const { size, ms } = save;
   const game = whole(ms, 0, Number.MAX_SAFE_INTEGER) ? unpack(save.game) : undefined;
   return {
-    size:
-      typeof size === 'string' && (size === 'own' || Object.hasOwn(SIZES, size))
-        ? (size as SizeId)
-        : DEFAULTS.size,
+    size: typeof size === 'string' && (size === 'own' || Object.hasOwn(SIZES, size)) ? (size as SizeId) : DEFAULTS.size,
     own: validSize(save.own) ?? DEFAULTS.own,
     questions: save.questions === true,
     noGuess: save.noGuess !== false,

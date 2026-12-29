@@ -76,18 +76,7 @@ function pick(taken: readonly number[], seed: number): [cell: number, seed: numb
 export function newGame(speed: Speed, edges: Edges, seed: number): Game {
   const snake = Array.from({ length: START }, (_, i) => (SIZE / 2) * SIZE + START - i);
   const [food, then] = pick(snake, seed);
-  return {
-    speed,
-    edges,
-    snake,
-    dir: RIGHT,
-    turns: [],
-    food,
-    bonus: undefined,
-    caught: 0,
-    state: 'playing',
-    seed: then,
-  };
+  return { speed, edges, snake, dir: RIGHT, turns: [], food, bonus: undefined, caught: 0, state: 'playing', seed: then };
 }
 
 export const eaten = (g: Game) => g.snake.length - START;
@@ -106,8 +95,7 @@ export function turn(g: Game, dir: Dir): Game {
   const last = g.turns.at(-1) ?? g.dir;
   if (dir === last) return g;
   // up, then down before it went up: a correction
-  if (dir === back(last))
-    return g.turns.length ? { ...g, turns: [...g.turns.slice(0, -1), dir] } : g;
+  if (dir === back(last)) return g.turns.length ? { ...g, turns: [...g.turns.slice(0, -1), dir] } : g;
   return g.turns.length < WAITING ? { ...g, turns: [...g.turns, dir] } : g;
 }
 
@@ -123,8 +111,7 @@ export function step(g: Game): Game {
   const snake = [head, ...rest];
   const catches = head === g.bonus?.cell;
   let { food, seed, bonus } = g;
-  bonus =
-    bonus && !catches && bonus.left > 1 ? { cell: bonus.cell, left: bonus.left - 1 } : undefined;
+  bonus = bonus && !catches && bonus.left > 1 ? { cell: bonus.cell, left: bonus.left - 1 } : undefined;
   if (eats) {
     [food, seed] = pick(bonus ? [...snake, bonus.cell] : snake, seed);
     if (food < 0 && bonus) {
@@ -137,17 +124,7 @@ export function step(g: Game): Game {
       if (cell >= 0) bonus = { cell, left: BONUS_STEPS };
     }
   }
-  return {
-    ...g,
-    snake,
-    dir,
-    turns: g.turns.slice(1),
-    food,
-    bonus,
-    caught: g.caught + +catches,
-    state: food < 0 ? 'won' : 'playing',
-    seed,
-  };
+  return { ...g, snake, dir, turns: g.turns.slice(1), food, bonus, caught: g.caught + +catches, state: food < 0 ? 'won' : 'playing', seed };
 }
 
 /** What is kept on the device: the choices for the next game, and the one that is running. */
@@ -171,36 +148,18 @@ function readGame(value: unknown): Game | undefined {
   const { speed, edges, snake, dir, food, bonus, caught, seed } = Object(value);
   const isCell = (c: unknown) => Number.isInteger(c) && (c as number) >= 0 && (c as number) < CELLS;
   if (!SPEEDS.includes(speed) || !EDGES.includes(edges) || !DIRS.includes(dir)) return;
-  if (
-    !Array.isArray(snake) ||
-    snake.length < START ||
-    snake.length >= CELLS ||
-    !snake.every(isCell)
-  )
-    return;
+  if (!Array.isArray(snake) || snake.length < START || snake.length >= CELLS || !snake.every(isCell)) return;
   if (new Set(snake).size < snake.length) return;
   // each part is beside the one before it, and the head is where its last step led
   if (!snake.every((c, i) => !i || DIRS.some((d) => next(c, d, edges) === snake[i - 1]))) return;
   if (next(snake[1], dir, edges) !== snake[0]) return;
   if (!isCell(food) || snake.includes(food)) return;
-  if (!Number.isInteger(caught) || caught < 0 || caught > (snake.length - START) / BONUS_EVERY)
-    return;
+  if (!Number.isInteger(caught) || caught < 0 || caught > (snake.length - START) / BONUS_EVERY) return;
   if (!Number.isInteger(seed)) return;
   const { cell, left } = Object(bonus);
   if (bonus !== undefined) {
     if (!isCell(cell) || cell === food || snake.includes(cell)) return;
     if (!Number.isInteger(left) || left < 1 || left > BONUS_STEPS) return;
   }
-  return {
-    speed,
-    edges,
-    snake,
-    dir,
-    turns: [],
-    food,
-    bonus: bonus && { cell, left },
-    caught,
-    state: 'playing',
-    seed,
-  };
+  return { speed, edges, snake, dir, turns: [], food, bonus: bonus && { cell, left }, caught, state: 'playing', seed };
 }

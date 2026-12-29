@@ -5,16 +5,8 @@ import { createLeaderboard, type Score } from '../../src/lib/games/leaderboard.t
 
 /** A server that knows whether the account is on it, and what was asked. */
 function setup({ enabled = false, signedIn = true } = {}) {
-  const server = {
-    enabled,
-    scores: {} as Record<string, number>,
-    asked: [] as string[],
-    status: 0,
-    down: false,
-    body: undefined as unknown,
-  };
-  const json = (status: number, body?: unknown) =>
-    new Response(body === undefined ? null : JSON.stringify(body), { status });
+  const server = { enabled, scores: {} as Record<string, number>, asked: [] as string[], status: 0, down: false, body: undefined as unknown };
+  const json = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status });
   const board = createLeaderboard(
     async (url, init) => {
       const path = new URL(url).pathname.replace('/v1/leaderboards/', '');
@@ -59,11 +51,7 @@ test('switched on it sends nothing from before, then every new score, switched o
   assert.equal(await board.joined(), false);
   await board.join();
   await board.submit(snake(4), snake(9, 'slow-open'));
-  assert.deepEqual(
-    server.scores,
-    { 'snake/fast-walls': 4, 'snake/slow-open': 9 },
-    "the 50 may be somebody else's",
-  );
+  assert.deepEqual(server.scores, { 'snake/fast-walls': 4, 'snake/slow-open': 9 }, 'the 50 may be somebody else\'s');
   await board.submit(snake(6));
   assert.equal(server.scores['snake/fast-walls'], 6);
   await board.leave();
@@ -83,11 +71,7 @@ test('the best scores of the device go only when the person says so, and it says
   await board.add([snake(4), snake(9, 'slow-open')]);
   assert.deepEqual(server.scores, { 'snake/fast-walls': 4, 'snake/slow-open': 9 });
   server.status = 400;
-  await assert.rejects(
-    board.add([snake(9999)]),
-    /did not take all of them/,
-    'an impossible score is not added',
-  );
+  await assert.rejects(board.add([snake(9999)]), /did not take all of them/, 'an impossible score is not added');
   server.status = 0;
   await board.add([snake(6)]);
   server.enabled = false;
@@ -98,12 +82,7 @@ test('a worse score does not replace a better one that waits', async (t) => {
   t.mock.method(console, 'error', () => {});
   const { server, board } = setup({ enabled: true });
   server.down = true;
-  const mine = (score: number): Score => ({
-    game: 'minesweeper',
-    board: 'expert',
-    score,
-    better: 'low',
-  });
+  const mine = (score: number): Score => ({ game: 'minesweeper', board: 'expert', score, better: 'low' });
   await board.submit({ ...snake(9), better: 'high' }, mine(60_000));
   await board.submit({ ...snake(3), better: 'high' }, mine(90_000));
   server.down = false;
@@ -164,21 +143,8 @@ test('a server without leaderboards has none, and a refusal while switching says
 test('takes only places that make sense from an answer', async () => {
   const { server, board } = setup();
   const user = { username: 'mira' };
-  server.body = {
-    better: 'high',
-    top: [
-      { rank: 1, user, score: 5 },
-      { rank: '1', user, score: 5 },
-      { rank: 2, user: {}, score: 4 },
-      null,
-      7,
-    ],
-    me: { rank: 3, score: 2 },
-  };
-  assert.deepEqual(await board.ranking('snake', 'fast-walls'), {
-    top: [{ rank: 1, name: 'mira', score: 5 }],
-    me: { rank: 3, score: 2 },
-  });
+  server.body = { better: 'high', top: [{ rank: 1, user, score: 5 }, { rank: '1', user, score: 5 }, { rank: 2, user: {}, score: 4 }, null, 7], me: { rank: 3, score: 2 } };
+  assert.deepEqual(await board.ranking('snake', 'fast-walls'), { top: [{ rank: 1, name: 'mira', score: 5 }], me: { rank: 3, score: 2 } });
   for (const body of [undefined, null, 5, 'x', [], { top: 'x', me: null }]) {
     server.body = body;
     assert.deepEqual(await board.ranking('snake', 'fast-walls'), { top: [], me: undefined });

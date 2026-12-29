@@ -3,9 +3,7 @@
   let { label, fresh = false }: { label: string; fresh?: boolean } = $props();
 </script>
 
-<div class={['day', { fresh }]} role="separator" aria-label={label}>
-  <span class="tnum">{label}</span>
-</div>
+<div class={['day', { fresh }]} role="separator" aria-label={label}><span class="tnum">{label}</span></div>
 
 <style>
   .day {

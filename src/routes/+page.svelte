@@ -32,8 +32,8 @@
 
   {#if owed}
     <p class="form-error" role="alert">
-      The server could not be reached, so the last account is not signed out there yet. Someone else
-      at this browser could still get into it. Load this page again to try once more.
+      The server could not be reached, so the last account is not signed out there yet. Someone else at this browser could still
+      get into it. Load this page again to try once more.
     </p>
   {/if}
   {#if ShowRegister && !closed}
@@ -48,9 +48,7 @@
         <p class="shut">This server doesn't take new accounts.</p>
       {:else}
         <button class="btn-link" type="button" onclick={() => (ShowRegister = true)}>
-          {$serverInfo.registration === 'invite'
-            ? 'Create an account with an invite'
-            : 'Create an account'}
+          {$serverInfo.registration === 'invite' ? 'Create an account with an invite' : 'Create an account'}
         </button>
       {/if}
     </LoginForm>

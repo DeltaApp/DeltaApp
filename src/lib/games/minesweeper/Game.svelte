@@ -12,12 +12,7 @@
   let { api }: { api: GameApi } = $props();
 
   const saved = readSave(untrack(() => api.load()));
-  let settings = $state.raw<Settings>({
-    size: saved.size,
-    own: saved.own,
-    questions: saved.questions,
-    noGuess: saved.noGuess,
-  });
+  let settings = $state.raw<Settings>({ size: saved.size, own: saved.own, questions: saved.questions, noGuess: saved.noGuess });
   let game = $state.raw<Game>(saved.game ?? newGame(sizeOf(saved)));
   let choosing = $state(false);
   let flagging = $state(false);
@@ -40,8 +35,7 @@
   const left = $derived(minesLeft(game));
 
   const elapsed = () => before + (since === undefined ? 0 : performance.now() - since);
-  const keep = () =>
-    api.save(writeSave(settings, elapsed(), game, lucky), game.status === 'running');
+  const keep = () => api.save(writeSave(settings, elapsed(), game, lucky), game.status === 'running');
 
   $effect(() => {
     if (!ticking) return;
@@ -63,8 +57,7 @@
   function next(to: Game, i: number) {
     if (to === game) return;
     const was = game;
-    const opened =
-      to.cover.filter((c) => c === OPEN).length - was.cover.filter((c) => c === OPEN).length;
+    const opened = to.cover.filter((c) => c === OPEN).length - was.cover.filter((c) => c === OPEN).length;
     game = to;
     if (to.status === 'won' || to.status === 'lost') {
       before = shown = Math.round(elapsed());
@@ -116,9 +109,7 @@
 
 <div class="minesweeper" bind:this={root}>
   <div class="tools" inert={choosing}>
-    <p class="tnum" title="Mines without a flag">
-      <Flag size={16} aria-hidden="true" /><span class="sr-only">Mines left:</span>{left}
-    </p>
+    <p class="tnum" title="Mines without a flag"><Flag size={16} aria-hidden="true" /><span class="sr-only">Mines left:</span>{left}</p>
     <button
       type="button"
       class="g-btn"
@@ -127,44 +118,24 @@
       title="Flag mode: a click or tap puts a flag. Without it: right-click, press longer, or the key F."
       onclick={() => (flagging = !flagging)}
     >
-      {#if flagging}<Flag size={16} aria-hidden="true" />{:else}<Pickaxe
-          size={16}
-          aria-hidden="true"
-        />{/if}
+      {#if flagging}<Flag size={16} aria-hidden="true" />{:else}<Pickaxe size={16} aria-hidden="true" />{/if}
       <span class="word" aria-hidden="true">{flagging ? 'Flags' : 'Dig'}</span>
     </button>
     <button type="button" class="g-btn" aria-label="New game" title="New game" onclick={restart}>
       <RotateCcw size={16} aria-hidden="true" /><span class="word" aria-hidden="true">New</span>
     </button>
-    <button
-      type="button"
-      class="g-btn"
-      aria-label="Options"
-      title="Options"
-      onclick={() => (choosing = true)}
-    >
-      <SlidersHorizontal size={16} aria-hidden="true" /><span class="word" aria-hidden="true"
-        >Options</span
-      >
+    <button type="button" class="g-btn" aria-label="Options" title="Options" onclick={() => (choosing = true)}>
+      <SlidersHorizontal size={16} aria-hidden="true" /><span class="word" aria-hidden="true">Options</span>
     </button>
     <p class="clock tnum"><span class="sr-only">Time:</span>{clock(shown)}</p>
   </div>
 
-  <Board
-    {game}
-    {flagging}
-    inert={choosing}
-    onopen={dig}
-    onmark={(i) => next(mark(game, i, settings.questions), i)}
-  />
+  <Board {game} {flagging} inert={choosing} onopen={dig} onmark={(i) => next(mark(game, i, settings.questions), i)} />
 
   <p class={['end', game.status]} role="status">
     {#if game.status === 'won'}
       <b>Cleared{board ? ` in ${scoreText(shown, 'time')}` : ''}.</b>
-      {#if fresh}<span class="gold">A new best.</span>{:else if best !== undefined}Best: {scoreText(
-          best,
-          'time',
-        )}{/if}
+      {#if fresh}<span class="gold">A new best.</span>{:else if best !== undefined}Best: {scoreText(best, 'time')}{/if}
     {:else if game.status === 'lost'}
       <b>You woke one.</b>
     {:else if lucky}

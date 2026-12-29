@@ -26,13 +26,7 @@ class DevTools {
 
   note(message: RealtimeMessage, ms: number) {
     if (!this.open || this.paused) return;
-    const event = {
-      id: this.#next++,
-      name: WebSocketOP[message.op] ?? `OP ${message.op}`,
-      data: message.d,
-      at: new Date(),
-      ms,
-    };
+    const event = { id: this.#next++, name: WebSocketOP[message.op] ?? `OP ${message.op}`, data: message.d, at: new Date(), ms };
     this.events = [event, ...this.events].slice(0, MAX_EVENTS);
   }
 

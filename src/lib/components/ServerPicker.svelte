@@ -47,8 +47,7 @@
   function use(base: string, invite = '') {
     if (base === current && !invite) return toggle();
     if (!switchServer(base, invite))
-      error =
-        'This browser does not let this site store anything, so the choice would be lost. Allow cookies and site data for it, then try again.';
+      error = 'This browser does not let this site store anything, so the choice would be lost. Allow cookies and site data for it, then try again.';
   }
 
   async function find() {
@@ -72,43 +71,33 @@
     error = '';
     forgetAccount(base);
     // Rust opens this page again: only a new page can lose the right to talk to a server
-    await invoke('server_remove', { server: base }).catch(
-      () => (error = `${hostOf(base)} could not be removed. Try again.`),
-    );
+    await invoke('server_remove', { server: base }).catch(() => (error = `${hostOf(base)} could not be removed. Try again.`));
   }
 </script>
 
 <section bind:this={section} class="server" aria-label="Delta server">
   <p class="line">
     <span class="k">Delta server</span>
-    <span class="v"
-      ><strong><bdi>{$serverInfo.name}</bdi></strong
-      >{#if $serverInfo.name !== host}{' · '}{host}{/if}</span
-    >
+    <span class="v"><strong><bdi>{$serverInfo.name}</bdi></strong>{#if $serverInfo.name !== host}{' · '}{host}{/if}</span>
     {#if !editing}
       <button type="button" class="btn-link" onclick={toggle}>Change</button>
     {/if}
   </p>
 
   {#if $serverInfo.trouble === 'unreachable'}
-    <p class="warn" role="status">
-      {host} doesn't answer right now. Check your connection, or try again later.
-    </p>
+    <p class="warn" role="status">{host} doesn't answer right now. Check your connection, or try again later.</p>
   {:else if $serverInfo.trouble === 'too_new'}
     <p class="warn" role="status">{REFUSED.too_new(host)}</p>
   {/if}
 
   {#if isInsecure(current)}
-    <p class="warn" role="note">
-      The connection to this Delta server is not encrypted. Your password and messages can be read
-      on the network.
-    </p>
+    <p class="warn" role="note">The connection to this Delta server is not encrypted. Your password and messages can be read on the network.</p>
   {/if}
 
   {#if !staysSignedIn(current)}
     <p class="note" role="note" data-testid="reload-note">
-      On this Delta server you stay signed in only until you reload this page. To stay signed in,
-      use the Delta app or a Delta server on this site.
+      On this Delta server you stay signed in only until you reload this page. To stay signed in, use the Delta app or a
+      Delta server on this site.
     </p>
   {/if}
 
@@ -124,28 +113,14 @@
         <ul class="known" aria-label="Your Delta servers">
           {#each ALLOWED_SERVERS as base (base)}
             <li>
-              <button
-                type="button"
-                class="pick"
-                aria-current={base === current ? 'true' : undefined}
-                onclick={() => use(base)}
-              >
+              <button type="button" class="pick" aria-current={base === current ? 'true' : undefined} onclick={() => use(base)}>
                 <strong>{names[base] ?? hostOf(base)}</strong>
                 {#if names[base] || base === current}
-                  <small
-                    >{[names[base] && hostOf(base), base === current && 'in use']
-                      .filter(Boolean)
-                      .join(' · ')}</small
-                  >
+                  <small>{[names[base] && hostOf(base), base === current && 'in use'].filter(Boolean).join(' · ')}</small>
                 {/if}
               </button>
               {#if app && base !== current && !isBuiltIn(base)}
-                <button
-                  type="button"
-                  class="btn-link drop"
-                  aria-label={`Remove ${hostOf(base)}`}
-                  onclick={() => (removing = base)}>Remove</button
-                >
+                <button type="button" class="btn-link drop" aria-label={`Remove ${hostOf(base)}`} onclick={() => (removing = base)}>Remove</button>
               {/if}
             </li>
           {/each}
@@ -166,22 +141,18 @@
           aria-invalid={error ? 'true' : undefined}
         />
         <small id="server-hint">
-          A domain or an invite link. Accounts and messages live on the server you pick; switching
-          does not move them.
+          A domain or an invite link. Accounts and messages live on the server you pick; switching does not move them.
         </small>
       </div>
       {#if error}<p class="form-error" role="alert" {@attach show}>{error}</p>{/if}
       {#if elsewhere}
         <p class="form-error" role="alert" {@attach show}>
-          This website only signs in to {ALLOWED_SERVERS.map(hostOf).join(', ')}. For {hostOf(
-            elsewhere,
-          )}, use the Delta app or <a href={elsewhere}>its own website</a>.
+          This website only signs in to {ALLOWED_SERVERS.map(hostOf).join(', ')}. For {hostOf(elsewhere)}, use the Delta
+          app or <a href={elsewhere}>its own website</a>.
         </p>
       {/if}
       <div class="actions">
-        <button class="btn-primary" type="submit" aria-disabled={busy}
-          >{busy ? 'Looking for it…' : 'Use this server'}</button
-        >
+        <button class="btn-primary" type="submit" aria-disabled={busy}>{busy ? 'Looking for it…' : 'Use this server'}</button>
         <button type="button" class="btn-link" onclick={toggle}>Cancel</button>
       </div>
     </form>
@@ -191,10 +162,7 @@
 {#if removing}
   <Dialog title={`Remove ${hostOf(removing)}?`} onclose={() => (removing = '')}>
     {#snippet children(close)}
-      <p>
-        You are signed out there. Encrypted messages from it stay on this device and are back when
-        you add it again.
-      </p>
+      <p>You are signed out there. Encrypted messages from it stay on this device and are back when you add it again.</p>
       <div class="acts">
         <button type="button" class="plain" onclick={close}>Cancel</button>
         <button

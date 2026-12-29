@@ -23,9 +23,7 @@
   let mounted = $state(false);
   // first entry into the chat (sign-in or reload) waits on several requests; switches inside it do not
   const entering = $derived(
-    !!navigating.to &&
-      needsSkeleton(navigating.to.url.pathname) &&
-      !needsSkeleton(page.url.pathname),
+    !!navigating.to && needsSkeleton(navigating.to.url.pathname) && !needsSkeleton(page.url.pathname),
   );
   // pages that load nothing (settings, donate, terms...) render straight away, with no skeleton
   const skeleton = $derived((!mounted && needsSkeleton(page.url.pathname)) || entering);
@@ -79,9 +77,7 @@
     // the message overlay is a window of its own and must stay on its page
     if (isTauri() && !page.url.pathname.startsWith('/app/overlay')) {
       // a message it still shows is from the page before this one, maybe of another account or server
-      WebviewWindow.getByLabel('message_overlay')
-        .then((overlay) => overlay?.hide())
-        .catch(() => {});
+      WebviewWindow.getByLabel('message_overlay').then((overlay) => overlay?.hide()).catch(() => {});
       await onOpenUrl(openDeepLink);
       // the link that started the app: only once, not again after every full load of the page
       if (!sessionStorage.getItem('started')) {
@@ -99,8 +95,7 @@
     const path = url && deepLinkPath(url);
     const server = url && deepLinkServer(url);
     foreign = undefined;
-    if (path && server && (findKnown(server) ?? server) !== getServer())
-      return void (foreign = { path, server });
+    if (path && server && (findKnown(server) ?? server) !== getServer()) return void (foreign = { path, server });
     // it refuses what is no page of the app: then the one that is open stays
     if (path) goto(path).catch(() => {});
   }

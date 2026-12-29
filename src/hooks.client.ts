@@ -9,8 +9,7 @@ import type { ClientInit, HandleClientError } from '@sveltejs/kit/hooks';
 export const init: ClientInit = async () => {
   if (needsSkeleton(location.pathname)) showBoot();
   // SvelteKit fails half way on a hash like `#%`, and every link would then load the app anew
-  if (!decodes(location.hash))
-    history.replaceState(history.state, '', location.pathname + location.search);
+  if (!decodes(location.hash)) history.replaceState(history.state, '', location.pathname + location.search);
   await initSession();
 };
 

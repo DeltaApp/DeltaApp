@@ -37,21 +37,12 @@ function opening(random: () => number): Position {
       if (moves.length) position.make(moves[Math.trunc(random() * moves.length)]);
     }
     if (position.ending()) continue;
-    if (
-      Math.abs(choose(position, { name: '', about: '', depth: 6, limit: 1000 }, random).score) < 80
-    )
-      return position;
+    if (Math.abs(choose(position, { name: '', about: '', depth: 6, limit: 1000 }, random).score) < 80) return position;
   }
 }
 
 /** 1 when the first of the two wins, 0 when it loses, 0.5 for a draw. */
-export function game(
-  first: Level,
-  second: Level,
-  position: Position,
-  white: boolean,
-  random: () => number,
-): number {
+export function game(first: Level, second: Level, position: Position, white: boolean, random: () => number): number {
   for (let i = 0; i < 400; i++) {
     const ending = position.ending();
     if (ending === 'checkmate') return (position.turn === 1) === white ? 1 : 0;
@@ -65,11 +56,8 @@ export function game(
 function tell(upper: number, results: number[], when: string) {
   const count = (result: number) => results.filter((each) => each === result).length;
   const score = results.reduce((sum, each) => sum + each, 0) / results.length;
-  const error =
-    1.96 *
-    Math.sqrt(results.reduce((sum, each) => sum + (each - score) ** 2, 0) / results.length ** 2);
-  const elo = (share: number) =>
-    Math.round(-400 * Math.log10(1 / Math.min(Math.max(share, 0.001), 0.999) - 1));
+  const error = 1.96 * Math.sqrt(results.reduce((sum, each) => sum + (each - score) ** 2, 0) / results.length ** 2);
+  const elo = (share: number) => Math.round(-400 * Math.log10(1 / Math.min(Math.max(share, 0.001), 0.999) - 1));
   console.log(
     `${when}: level ${upper + 1} against ${upper}: ${count(1)} won, ${count(0.5)} drawn, ${count(0)} lost = ${(score * 100).toFixed(0)} %, ` +
       `${elo(score)} Elo stronger (${elo(score - error)} to ${elo(score + error)})`,
@@ -82,8 +70,7 @@ if (seed) {
   const random = numbers(Number(seed));
   for (let i = 0; i < Number(a); i += 2) {
     const fen = opening(random).fen();
-    for (const white of [true, false])
-      console.log(game(upper, lower, new Position(fen), white, random));
+    for (const white of [true, false]) console.log(game(upper, lower, new Position(fen), white, random));
   }
 } else {
   const list = pairs ? pairs.split(',').map(Number) : LEVELS.map((_, i) => i).slice(1);
@@ -92,15 +79,7 @@ if (seed) {
     const share = Math.ceil(Number(a) / Number(b) / 2) * 2;
     await Promise.all(
       Array.from({ length: Number(b) }, (_, i) => {
-        const child = spawn(process.execPath, [
-          ...process.execArgv,
-          process.argv[1],
-          `${share}`,
-          '1',
-          `${upper}`,
-          perMs,
-          `${upper * 1000 + i + 1}`,
-        ]);
+        const child = spawn(process.execPath, [...process.execArgv, process.argv[1], `${share}`, '1', `${upper}`, perMs, `${upper * 1000 + i + 1}`]);
         child.stdout.on('data', (text) => {
           results.push(...String(text).trim().split(/\s+/).map(Number));
           if (results.length % 10 === 0) tell(upper, results, 'so far'); // it may be stopped before the end

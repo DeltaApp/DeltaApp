@@ -12,10 +12,6 @@ run('self', 'vite', 'build', '--logLevel', 'warn');
 run('self', 'tsx', '--test', 'tests/e2e/servers.e2e.mts');
 // the fake server is on the page's own site, so the web build signs in with the HttpOnly cookie
 const API = 'http://localhost:7831';
-const suites = ['tests/e2e', 'tests/games'].flatMap((dir) =>
-  readdirSync(dir)
-    .filter((f) => f.endsWith('.e2e.mts'))
-    .map((f) => `${dir}/${f}`),
-);
+const suites = ['tests/e2e', 'tests/games'].flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith('.e2e.mts')).map((f) => `${dir}/${f}`));
 run(API, 'vite', 'build', '--logLevel', 'warn');
 run(API, 'tsx', '--test', ...suites);

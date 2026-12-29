@@ -59,10 +59,7 @@ describe('cookie mode (web, same site)', () => {
     await t.signIn('register', { ...creds, invite: 'K7QF-2MHT-9XWA' });
     await t.signIn('register', creds);
     assert.equal(s.calls[0].url, 'https://api.example.com/v1/auth/register');
-    assert.deepEqual(
-      s.calls.map((c) => body(c).invite),
-      ['K7QF-2MHT-9XWA', undefined],
-    );
+    assert.deepEqual(s.calls.map((c) => body(c).invite), ['K7QF-2MHT-9XWA', undefined]);
   });
 
   it('refreshes and logs out with the cookie only: no body, CSRF header, credentials', async () => {
@@ -92,11 +89,7 @@ describe('cookie mode (web, same site)', () => {
 
 describe('token mode (web, other site)', () => {
   it('sends no cookies and no CSRF header, and keeps the refresh token only in memory', async () => {
-    const s = server([
-      session(1, { refreshToken: 'rt1' }),
-      session(2, { refreshToken: 'rt2' }),
-      session(3, { refreshToken: 'rt3' }),
-    ]);
+    const s = server([session(1, { refreshToken: 'rt1' }), session(2, { refreshToken: 'rt2' }), session(3, { refreshToken: 'rt3' })]);
     const t = httpTransport('https://chat.other.org', 'token', s.f);
     await t.signIn('login', creds);
     assert.equal(s.calls[0].init.credentials, 'omit');
@@ -110,11 +103,7 @@ describe('token mode (web, other site)', () => {
   });
 
   it('keeps the current refresh token when a retried answer leaves it out', async () => {
-    const s = server([
-      session(1, { refreshToken: 'rt1' }),
-      session(2),
-      session(3, { refreshToken: 'rt3' }),
-    ]);
+    const s = server([session(1, { refreshToken: 'rt1' }), session(2), session(3, { refreshToken: 'rt3' })]);
     const t = httpTransport('https://chat.other.org', 'token', s.f);
     await t.signIn('login', creds);
     await t.refresh();
@@ -130,19 +119,11 @@ describe('token mode (web, other site)', () => {
   });
 
   it('says whether the server has ended the session', async () => {
-    for (const [answer, told] of [
-      [{ status: 204 }, true],
-      [{ status: 401 }, true],
-      [{ status: 429 }, false],
-      [{ status: 502 }, false],
-      [{ status: 404 }, false],
-    ] as const) {
+    for (const [answer, told] of [[{ status: 204 }, true], [{ status: 401 }, true], [{ status: 429 }, false], [{ status: 502 }, false], [{ status: 404 }, false]] as const) {
       const t = httpTransport('https://api.example.com', 'cookie', server([answer]).f);
       assert.equal(await t.signOut(), told, String(answer.status));
     }
-    const offline = httpTransport('https://api.example.com', 'cookie', (async () => {
-      throw new TypeError('offline');
-    }) as typeof fetch);
+    const offline = httpTransport('https://api.example.com', 'cookie', (async () => { throw new TypeError('offline'); }) as typeof fetch);
     assert.equal(await offline.signOut(), false);
   });
 
@@ -163,23 +144,15 @@ describe('token mode (web, other site)', () => {
 
 describe('refresh results', () => {
   const run = async (status: number) => {
-    const s = server([
-      {
-        status: 200,
-        body: { accessToken: 'a', expiresIn: 60, sessionId: 's', refreshToken: 'rt' },
-      },
-      { status },
-    ]);
+    const s = server([{ status: 200, body: { accessToken: 'a', expiresIn: 60, sessionId: 's', refreshToken: 'rt' } }, { status }]);
     const t = httpTransport('https://x.example.com', 'token', s.f);
     await t.signIn('login', creds);
     return t.refresh();
   };
   it('401 ends the session', async () => assert.deepEqual(await run(401), { kind: 'ended' }));
-  it('403 is a configuration error', async () =>
-    assert.deepEqual(await run(403), { kind: 'forbidden' }));
+  it('403 is a configuration error', async () => assert.deepEqual(await run(403), { kind: 'forbidden' }));
   it('429 and 5xx are transient', async () => {
-    for (const st of [429, 500, 502, 503])
-      assert.deepEqual(await run(st), { kind: 'transient' }, String(st));
+    for (const st of [429, 500, 502, 503]) assert.deepEqual(await run(st), { kind: 'transient' }, String(st));
   });
   it('a network error is transient', async () => {
     const f = (async () => {
@@ -192,35 +165,21 @@ describe('refresh results', () => {
 
 describe('sign-in answers', () => {
   it('falls back to the legacy token when the server has no sessions', () => {
-    assert.deepEqual(readGrant({ token: 'jwt', message: 'ok' }), {
-      accessToken: 'jwt',
-      expiresIn: 0,
-      sessionId: '',
-      legacy: true,
-    });
+    assert.deepEqual(readGrant({ token: 'jwt', message: 'ok' }), { accessToken: 'jwt', expiresIn: 0, sessionId: '', legacy: true });
   });
   it('prefers a session when both are present', () => {
-    assert.equal(
-      readGrant({ token: 'old', accessToken: 'new', expiresIn: 600 })?.accessToken,
-      'new',
-    );
+    assert.equal(readGrant({ token: 'old', accessToken: 'new', expiresIn: 600 })?.accessToken, 'new');
   });
   it('rejects an answer with neither', () => {
     assert.equal(readGrant({ message: 'nope' }), undefined);
     assert.equal(readGrant(undefined), undefined);
   });
   it('turns failures into messages', async () => {
-    const mk = (status: number, b?: unknown) =>
-      httpTransport('https://x.example.com', 'cookie', server([{ status, body: b }]).f);
-    assert.deepEqual(await mk(401, { message: 'Invalid credentials' }).signIn('login', creds), {
-      kind: 'rejected',
-      message: 'Invalid credentials',
-    });
+    const mk = (status: number, b?: unknown) => httpTransport('https://x.example.com', 'cookie', server([{ status, body: b }]).f);
+    assert.deepEqual(await mk(401, { message: 'Invalid credentials' }).signIn('login', creds), { kind: 'rejected', message: 'Invalid credentials' });
     assert.match(((await mk(429).signIn('login', creds)) as any).message, /Too many/);
     assert.match(((await mk(503).signIn('login', creds)) as any).message, /problem/);
-    const off = httpTransport('https://x.example.com', 'cookie', (async () => {
-      throw new TypeError('x');
-    }) as typeof fetch);
+    const off = httpTransport('https://x.example.com', 'cookie', (async () => { throw new TypeError('x'); }) as typeof fetch);
     assert.deepEqual(await off.signIn('login', creds), { kind: 'unreachable' });
   });
 });
@@ -232,12 +191,7 @@ describe('the app (Tauri)', () => {
       seen.push([cmd, args]);
       return { accessToken: 'a1', expiresIn: 600, sessionId: 's1' } as any;
     });
-    assert.deepEqual(await t.signIn('login', creds), {
-      kind: 'ok',
-      accessToken: 'a1',
-      expiresIn: 600,
-      sessionId: 's1',
-    });
+    assert.deepEqual(await t.signIn('login', creds), { kind: 'ok', accessToken: 'a1', expiresIn: 600, sessionId: 's1' });
     assert.equal(seen[0][0], 'auth_login');
     assert.equal(seen[0][1].server, 'https://api.deltaapp.net');
     assert.equal(t.persistent, true);
@@ -246,22 +200,14 @@ describe('the app (Tauri)', () => {
     assert.equal(seen[1][1].credentials.invite, 'K7QF-2MHT-9XWA');
   });
 
-  it("maps the commands' failures", async () => {
-    const fail = (e: unknown) =>
-      tauriTransport('https://x', (async () => {
-        throw e;
-      }) as any);
+  it('maps the commands\' failures', async () => {
+    const fail = (e: unknown) => tauriTransport('https://x', (async () => { throw e; }) as any);
     assert.deepEqual(await fail({ kind: 'ended' }).refresh(), { kind: 'ended' });
     assert.deepEqual(await fail({ kind: 'forbidden' }).refresh(), { kind: 'forbidden' });
     assert.deepEqual(await fail({ kind: 'transient' }).refresh(), { kind: 'transient' });
     assert.deepEqual(await fail('boom').refresh(), { kind: 'transient' });
-    assert.deepEqual(
-      await fail({ kind: 'rejected', message: 'Wrong password' }).signIn('login', creds),
-      { kind: 'rejected', message: 'Wrong password' },
-    );
-    assert.deepEqual(await fail({ kind: 'transient' }).signIn('login', creds), {
-      kind: 'unreachable',
-    });
+    assert.deepEqual(await fail({ kind: 'rejected', message: 'Wrong password' }).signIn('login', creds), { kind: 'rejected', message: 'Wrong password' });
+    assert.deepEqual(await fail({ kind: 'transient' }).signIn('login', creds), { kind: 'unreachable' });
   });
 
   it('refresh and sign-out ask Rust by server only', async () => {
@@ -272,26 +218,12 @@ describe('the app (Tauri)', () => {
     }) as any);
     await t.refresh();
     await t.signOut();
-    assert.deepEqual(seen, [
-      ['auth_refresh', { server: 'https://api.deltaapp.net' }],
-      ['auth_logout', { server: 'https://api.deltaapp.net' }],
-    ]);
+    assert.deepEqual(seen, [['auth_refresh', { server: 'https://api.deltaapp.net' }], ['auth_logout', { server: 'https://api.deltaapp.net' }]]);
   });
 
   it('a legacy answer from Rust stays marked as legacy', async () => {
-    const t = tauriTransport('https://x', (async () => ({
-      accessToken: 'old',
-      expiresIn: 0,
-      sessionId: '',
-      legacy: true,
-    })) as any);
-    assert.deepEqual(await t.refresh(), {
-      kind: 'ok',
-      accessToken: 'old',
-      expiresIn: 0,
-      sessionId: '',
-      legacy: true,
-    });
+    const t = tauriTransport('https://x', (async () => ({ accessToken: 'old', expiresIn: 0, sessionId: '', legacy: true })) as any);
+    assert.deepEqual(await t.refresh(), { kind: 'ok', accessToken: 'old', expiresIn: 0, sessionId: '', legacy: true });
   });
 });
 
@@ -337,17 +269,7 @@ describe('the requests and the answers follow docs/openapi.yaml', () => {
 
   it('the session list the settings page reads', () => {
     conforms('response', 'get', '/auth/sessions', 200, {
-      sessions: [
-        {
-          id: 's1',
-          mode: 'token',
-          userAgent: 'Delta',
-          createdAt: '2026-12-01T10:00:00Z',
-          lastUsedAt: '2026-12-02T10:00:00Z',
-          expiresAt: '2027-01-01T10:00:00Z',
-          current: true,
-        },
-      ],
+      sessions: [{ id: 's1', mode: 'token', userAgent: 'Delta', createdAt: '2026-12-01T10:00:00Z', lastUsedAt: '2026-12-02T10:00:00Z', expiresAt: '2027-01-01T10:00:00Z', current: true }],
     });
   });
 });

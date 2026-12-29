@@ -10,8 +10,8 @@ Source of truth: `src-tauri/src/metrics.rs` (registry and exporter) and `src/lib
 
 ## Turning it on
 
-| Variable             | Effect                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Variable | Effect |
+| --- | --- |
 | `DELTA_METRICS_ADDR` | Address of this machine to listen on, for example `127.0.0.1:9464`. Unset or empty: the exporter is off. |
 
 ```sh
@@ -36,15 +36,15 @@ scrape_configs:
 
 ## Metric reference
 
-| Metric                              | Type    | Labels                                                                   | Meaning                                                                          |
-| ----------------------------------- | ------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| `delta_app_info`                    | gauge   | `version`                                                                | Always `1`. `version` is the app version from `Cargo.toml`.                      |
-| `delta_messages_total`              | counter | `direction` = `sent` \| `received`                                       | Messages handled by this client.                                                 |
-| `delta_websocket_connected`         | gauge   | none                                                                     | `1` while the realtime connection is up, otherwise `0`.                          |
-| `delta_websocket_reconnects_total`  | counter | none                                                                     | Times the realtime connection was re-established after dropping.                 |
-| `delta_auth_requests_total`         | counter | `kind` = `login` \| `register` \| `refresh`, `outcome` = `ok` \| `error` | Sign-in and registration attempts, and renewals of the access token.             |
-| `delta_image_scans_total`           | counter | `result` = `clear` \| `flagged` \| `error`                               | Images classified by the on-device scanner.                                      |
-| `delta_image_scan_duration_seconds` | summary | none                                                                     | Time the scanner took per image. Exported as `_sum` and `_count` (no quantiles). |
+| Metric | Type | Labels | Meaning |
+| --- | --- | --- | --- |
+| `delta_app_info` | gauge | `version` | Always `1`. `version` is the app version from `Cargo.toml`. |
+| `delta_messages_total` | counter | `direction` = `sent` \| `received` | Messages handled by this client. |
+| `delta_websocket_connected` | gauge | none | `1` while the realtime connection is up, otherwise `0`. |
+| `delta_websocket_reconnects_total` | counter | none | Times the realtime connection was re-established after dropping. |
+| `delta_auth_requests_total` | counter | `kind` = `login` \| `register` \| `refresh`, `outcome` = `ok` \| `error` | Sign-in and registration attempts, and renewals of the access token. |
+| `delta_image_scans_total` | counter | `result` = `clear` \| `flagged` \| `error` | Images classified by the on-device scanner. |
+| `delta_image_scan_duration_seconds` | summary | none | Time the scanner took per image. Exported as `_sum` and `_count` (no quantiles). |
 
 ### Where each one is recorded
 

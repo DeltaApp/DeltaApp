@@ -44,14 +44,13 @@ export function splitEmoji(text: string): TextPart[] {
     });
     out = [];
     if (found.length > MAX_PICTURES) out.push({ text });
-    else
-      marked.split(MARK).forEach((run, i) => {
-        if (run) out.push({ text: run });
-        const glyph = found[i];
-        if (glyph === undefined) return;
-        const file = emojiFile(glyph);
-        out.push(file ? { glyph, file } : { text: glyph });
-      });
+    else marked.split(MARK).forEach((run, i) => {
+      if (run) out.push({ text: run });
+      const glyph = found[i];
+      if (glyph === undefined) return;
+      const file = emojiFile(glyph);
+      out.push(file ? { glyph, file } : { text: glyph });
+    });
   }
   if (cache.size > 500) cache.clear();
   cache.set(text, out);
@@ -64,9 +63,7 @@ export function useNative(e: Event) {
   const img = e.currentTarget as HTMLImageElement;
   if (!warned) {
     warned = true;
-    console.warn(
-      `[emoji] could not load ${img.src}; showing native emoji. Is /emoji served (pnpm install, then rebuild)?`,
-    );
+    console.warn(`[emoji] could not load ${img.src}; showing native emoji. Is /emoji served (pnpm install, then rebuild)?`);
   }
   img.replaceWith(document.createTextNode(img.alt));
 }

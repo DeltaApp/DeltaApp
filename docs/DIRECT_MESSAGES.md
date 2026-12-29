@@ -10,7 +10,7 @@ What a server could still do to them: [SECURITY.md](../SECURITY.md#the-tauri-app
 
 Only in the Tauri app, and on Android not yet: there is no keyring there to keep the keys in. The cryptography is the libsignal Rust core
 (`plugins/delta-signal`), called through Tauri commands. libsignal has no browser build, so on the web the
-DM screens show "Encrypted messages need the Delta app", the _Message (encrypted)_ menu item and the device list are
+DM screens show "Encrypted messages need the Delta app", the *Message (encrypted)* menu item and the device list are
 hidden, and nothing is registered with the server. Everything else works the same in both.
 
 ## Layout
@@ -20,14 +20,14 @@ the left, then the channels of the open server or the list of conversations, the
 WebSocket that serves all of them. Up to 700px wide the two lists slide over the chat, and `/dm` shows only the list. The
 page itself does not scroll in there: `src/lib/scrollLock.ts` puts a `chat-lock` class on `<html>` (see `src/app.scss`) and
 removes it when you leave; the lists and the message log scroll on their own. Messages show at once as
-_Sending…_; if the send fails the text is kept with _Retry_ and _Discard_, also when the app is closed in between: the next
+*Sending…*; if the send fails the text is kept with *Retry* and *Discard*, also when the app is closed in between: the next
 start looks whether the server has it, and never sends it again by itself. List previews are built only from messages
 this device already decrypted and live in memory.
 
 ## What is stored
 
 One sealed file per account holds keys, sessions, pinned identities and the text of the last message
-read (in case the app stops before it is in the vault), and a _vault_ holds the decrypted history (a ratchet can read each
+read (in case the app stops before it is in the vault), and a *vault* holds the decrypted history (a ratchet can read each
 message once, so the app keeps its own copy), messages that were not sent yet, and the device id (also in `localStorage`;
 either copy is enough). Both are encrypted with ChaCha20-Poly1305 under a random 32-byte key kept in the OS keyring. If no
 keyring is available the feature refuses to start rather than keep the key beside the data.
@@ -59,8 +59,8 @@ Not yet built: disappearing-message timer UI, a button to report, key backup, at
 
 ## Safety number
 
-_Encrypted_ at the top of a chat opens it: 60 digits that both people see, made of the identity keys of all their
-devices (`src/lib/dm/safety.ts`). Whoever has compared it marks it as the same, and the chat says _Compared_. If a device turns up
+*Encrypted* at the top of a chat opens it: 60 digits that both people see, made of the identity keys of all their
+devices (`src/lib/dm/safety.ts`). Whoever has compared it marks it as the same, and the chat says *Compared*. If a device turns up
 that wasn't part of it, sending stops until the number is compared again or the mark is given up. A new device of either person
 changes the number, a removed one doesn't take the mark away. Ids and names are not in it, so it also works between servers.
 
@@ -70,7 +70,7 @@ Payload = UTF-8 JSON `{v, text, replyTo?, to?, frankingKey}` padded to a multipl
 160 bytes (0x80 then zeros). `to` is the user id of the other person. The author's own other devices compare it with the
 conversation the server says the message is from; receivers ignore it, and so do apps from before it. Envelope body = base64(`0x01 | len | senderDeviceId | signalMessage`): the server tells a
 receiver which of its own devices an envelope is for, but not which device sent it, so the sender id travels inside.
-Details and routes: [openapi.yaml](openapi.yaml) (tags _Direct messages_, _Encryption_); `src/lib/dm/payload.ts`.
+Details and routes: [openapi.yaml](openapi.yaml) (tags *Direct messages*, *Encryption*); `src/lib/dm/payload.ts`.
 
 ## Licence
 

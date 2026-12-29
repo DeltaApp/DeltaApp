@@ -10,11 +10,7 @@ import { markMentions } from '$lib/mentions';
 /** Fails with what the server said. HTTP/2 has no status text, and the body says more, such as the longest message allowed. */
 async function refused(result: Response): Promise<never> {
   const body = await result.json().catch(() => undefined);
-  return error(
-    result.status,
-    plainName(body?.message, 500) || result.statusText || 'Internal Server Error',
-    { code: body?.code },
-  );
+  return error(result.status, plainName(body?.message, 500) || result.statusText || 'Internal Server Error', { code: body?.code });
 }
 
 /** When the newest message of each channel was sent that came in so far, by the clock of the server. */
@@ -93,9 +89,7 @@ export async function getMessages({
 
   if (!(page || around || before || after)) page = 1;
   const result = await authFetch(
-    apiUrl(
-      `/channels/${guildId || '@me'}/${channelId}/messages?${page ? `page=${page}&` : ''}${around ? `around=${around}&` : ''}${before ? `before=${before}&` : ''}${after ? `after=${after}&` : ''}`,
-    ),
+    apiUrl(`/channels/${guildId || '@me'}/${channelId}/messages?${page ? `page=${page}&` : ''}${around ? `around=${around}&` : ''}${before ? `before=${before}&` : ''}${after ? `after=${after}&` : ''}`),
     {
       method: 'GET',
       cache: 'no-store',
@@ -119,10 +113,7 @@ export async function getMessages({
  * What was sent after a message, page by page and up to `max` of them; without `after` the newest page. `last`: that is all there
  * is. Only an empty page says so: one with very long messages ends after about 1 MiB, so a short one can have more behind it.
  */
-export async function* messagesAfter(
-  { after, ...where }: Pick<IMessage, 'guildId' | 'channelId'> & { after?: string },
-  max = 10,
-) {
+export async function* messagesAfter({ after, ...where }: Pick<IMessage, 'guildId' | 'channelId'> & { after?: string }, max = 10) {
   for (let i = 0; i < max; i++) {
     const page = await getMessages({ ...where, after });
     const last = !after || !page.messages.length;

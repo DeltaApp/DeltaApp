@@ -13,13 +13,7 @@
     return devtools.events.filter((e) => e.name.includes(name));
   });
 
-  const time = new Intl.DateTimeFormat(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    fractionalSecondDigits: 3,
-    hour12: false,
-  });
+  const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hour12: false });
   const took = (ms: number) => `${ms.toFixed(1)} ms`;
 
   function pick(event: DevEvent) {
@@ -44,13 +38,7 @@
 <aside id="devtools" aria-label="Developer tools">
   <header>
     <h2>Developer tools</h2>
-    <button
-      type="button"
-      class="tool"
-      title="Close"
-      aria-label="Close developer tools"
-      onclick={() => devtools.close()}><X size={18} aria-hidden="true" /></button
-    >
+    <button type="button" class="tool" title="Close" aria-label="Close developer tools" onclick={() => devtools.close()}><X size={18} aria-hidden="true" /></button>
   </header>
   <div class="bar">
     <button
@@ -60,48 +48,22 @@
       aria-label={devtools.paused ? 'Go on listing events' : 'Pause the list of events'}
       onclick={() => (devtools.paused = !devtools.paused)}
     >
-      {#if devtools.paused}<Play size={18} aria-hidden="true" />{:else}<Pause
-          size={18}
-          aria-hidden="true"
-        />{/if}
+      {#if devtools.paused}<Play size={18} aria-hidden="true" />{:else}<Pause size={18} aria-hidden="true" />{/if}
     </button>
-    <button
-      type="button"
-      class="tool"
-      title="Clear"
-      aria-label="Clear the list of events"
-      onclick={clear}><Trash2 size={18} aria-hidden="true" /></button
-    >
-    <input
-      type="search"
-      placeholder="Search by event name"
-      aria-label="Search by event name"
-      autocomplete="off"
-      spellcheck="false"
-      bind:value={query}
-    />
+    <button type="button" class="tool" title="Clear" aria-label="Clear the list of events" onclick={clear}><Trash2 size={18} aria-hidden="true" /></button>
+    <input type="search" placeholder="Search by event name" aria-label="Search by event name" autocomplete="off" spellcheck="false" bind:value={query} />
   </div>
-  <div class="row head" aria-hidden="true">
-    <span>Event</span><span>Took</span><span>Time</span>
-  </div>
+  <div class="row head" aria-hidden="true"><span>Event</span><span>Took</span><span>Time</span></div>
   <ul>
     {#each shown as event (event.id)}
       <li>
-        <button
-          type="button"
-          class="row"
-          aria-current={picked?.id === event.id}
-          onclick={() => pick(event)}
-        >
-          <span class="name">{event.name}</span><span>{took(event.ms)}</span><span
-            >{time.format(event.at)}</span
-          >
+        <button type="button" class="row" aria-current={picked?.id === event.id} onclick={() => pick(event)}>
+          <span class="name">{event.name}</span><span>{took(event.ms)}</span><span>{time.format(event.at)}</span>
         </button>
       </li>
     {:else}
       <li class="none">
-        {#if devtools.events.length}No event has this name.{:else if devtools.paused}Paused.{:else}What
-          the server sends appears here.{/if}
+        {#if devtools.events.length}No event has this name.{:else if devtools.paused}Paused.{:else}What the server sends appears here.{/if}
       </li>
     {/each}
   </ul>
@@ -110,13 +72,7 @@
       <div class="title">
         <h3>{picked.name}</h3>
         <span class="copied">{copied}</span>
-        <button
-          type="button"
-          class="tool"
-          title="Copy as JSON"
-          aria-label="Copy the event as JSON"
-          onclick={copy}><Copy size={18} aria-hidden="true" /></button
-        >
+        <button type="button" class="tool" title="Copy as JSON" aria-label="Copy the event as JSON" onclick={copy}><Copy size={18} aria-hidden="true" /></button>
       </div>
       <p>{time.format(picked.at)} · {took(picked.ms)}</p>
       {#key picked.id}<div class="tree"><DevTree name="d" value={picked.data} /></div>{/key}

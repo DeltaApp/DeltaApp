@@ -52,26 +52,18 @@
   }
 
   const date = $derived(new Date($message?.createdAt || Date.now()));
-  const shortTime = $derived(
-    date.toLocaleTimeString(undefined, { timeStyle: 'short', hourCycle: 'h23' }),
-  );
+  const shortTime = $derived(date.toLocaleTimeString(undefined, { timeStyle: 'short', hourCycle: 'h23' }));
 </script>
 
 <!-- its label is all a screen reader says, so that has the text as well -->
-<button
-  class="card"
-  {onclick}
-  aria-label={$message && `${describeMessage($message)}, open mention`}
->
+<button class="card" {onclick} aria-label={$message && `${describeMessage($message)}, open mention`}>
   {#if $message}
     <div class="head">
       <UserAvatar author={$message.author} size={24} />
       <span class="name"><UserName user={$message.author} /></span>
       <!-- beside the name, as a long one would push it out of sight -->
       {#if $message.unverified}<span class="unproven">not confirmed</span>{/if}
-      <time class="tnum" datetime={Number.isNaN(date.getTime()) ? undefined : date.toISOString()}
-        >{shortTime}</time
-      >
+      <time class="tnum" datetime={Number.isNaN(date.getTime()) ? undefined : date.toISOString()}>{shortTime}</time>
     </div>
     <!-- a click anywhere opens the message: a link in it must not lead this window to another page, where nothing waits for mentions -->
     <div class="text" inert>

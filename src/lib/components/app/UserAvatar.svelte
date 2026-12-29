@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { IUser } from '$lib/types/delta';
 
-  const { author, size = 28 }: { author: Pick<IUser, 'avatar' | 'username'>; size?: number } =
-    $props();
+  const {
+    author,
+    size = 28,
+  }: { author: Pick<IUser, 'avatar' | 'username'>; size?: number } = $props();
 
   // bundled mark: a missing avatar never triggers a request to a remote default image
   const FALLBACK = '/delta.svg';

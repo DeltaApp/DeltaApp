@@ -9,15 +9,7 @@
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { get } from 'svelte/store';
   import { page } from '$app/state';
-  import {
-    ArrowDown,
-    ChevronLeft,
-    LockKeyhole,
-    SendHorizontal,
-    ShieldAlert,
-    ShieldCheck,
-    Smile,
-  } from '@lucide/svelte';
+  import { ArrowDown, ChevronLeft, LockKeyhole, SendHorizontal, ShieldAlert, ShieldCheck, Smile } from '@lucide/svelte';
   import { smoothly } from '$lib/a11y';
   import { shortName } from '$lib/address';
   import { currentUser } from '$lib/store.svelte';
@@ -218,11 +210,7 @@
 
   const key = dmKey(channelId);
   // what this device never had can't be shown as new here, so its log is all there is
-  const fresh = newMessages(
-    () => messages.filter(isMessage),
-    isTheirs,
-    () => true,
-  );
+  const fresh = newMessages(() => messages.filter(isMessage), isTheirs, () => true);
 
   /** Nothing is missing in the log, so its newest message can be read. Over as soon as the server may not push everything. */
   let caughtUp = false;
@@ -305,9 +293,7 @@
       fresh.settle();
       void lookUp();
       stranger = false;
-      behind = r.failed
-        ? 'Some messages could not be read right now. Open the chat again to try once more.'
-        : '';
+      behind = r.failed ? 'Some messages could not be read right now. Open the chat again to try once more.' : '';
       if (!earlier) {
         // while the server does not push there is no end to it: the reconnect asks again
         if (run !== runs || !$pushing || r.failed) return;
@@ -404,11 +390,7 @@
     }
     patch(o.key, 'sending');
     try {
-      const m = await svc.send(channelId, peer.id, await withEmoji(o.text), {
-        attempt: o.attempt,
-        key: o.key,
-        at: o.at,
-      });
+      const m = await svc.send(channelId, peer.id, await withEmoji(o.text), { attempt: o.attempt, key: o.key, at: o.at });
       setOut((l) => l.filter((x) => x.key !== o.key));
       arrived(m); // this chat may have been closed and opened again since
     } catch (e: any) {
@@ -436,12 +418,10 @@
         return void lookUp();
       }
       // the server may have stored it: keep what a retry needs to look for it instead of sending twice
-      if (e instanceof SendUncertainError)
-        setOut((l) => l.map((x) => (x.key === o.key ? { ...x, attempt: e.attempt } : x)));
+      if (e instanceof SendUncertainError) setOut((l) => l.map((x) => (x.key === o.key ? { ...x, attempt: e.attempt } : x)));
       patch(o.key, 'failed');
       if (e instanceof NoPeerDevicesError) error = e.message;
-      else if (e instanceof ApiError && e.body?.code)
-        error = e.message; // about their server, which it names
+      else if (e instanceof ApiError && e.body?.code) error = e.message; // about their server, which it names
       else if (e instanceof ApiError && e.status === 404)
         error = 'This person is no longer available. The conversation is read-only.';
       else if (e instanceof ApiError && e.status === 401)
@@ -584,9 +564,7 @@
 
 <TopBar>
   {#if !navFits.current}
-    <a class="icon-btn" href="/dm" aria-label="Back to messages"
-      ><ChevronLeft size={20} aria-hidden="true" /></a
-    >
+    <a class="icon-btn" href="/dm" aria-label="Back to messages"><ChevronLeft size={20} aria-hidden="true" /></a>
   {/if}
   {#if peer && !stranger}<UserAvatar author={peer} size={28} />{/if}
   <h1>
@@ -605,9 +583,7 @@
           <ShieldAlert size={14} aria-hidden="true" /> <span class="sr-only">Safety</span> Number changed
         {:else if compared}
           <ShieldCheck size={14} aria-hidden="true" />
-          <span class="as"
-            >Compared{#if compared.name !== peer.username}&nbsp;as {compared.name}{/if}</span
-          >
+          <span class="as">Compared{#if compared.name !== peer.username}&nbsp;as {compared.name}{/if}</span>
         {:else}
           <LockKeyhole size={12} aria-hidden="true" /> Encrypted
         {/if}
@@ -646,14 +622,14 @@
           <p>End-to-end encrypted. Only you and {name} can read it.</p>
           {#if peer?.domain}
             <p>
-              Your server and {peer.domain} both see that you write to each other, when and how much.
-              To be sure that neither reads along, compare the safety number.
+              Your server and {peer.domain} both see that you write to each other, when and how much. To be sure that neither
+              reads along, compare the safety number.
             </p>
           {/if}
           {#if !rows.length && ready}
             <p>
-              No messages on this device yet. Messages sent before this device was set up can't be
-              read here.
+              No messages on this device yet. Messages sent before this device was set up can't be read
+              here.
             </p>
           {/if}
         </div>
@@ -685,10 +661,7 @@
   {#if fresh.ahead}
     <JumpToNew
       count={fresh.ahead}
-      onjump={() =>
-        document
-          .getElementById('new-messages')
-          ?.scrollIntoView({ behavior: smoothly(), block: 'center' })}
+      onjump={() => document.getElementById('new-messages')?.scrollIntoView({ behavior: smoothly(), block: 'center' })}
       ondismiss={fresh.dismiss}
     />
   {/if}
@@ -711,17 +684,15 @@
   >
     <strong id="idt">Safety number changed</strong>
     <p id="idd">
-      The encryption key of a device {who} already used has changed. This should not happen, not even
-      after a reinstall, and can mean someone is intercepting the conversation. Ask them in person or
-      in a call before you continue.
+      The encryption key of a device {who} already used has changed. This should not happen, not even after a
+      reinstall, and can mean someone is intercepting the conversation. Ask them in person or in a call before you
+      continue.
     </p>
     <div class="choices">
       <button type="button" class="primary" onclick={accept}>
         {identity.resend ? 'Accept and send' : 'Accept and read'}
       </button>
-      <button type="button" class="quiet" onclick={cancel}
-        >{identity.resend ? "Don't send" : 'Cancel'}</button
-      >
+      <button type="button" class="quiet" onclick={cancel}>{identity.resend ? "Don't send" : 'Cancel'}</button>
     </div>
   </div>
 {/if}
@@ -737,8 +708,8 @@
   >
     <strong id="sft">Safety number changed</strong>
     <p id="sfd">
-      {uncovered === $currentUser?.id ? 'Your account has' : `${name} has`} a device that was not there
-      when you compared the safety number, so your message was not sent.
+      {uncovered === $currentUser?.id ? 'Your account has' : `${name} has`} a device that was not there when you compared the
+      safety number, so your message was not sent.
       {#if uncovered === $currentUser?.id}
         If you did not add it, remove it in <a href="/settings">Settings</a>.
       {:else}
@@ -746,8 +717,7 @@
       {/if}
     </p>
     <div class="choices">
-      <button type="button" class="primary" onclick={() => (comparing = true)}>Compare again</button
-      >
+      <button type="button" class="primary" onclick={() => (comparing = true)}>Compare again</button>
       <button type="button" class="quiet" onclick={sendAnyway}>Send without comparing</button>
       <button type="button" class="quiet" onclick={cancel}>Don't send</button>
     </div>
@@ -759,27 +729,17 @@
   </p>
 {/if}
 {#if comparing && svc && peer}
-  <SafetyNumber
-    {svc}
-    {channelId}
-    name={peer.username}
-    {compared}
-    onchange={settle}
-    onclose={() => ((comparing = false), refocus())}
-  />
+  <SafetyNumber {svc} {channelId} name={peer.username} {compared} onchange={settle} onclose={() => ((comparing = false), refocus())} />
 {/if}
 {#if unreadable && !identity}
-  <p class="note" role="status">
-    Some messages are waiting for you to accept a changed safety number.
-  </p>
+  <p class="note" role="status">Some messages are waiting for you to accept a changed safety number.</p>
 {/if}
 {#if behind}<p class="note error" role="alert">{behind}</p>{/if}
 {#if error}<p class="note error" role="alert">{error}</p>{/if}
 
 {#if peer?.deleted}
   <p class="note" role="status">
-    This person deleted their account, so you can't write to them any more. The messages on this
-    device stay here.
+    This person deleted their account, so you can't write to them any more. The messages on this device stay here.
   </p>
 {:else if available && !stranger}
   <div class="composer" bind:this={composer} bind:offsetHeight={composerHeight}>
@@ -818,14 +778,7 @@
       ></textarea>
       <LengthCount {length} />
     </div>
-    <button
-      type="button"
-      title="Send"
-      class="send"
-      aria-label="Send"
-      disabled={!ready || length > MAX_MESSAGE}
-      onclick={send}
-    >
+    <button type="button" title="Send" class="send" aria-label="Send" disabled={!ready || length > MAX_MESSAGE} onclick={send}>
       <SendHorizontal size={20} aria-hidden="true" />
     </button>
   </div>

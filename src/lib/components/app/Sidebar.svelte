@@ -20,14 +20,9 @@
     const grip = e.currentTarget as HTMLElement;
     const from = { x: e.clientX, width: panel?.offsetWidth ?? 0 };
     grip.setPointerCapture(e.pointerId);
-    const move = (m: PointerEvent) =>
-      (width = Math.min(Math.max(from.width + m.clientX - from.x, 180), 420));
+    const move = (m: PointerEvent) => (width = Math.min(Math.max(from.width + m.clientX - from.x, 180), 420));
     grip.addEventListener('pointermove', move);
-    grip.addEventListener(
-      'lostpointercapture',
-      () => grip.removeEventListener('pointermove', move),
-      { once: true },
-    );
+    grip.addEventListener('lostpointercapture', () => grip.removeEventListener('pointermove', move), { once: true });
   }
 </script>
 
@@ -44,11 +39,7 @@
 >
   <ServerRail />
   {#if pinned || !navFits.current}
-    <div
-      bind:this={panel}
-      class="panel"
-      style:width={navFits.current && width ? `${width}px` : undefined}
-    >
+    <div bind:this={panel} class="panel" style:width={navFits.current && width ? `${width}px` : undefined}>
       {@render children()}
       <div class="account">
         <AccountMenu />
@@ -72,12 +63,7 @@
   {/if}
 </aside>
 {#if !navFits.current && !alone && drawers.nav}
-  <button
-    type="button"
-    class="scrim"
-    aria-label="Close servers and channels"
-    onclick={() => (drawers.nav = false)}
-  ></button>
+  <button type="button" class="scrim" aria-label="Close servers and channels" onclick={() => (drawers.nav = false)}></button>
 {/if}
 
 <style>

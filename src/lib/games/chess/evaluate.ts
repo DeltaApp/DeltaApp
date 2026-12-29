@@ -47,12 +47,7 @@ function pairs(...values: number[][]) {
 /** The first free squares matter most. */
 function ramp(length: number, middle: number, end: number) {
   const mean = Math.sqrt(length / 2.2);
-  return pairs(
-    ...Array.from({ length }, (_, i) => [
-      (Math.sqrt(i) - mean) * middle,
-      (Math.sqrt(i) - mean) * end,
-    ]),
-  );
+  return pairs(...Array.from({ length }, (_, i) => [(Math.sqrt(i) - mean) * middle, (Math.sqrt(i) - mean) * end]));
 }
 
 function startingSquares() {
@@ -62,15 +57,12 @@ function startingSquares() {
       for (let file = 0; file < 4; file++) {
         const centre = file + Math.min(rank, 7 - rank);
         const strong = file > 1 && (rank === 3 || rank === 4) ? 18 : 0;
-        if (type === PAWN)
-          values.push([rank * 3 - 8 + strong - (rank === 1 && file === 3 ? 12 : 0), rank * 6 - 14]);
-        if (type === KNIGHT)
-          values.push([centre * 9 - 32 + (rank > 3 && rank < 6 ? 8 : 0), centre * 6 - 20]);
+        if (type === PAWN) values.push([rank * 3 - 8 + strong - (rank === 1 && file === 3 ? 12 : 0), rank * 6 - 14]);
+        if (type === KNIGHT) values.push([centre * 9 - 32 + (rank > 3 && rank < 6 ? 8 : 0), centre * 6 - 20]);
         if (type === BISHOP) values.push([centre * 4 - 10 - (rank ? 0 : 8), centre * 3 - 9]);
         if (type === ROOK) values.push([file * 3 - 5 + (rank === 6 ? 14 : 0), rank === 6 ? 10 : 0]);
         if (type === QUEEN) values.push([centre * 2 - 6, centre * 5 - 16]);
-        if (type === KING)
-          values.push([rank ? -20 - rank * 12 : [20, 28, 6, -8][file], centre * 11 - 34]);
+        if (type === KING) values.push([rank ? -20 - rank * 12 : [20, 28, 6, -8][file], centre * 11 - 34]);
       }
     }
   }
@@ -188,8 +180,7 @@ export function evaluate(position: Position, alpha = -Infinity, beta = Infinity)
       if (type === PAWN) {
         const rank = side ? 9 - (square >> 4) : (square >> 4) - 2;
         const next = square + forward;
-        const guarded =
-          board[square - forward - 1] === piece || board[square - forward + 1] === piece;
+        const guarded = board[square - forward - 1] === piece || board[square - forward + 1] === piece;
         if (guarded) {
           mg += supported[0];
           eg += supported[1];
@@ -221,12 +212,7 @@ export function evaluate(position: Position, alpha = -Infinity, beta = Infinity)
         }
 
         const ahead = 7 - rank;
-        if (
-          hindmost[theirs + file - 1] < ahead ||
-          hindmost[theirs + file] < ahead ||
-          hindmost[theirs + file + 1] < ahead
-        )
-          continue;
+        if (hindmost[theirs + file - 1] < ahead || hindmost[theirs + file] < ahead || hindmost[theirs + file + 1] < ahead) continue;
         mg += passed[rank * 2];
         eg += passed[rank * 2 + 1];
         if (rank < 3) continue;
@@ -261,13 +247,7 @@ export function evaluate(position: Position, alpha = -Infinity, beta = Infinity)
             eg += minorHits[1];
           }
           // a square that a pawn covers is no use to a knight
-          if (
-            hit ||
-            (board[to] === 0 &&
-              board[to + forward - 1] !== enemyPawn &&
-              board[to + forward + 1] !== enemyPawn)
-          )
-            moves++;
+          if (hit || (board[to] === 0 && board[to + forward - 1] !== enemyPawn && board[to + forward + 1] !== enemyPawn)) moves++;
         }
       } else {
         for (let j = type === BISHOP ? 4 : 0, stop = type === ROOK ? 4 : 8; j < stop; j++) {
@@ -321,8 +301,7 @@ export function evaluate(position: Position, alpha = -Infinity, beta = Infinity)
 
   let score = (middle * phase + end * (24 - phase)) / 24;
   const strong = score > 0 ? 0 : 1;
-  if (phase < 13 && !anyPawns(strong))
-    score = withoutPawns(position, score, strong, strong ? black - white : white - black);
+  if (phase < 13 && !anyPawns(strong)) score = withoutPawns(position, score, strong, strong ? black - white : white - black);
   // a lead shrinks while nothing is taken or moved forward, so the bot does something before fifty moves are over
   score = (score * (200 - Math.min(position.half, 100))) / 200;
   return (turn ? -score : score) | 0;
@@ -357,11 +336,7 @@ function withoutPawns(position: Position, score: number, strong: number, lead: n
   let edge = Math.max(3 - file, file - 4) + Math.max(3 - rank, rank - 4);
   if (knight && bishop && !others) {
     const light = (bishop + (bishop >> 4)) & 1;
-    edge =
-      7 -
-      (light
-        ? Math.min(file + 7 - rank, 7 - file + rank)
-        : Math.min(file + rank, 14 - file - rank));
+    edge = 7 - (light ? Math.min(file + 7 - rank, 7 - file + rank) : Math.min(file + rank, 14 - file - rank));
   }
   const drive = edge * 14 + (7 - distance(loser, kings[strong])) * 10;
   return score + (strong ? -drive : drive);

@@ -2,12 +2,7 @@
   import { queueSend } from '$lib/api/outbox';
   import { apiUrl, serverInfo } from '$lib/api/host';
   import { gif as usable, gifCategories, limited, list, text } from '$lib/api/shape';
-  import type {
-    CATEGORY_OBJECT,
-    CategoryResponse,
-    GIF_OBJECT,
-    SearchResponse,
-  } from '$lib/types/gif';
+  import type { CATEGORY_OBJECT, CategoryResponse, GIF_OBJECT, SearchResponse } from '$lib/types/gif';
   import { Search, X } from '@lucide/svelte';
   import { onMount } from 'svelte';
 

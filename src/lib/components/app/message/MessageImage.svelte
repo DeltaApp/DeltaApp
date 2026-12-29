@@ -3,8 +3,12 @@
   import { scanImage } from '$lib/nsfw/scanner';
   import ScanSeal from '$lib/components/ScanSeal.svelte';
 
-  let { src, alt, width, height }: { src: string; alt: string; width?: number; height?: number } =
-    $props();
+  let {
+    src,
+    alt,
+    width,
+    height,
+  }: { src: string; alt: string; width?: number; height?: number } = $props();
 
   // scanning is opt-in (Settings > Privacy); with it off this is a plain image
   const scanning = $derived(!!$appearance?.scanImages);
@@ -49,9 +53,7 @@
   />
   {#if scanning && (phase === 'flagged' || phase === 'blocked') && !revealed}
     <span class="cover">
-      {#if phase === 'flagged'}<ScanSeal state="flagged" />{:else}<span class="unchecked"
-          >Could not check this image</span
-        >{/if}
+      {#if phase === 'flagged'}<ScanSeal state="flagged" />{:else}<span class="unchecked">Could not check this image</span>{/if}
       <button type="button" class="reveal" onclick={() => (revealed = true)}>Show image</button>
     </span>
   {:else if scanning && phase === 'scanning'}

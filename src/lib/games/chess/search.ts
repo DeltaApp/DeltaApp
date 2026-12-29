@@ -41,8 +41,7 @@ const FORCED = 6;
 /** How many half moves less a late move is looked at, by depth << 6 | place in the order. */
 const LESS = new Uint8Array(64 * 64);
 for (let depth = 2; depth < 64; depth++) {
-  for (let place = 2; place < 64; place++)
-    LESS[(depth << 6) | place] = 0.6 + (Math.log(depth) * Math.log(place)) / 2.3;
+  for (let place = 2; place < 64; place++) LESS[(depth << 6) | place] = 0.6 + (Math.log(depth) * Math.log(place)) / 2.3;
 }
 
 export class Search {
@@ -130,8 +129,7 @@ export class Search {
     if (open || !this.index) score = -this.look(this.depth - 1, -beta, -alpha, 1, check, false);
     else {
       score = -this.look(this.depth - 1, -alpha - 1, -alpha, 1, check, false);
-      if (score > alpha && !this.stopped)
-        score = -this.look(this.depth - 1, -beta, -alpha, 1, check, false);
+      if (score > alpha && !this.stopped) score = -this.look(this.depth - 1, -beta, -alpha, 1, check, false);
     }
     position.unmake();
     if (this.stopped) return;
@@ -209,14 +207,7 @@ export class Search {
     return position.half >= 100 || position.seenBefore(this.start) || position.dead();
   }
 
-  private look(
-    depth: number,
-    alpha: number,
-    beta: number,
-    ply: number,
-    check: boolean,
-    passed: boolean,
-  ): number {
+  private look(depth: number, alpha: number, beta: number, ply: number, check: boolean, passed: boolean): number {
     const { position } = this;
     if (check && ply < 40) depth++;
     if (depth <= 0) return this.settle(alpha, beta, ply, check);
@@ -318,10 +309,8 @@ export class Search {
           less = Math.max(0, Math.min(less, depth - 2));
         }
         score = -this.look(depth - 1 - less, -alpha - 1, -alpha, ply + 1, checks, false);
-        if (score > alpha && less)
-          score = -this.look(depth - 1, -alpha - 1, -alpha, ply + 1, checks, false);
-        if (score > alpha && score < beta)
-          score = -this.look(depth - 1, -beta, -alpha, ply + 1, checks, false);
+        if (score > alpha && less) score = -this.look(depth - 1, -alpha - 1, -alpha, ply + 1, checks, false);
+        if (score > alpha && score < beta) score = -this.look(depth - 1, -beta, -alpha, ply + 1, checks, false);
       }
       position.unmake();
       if (this.stopped) return 0;
@@ -345,8 +334,7 @@ export class Search {
         for (let j = from; j < i; j++) {
           const other = moves[j];
           const target = (other >> 8) & 255;
-          if (position.board[target] === 0 && other < 1 << 16)
-            this.learn((position.board[other & 255] << 8) | target, -bonus);
+          if (position.board[target] === 0 && other < 1 << 16) this.learn((position.board[other & 255] << 8) | target, -bonus);
         }
       }
       break;
@@ -407,8 +395,7 @@ export class Search {
       }
       if (!check) {
         if (order[i] < 0) break; // only captures that lose something are left
-        if (move < 1 << 16 && value + 170 + VALUE[position.board[(move >> 8) & 255] & 7] <= alpha)
-          continue;
+        if (move < 1 << 16 && value + 170 + VALUE[position.board[(move >> 8) & 255] & 7] <= alpha) continue;
       }
       if (!position.make(move)) continue;
       legal++;
@@ -428,8 +415,7 @@ export class Search {
       table[entry] = lo;
       table[entry + 1] = hi;
       table[entry + 2] = bestMove;
-      table[entry + 3] =
-        (toTable(best, ply) << 16) | (best >= beta ? LOWER : best > first ? EXACT : UPPER);
+      table[entry + 3] = (toTable(best, ply) << 16) | (best >= beta ? LOWER : best > first ? EXACT : UPPER);
     }
     return best;
   }
@@ -438,8 +424,7 @@ export class Search {
   private pieces(): number {
     const { board, squares, counts, turn } = this.position;
     let pieces = 0;
-    for (let i = turn * 16, end = i + counts[turn]; i < end; i++)
-      if ((board[squares[i]] & 7) > PAWN) pieces++;
+    for (let i = turn * 16, end = i + counts[turn]; i < end; i++) if ((board[squares[i]] & 7) > PAWN) pieces++;
     return pieces; // the king is one of them
   }
 
@@ -561,7 +546,5 @@ export class Search {
 }
 
 // a mate is stored as seen from its own position, not from the root
-const toTable = (score: number, ply: number) =>
-  score > SURE ? score + ply : score < -SURE ? score - ply : score;
-const fromTable = (score: number, ply: number) =>
-  score > SURE ? score - ply : score < -SURE ? score + ply : score;
+const toTable = (score: number, ply: number) => (score > SURE ? score + ply : score < -SURE ? score - ply : score);
+const fromTable = (score: number, ply: number) => (score > SURE ? score - ply : score < -SURE ? score + ply : score);

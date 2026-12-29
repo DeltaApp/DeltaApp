@@ -27,10 +27,7 @@ async function fail(res: Response, what: string): Promise<never> {
   throw new Error(body?.message || res.statusText || `${what} (${res.status}).`);
 }
 
-export function createLeaderboard(
-  call: (url: string, init?: RequestInit) => Promise<Response>,
-  signedIn: () => boolean,
-) {
+export function createLeaderboard(call: (url: string, init?: RequestInit) => Promise<Response>, signedIn: () => boolean) {
   let known: Promise<boolean | undefined> | undefined;
   // shortcut: what could not be sent is tried again with the next score, but not after a reload. The button for the best scores
   // of the device sends everything; keep a list per account on the device if that is not enough
@@ -91,12 +88,7 @@ export function createLeaderboard(
     for (const s of scores) {
       const key = `${s.game}/${s.board}`;
       const waits = unsent.get(key);
-      if (
-        waits &&
-        s.better &&
-        (s.better === 'high' ? waits.score >= s.score : waits.score <= s.score)
-      )
-        continue;
+      if (waits && s.better && (s.better === 'high' ? waits.score >= s.score : waits.score <= s.score)) continue;
       unsent.set(key, s);
     }
     return (sending = sending.then(sendAll).catch(console.error));

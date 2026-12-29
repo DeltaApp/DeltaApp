@@ -9,8 +9,7 @@ import { DOMAIN } from '../../../../address';
  *
  * @example >>> This is a block quote
  */
-export const BlockQuoteRegex =
-  /^([ \v]*>>>[ \v]([\s\S]*))|^([ \v]*>[ \v][^\n]*(\n[ \v]*>[ \v][^\n]*)*\n?)/;
+export const BlockQuoteRegex = /^([ \v]*>>>[ \v]([\s\S]*))|^([ \v]*>[ \v][^\n]*(\n[ \v]*>[ \v][^\n]*)*\n?)/;
 
 /**
  * Matches code blocks with optional language specification.

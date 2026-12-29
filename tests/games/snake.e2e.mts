@@ -126,12 +126,7 @@ async function visit(
 const shot = async (page: Page, name: string) => {
   if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `${name}.png`) });
 };
-const save = (game: object, more: object = {}) => ({
-  speed: 'fast',
-  edges: 'walls',
-  game,
-  ...more,
-});
+const save = (game: object, more: object = {}) => ({ speed: 'fast', edges: 'walls', game, ...more });
 
 test('keys only: play, turn, lose, play again', async () => {
   const { page, title, kept, end } = await visit();
@@ -140,9 +135,7 @@ test('keys only: play, turn, lose, play again', async () => {
   await title('Game over');
   await page.getByText('You ran into the thorns.').waitFor();
   // it is written once a second
-  await page.waitForFunction(
-    () => JSON.parse(localStorage.getItem('games:snake')!).running === false,
-  );
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('games:snake')!).running === false);
   assert.equal((await kept()).game, undefined, 'a lost game does not go on');
   await page.keyboard.press('Enter');
   await page.locator('.g-veil').waitFor({ state: 'detached' });
@@ -150,9 +143,7 @@ test('keys only: play, turn, lose, play again', async () => {
 });
 
 test('the keys still work after a click on Pause and on End this game', async () => {
-  const { page, title, run, end } = await visit(
-    save({ ...GAME, speed: 'slow' }, { speed: 'slow' }),
-  );
+  const { page, title, run, end } = await visit(save({ ...GAME, speed: 'slow' }, { speed: 'slow' }));
   await run();
   await page.getByRole('button', { name: 'Pause' }).click();
   await title('Paused');
@@ -168,9 +159,7 @@ test('the keys still work after a click on Pause and on End this game', async ()
 });
 
 test('it waits when the person clicks elsewhere, and can be ended from there', async () => {
-  const { page, title, run, end } = await visit(
-    save({ ...GAME, speed: 'slow' }, { speed: 'slow' }),
-  );
+  const { page, title, run, end } = await visit(save({ ...GAME, speed: 'slow' }, { speed: 'slow' }));
   await run();
   await page.mouse.click(500, 20);
   await title('Paused');
@@ -197,11 +186,7 @@ test('a bite is a bulge until the tail has passed it, and not again later', asyn
   // once around, over the same cell
   await page.waitForFunction('steps > 24', undefined, { timeout: 60_000 });
   assert.equal(await page.evaluate('bulges'), 1);
-  assert.equal(
-    await page.locator('.hud b').first().textContent(),
-    '1',
-    'nothing else was in the way',
-  );
+  assert.equal(await page.locator('.hud b').first().textContent(), '1', 'nothing else was in the way');
   await end();
 });
 
@@ -223,9 +208,7 @@ test('the best score belongs to the speed and edges that were played', async () 
 });
 
 test('mouse: it turns towards the click', async () => {
-  const { page, run, kept, end } = await visit(
-    save({ ...GAME, speed: 'slow', food: 0 }, { speed: 'slow' }),
-  );
+  const { page, run, kept, end } = await visit(save({ ...GAME, speed: 'slow', food: 0 }, { speed: 'slow' }));
   await run();
   const box = (await page.locator('.field').boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.9, box.y + box.height * 0.1);
@@ -237,14 +220,11 @@ test('mouse: it turns towards the click', async () => {
 });
 
 test('touch: the pad and a swipe', async () => {
-  const { page, run, end } = await visit(
-    save({ ...GAME, speed: 'slow', food: 0 }, { speed: 'slow' }),
-    {
-      width: 390,
-      height: 700,
-      touch: true,
-    },
-  );
+  const { page, run, end } = await visit(save({ ...GAME, speed: 'slow', food: 0 }, { speed: 'slow' }), {
+    width: 390,
+    height: 700,
+    touch: true,
+  });
   await shot(page, 'paused-touch');
   await run();
   const dir = (d: number) =>
@@ -286,19 +266,10 @@ test('fits from 300 x 360 on, on whole pixels, and looks the same in light mode'
         const outer = el.getBoundingClientRect();
         const fits = [...el.querySelectorAll('.board, .hud, .hud .g-btn')].every((part) => {
           const r = part.getBoundingClientRect();
-          return (
-            r.left >= outer.left &&
-            r.right <= outer.right &&
-            r.top >= outer.top &&
-            r.bottom <= outer.bottom
-          );
+          return r.left >= outer.left && r.right <= outer.right && r.top >= outer.top && r.bottom <= outer.bottom;
         });
         const style = getComputedStyle(el);
-        return {
-          cell,
-          fits,
-          colours: [style.color, getComputedStyle(el.closest('.games')!).backgroundColor],
-        };
+        return { cell, fits, colours: [style.color, getComputedStyle(el.closest('.games')!).backgroundColor] };
       });
       assert.ok(look.fits, `${width}`);
       assert.equal(look.cell % 4, 0, `a cell of ${look.cell}`);
@@ -308,22 +279,14 @@ test('fits from 300 x 360 on, on whole pixels, and looks the same in light mode'
     assert.deepEqual(looks[0], looks[1]);
     const { page, end } = await visit(undefined, { width, height });
     const card = (await page.locator('.g-card').boundingBox())!;
-    assert.ok(
-      card.y >= TOPBAR && card.y + card.height <= height + TOPBAR,
-      'the menu needs no scrolling',
-    );
+    assert.ok(card.y >= TOPBAR && card.y + card.height <= height + TOPBAR, 'the menu needs no scrolling');
     await shot(page, `menu-${width}`);
     await end();
   }
 });
 
 test('nonsense in the save starts a new game', async () => {
-  for (const bad of [
-    5,
-    [],
-    { speed: '__proto__', edges: 1, game: { ...GAME, snake: [1, 1, 1, 1] } },
-    save({ ...GAME, food: 1e9 }),
-  ]) {
+  for (const bad of [5, [], { speed: '__proto__', edges: 1, game: { ...GAME, snake: [1, 1, 1, 1] } }, save({ ...GAME, food: 1e9 })]) {
     const { page, end } = await visit(bad);
     await page.getByRole('button', { name: 'Play' }).waitFor();
     await page.keyboard.press('Enter');
@@ -333,31 +296,23 @@ test('nonsense in the save starts a new game', async () => {
 });
 
 test('with reduced motion it still runs', async () => {
-  const { page, run, end } = await visit(save({ ...GAME, speed: 'slow' }, { speed: 'slow' }), {
-    still: true,
-  });
+  const { page, run, end } = await visit(save({ ...GAME, speed: 'slow' }, { speed: 'slow' }), { still: true });
   await run();
   await page.waitForFunction(() => document.querySelector('.hud b')?.textContent === '1');
   await page.keyboard.press('p');
-  await page.waitForFunction(
-    () => JSON.parse(localStorage.getItem('games:snake')!).data.game?.snake.length === 5,
-  );
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('games:snake')!).data.game?.snake.length === 5);
   await end();
 });
 
 test('keeps moving on a slow processor, with a long snake', async () => {
-  const { page, run, end } = await visit(
-    save({ ...LONG, edges: 'open', speed: 'slow' }, { edges: 'open' }),
-  );
+  const { page, run, end } = await visit(save({ ...LONG, edges: 'open', speed: 'slow' }, { edges: 'open' }));
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await run();
   // in its first second the browser still compiles the game: that has few frames, whatever the game does
   await page.waitForTimeout(1000);
   await cdp.send('Performance.enable');
-  const work = async () =>
-    (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration')!
-      .value;
+  const work = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration')!.value;
   const before = await work();
   // as text: the compiler would put a helper of its own into a function
   const frames = (await page.evaluate(`new Promise((done) => {

@@ -9,20 +9,15 @@ import { nameOf, Position, START } from '../../src/lib/games/chess/rules.ts';
 import type { Answer } from '../../src/lib/games/chess/search.ts';
 
 function play(match: Match, moves: string) {
-  for (const name of moves.split(' '))
-    assert.ok(match.play(moveNamed(match.position, name) ?? 0), name);
+  for (const name of moves.split(' ')) assert.ok(match.play(moveNamed(match.position, name) ?? 0), name);
   return match;
 }
-const kept = (match: Match) =>
-  JSON.parse(JSON.stringify(write({ level: 'hard', side: 'random', match })));
+const kept = (match: Match) => JSON.parse(JSON.stringify(write({ level: 'hard', side: 'random', match })));
 
 test('refuses what is not a move and everything after the end', () => {
   const match = new Match('easy', 0);
   assert.equal(match.play(0), false);
-  assert.equal(
-    match.play(moveNamed(new Position('4k3/8/8/8/8/8/8/R3K3 w - - 0 1'), 'a1a8')!),
-    false,
-  );
+  assert.equal(match.play(moveNamed(new Position('4k3/8/8/8/8/8/8/R3K3 w - - 0 1'), 'a1a8')!), false);
   assert.ok(match.yours);
   play(match, 'f2f3 e7e5 g2g4 d8h4');
   assert.deepEqual(match.result, { how: 'checkmate', winner: 1 });
@@ -90,56 +85,25 @@ test('a save brings back the same game, and every ending', () => {
     assert.equal(back.side, 'random');
     assert.deepEqual(back.match, match);
   }
-  assert.equal(
-    read(JSON.parse(JSON.stringify(write({ level: 'easy', side: 'black' })))).match,
-    undefined,
-  );
+  assert.equal(read(JSON.parse(JSON.stringify(write({ level: 'easy', side: 'black' })))).match, undefined);
 });
 
 test('a save that was changed by hand gives defaults, never an error', () => {
   const good = kept(play(new Match('easy', 0, 1700000000000), 'e2e4 e7e5'));
   const fresh = { level: LEVELS[1].id, side: 'white', match: undefined };
-  for (const bad of [
-    undefined,
-    null,
-    0,
-    'x',
-    [],
-    {},
-    { level: 7, side: {}, match: [] },
-    { level: '__proto__', side: 'toString', match: 'x' },
-  ]) {
+  for (const bad of [undefined, null, 0, 'x', [], {}, { level: 7, side: {}, match: [] }, { level: '__proto__', side: 'toString', match: 'x' }]) {
     assert.deepEqual(read(bad), fresh);
   }
   const odd: [string, unknown][] = [
-    ['level', 'constructor'],
-    ['level', 2],
-    ['you', 2],
-    ['you', '0'],
-    ['you', null],
-    ['moves', undefined],
-    ['moves', ['e2e4']],
-    ['moves', 'e2e5'],
-    ['moves', 'e2e4 e7e5 '],
-    ['moves', 'e2e4  e7e5'],
-    ['moves', 'f2f3 e7e5 g2g4 d8h4 a2a3'],
-    ['moves', 'e2e4 '.repeat(100000)],
+    ['level', 'constructor'], ['level', 2], ['you', 2], ['you', '0'], ['you', null], ['moves', undefined], ['moves', ['e2e4']],
+    ['moves', 'e2e5'], ['moves', 'e2e4 e7e5 '], ['moves', 'e2e4  e7e5'], ['moves', 'f2f3 e7e5 g2g4 d8h4 a2a3'], ['moves', 'e2e4 '.repeat(100000)],
   ];
   for (const [field, value] of odd) {
-    assert.equal(
-      read({ ...good, match: { ...good.match, [field]: value } }).match,
-      undefined,
-      `${field}: ${String(value).slice(0, 20)}`,
-    );
+    assert.equal(read({ ...good, match: { ...good.match, [field]: value } }).match, undefined, `${field}: ${String(value).slice(0, 20)}`);
   }
   // these can be mended
-  for (const started of [NaN, -1, 1e300, '5', null])
-    assert.ok(read({ ...good, match: { ...good.match, started } }).match!.started <= Date.now());
-  assert.equal(
-    read({ ...good, match: { ...good.match, helped: 'no' } }).match!.helped,
-    true,
-    'no best score from a save that is odd',
-  );
+  for (const started of [NaN, -1, 1e300, '5', null]) assert.ok(read({ ...good, match: { ...good.match, started } }).match!.started <= Date.now());
+  assert.equal(read({ ...good, match: { ...good.match, helped: 'no' } }).match!.helped, true, 'no best score from a save that is odd');
   assert.equal(read({ ...good, match: { ...good.match, given: 'won' } }).match!.result, undefined);
 });
 
@@ -162,19 +126,9 @@ test('without a worker the bot thinks on the page (chess.e2e.mts measures that i
 });
 
 test('a worker is kept between questions, ended when one is dropped, and replaced by the page when it breaks', async () => {
-  const made: {
-    ended: boolean;
-    asked: number;
-    onmessage?: (e: unknown) => void;
-    onerror?: () => void;
-  }[] = [];
+  const made: { ended: boolean; asked: number; onmessage?: (e: unknown) => void; onerror?: () => void }[] = [];
   const bot = new Bot(() => {
-    const worker = {
-      ended: false,
-      asked: 0,
-      postMessage: () => worker.asked++,
-      terminate: () => (worker.ended = true),
-    };
+    const worker = { ended: false, asked: 0, postMessage: () => worker.asked++, terminate: () => (worker.ended = true) };
     made.push(worker);
     return worker as unknown as Worker;
   });
@@ -200,8 +154,7 @@ test('a figure on the screen stays the same one wherever it goes', () => {
   const position = new Position();
   let figures = follow([], position);
   assert.equal(figures.length, 32);
-  const at = (list: Figure[], square: string) =>
-    list.find((figure) => nameOf(figure.square) === square)?.id;
+  const at = (list: Figure[], square: string) => list.find((figure) => nameOf(figure.square) === square)?.id;
   const go = (name: string) => {
     position.make(moveNamed(position, name)!);
     const next = follow(figures, position);
@@ -212,15 +165,8 @@ test('a figure on the screen stays the same one wherever it goes', () => {
   };
   let before = figures;
   for (const [name, from, to] of [
-    ['a2a4', 'a2', 'a4'],
-    ['b7b5', 'b7', 'b5'],
-    ['a4b5', 'a4', 'b5'],
-    ['a7a6', 'a7', 'a6'],
-    ['b5a6', 'b5', 'a6'],
-    ['c8b7', 'c8', 'b7'],
-    ['a6b7', 'a6', 'b7'],
-    ['g8f6', 'g8', 'f6'],
-    ['b7a8q', 'b7', 'a8'],
+    ['a2a4', 'a2', 'a4'], ['b7b5', 'b7', 'b5'], ['a4b5', 'a4', 'b5'], ['a7a6', 'a7', 'a6'], ['b5a6', 'b5', 'a6'],
+    ['c8b7', 'c8', 'b7'], ['a6b7', 'a6', 'b7'], ['g8f6', 'g8', 'f6'], ['b7a8q', 'b7', 'a8'],
   ]) {
     before = go(name);
     assert.equal(at(figures, to), at(before, from), name);
@@ -243,10 +189,7 @@ test('two moves taken back at once: what was taken is there again, and the piece
   assert.equal(queen.id, before.find(({ square }) => nameOf(square) === 'd1')!.id);
   position.unmake();
   position.unmake();
-  assert.equal(
-    follow(figures, position).find(({ square }) => nameOf(square) === 'd1')!.id,
-    queen.id,
-  );
+  assert.equal(follow(figures, position).find(({ square }) => nameOf(square) === 'd1')!.id, queen.id);
 });
 
 test('every piece is drawn in 16 x 16 pixels, nothing outside', () => {

@@ -1618,7 +1618,7 @@ const STOPS = 8;
 function layers(g: Grid): string[] {
   const out: string[] = [];
   for (let y = 0, n = 1; y < g.length; y += n) {
-    for (n = 1; g[y + n] === g[y];) n++;
+    for (n = 1; g[y + n] === g[y]; ) n++;
     const runs = [...g[y].matchAll(/(.)\1*/g)].map((m) => ({
       c: m[1],
       x: m.index,

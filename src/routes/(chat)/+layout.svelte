@@ -16,30 +16,14 @@
   import { shortName } from '$lib/address';
   import { loadHome } from '$lib/api/federation';
   import { leaving, whyGone } from '$lib/api/guilds';
-  import {
-    applyChange,
-    catchUp,
-    liveFrames,
-    loadMembers,
-    pushing,
-    reconnected,
-    stopCatchingUp,
-  } from '$lib/api/live';
+  import { applyChange, catchUp, liveFrames, loadMembers, pushing, reconnected, stopCatchingUp } from '$lib/api/live';
   import { inc, setGauge } from '$lib/native/metrics';
   import { sendTauriNotification, showMessageOverlay } from '$lib/native/notification';
   import { connectRealtime, type Realtime, type RealtimeMessage } from '$lib/api/realtime';
   import { wsUrl } from '$lib/api/host';
   import { accessToken, endSession, onSessionEnd, retryToken } from '$lib/api/session';
   import { frame } from '$lib/api/shape';
-  import {
-    followTotal,
-    keepUnread,
-    noteDeleted,
-    noteHello,
-    noteMessage,
-    noteRead,
-    reading,
-  } from '$lib/api/unread';
+  import { followTotal, keepUnread, noteDeleted, noteHello, noteMessage, noteRead, reading } from '$lib/api/unread';
   import { isChange } from '$lib/changes';
   import { devtools } from '$lib/devtools.svelte';
   import { dmDeviceId, dmReconnected, handleDmFrame, onRemoved, startDm } from '$lib/dm/store';
@@ -62,8 +46,7 @@
   // another channel that is still loading. An error page is there to be loaded again.
   function stay(e: MouseEvent) {
     const link = e.target instanceof Element && e.target.closest('a');
-    if (!link || link.href !== location.href || link.target || document.querySelector('.fault'))
-      return;
+    if (!link || link.href !== location.href || link.target || document.querySelector('.fault')) return;
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     goto(link.href, { replace: true });
@@ -110,15 +93,12 @@
   // #desktop: a click on the message overlay opens the message
   onMount(() => {
     if (!isTauri()) return;
-    const listening = listen<Pick<IMessage, 'guildId' | 'channelId'> & { messageId: string }>(
-      'open',
-      async ({ payload }) => {
-        goto(`/channels/${payload.guildId}/${payload.channelId}/${payload.messageId}`);
-        const main = getCurrentWindow();
-        await main.unminimize(); // Windows does not focus a minimised window
-        await main.setFocus();
-      },
-    );
+    const listening = listen<Pick<IMessage, 'guildId' | 'channelId'> & { messageId: string }>('open', async ({ payload }) => {
+      goto(`/channels/${payload.guildId}/${payload.channelId}/${payload.messageId}`);
+      const main = getCurrentWindow();
+      await main.unminimize(); // Windows does not focus a minimised window
+      await main.setFocus();
+    });
     return () => void listening.then((stop) => stop());
   });
 
@@ -197,8 +177,7 @@
       if (op === WebSocketOP.GUILD_CREATE && d.id === page.params.guildId) void loadMembers(d.id);
       return;
     }
-    if (op === WebSocketOP.MESSAGE_CREATE || op === WebSocketOP.MENTION)
-      noteMessage(d, $currentUser?.id, op === WebSocketOP.MENTION);
+    if (op === WebSocketOP.MESSAGE_CREATE || op === WebSocketOP.MENTION) noteMessage(d, $currentUser?.id, op === WebSocketOP.MENTION);
     if (op === WebSocketOP.MESSAGE_DELETE) noteDeleted(d.id);
     if (op === WebSocketOP.MENTION) return void onMention(d);
     liveFrames.emit(message);
@@ -237,12 +216,7 @@
     if (shortcut && !e.getModifierState('AltGraph')) return;
     // Tab, Enter, arrows and the like belong to whatever has the focus
     if (e.key.length !== 1 || e.key === ' ') return;
-    if (
-      (e.target as HTMLElement).closest(
-        'input, textarea, select, dialog, [role=dialog], [role=alertdialog], [role=menu]',
-      )
-    )
-      return;
+    if ((e.target as HTMLElement).closest('input, textarea, select, dialog, [role=dialog], [role=alertdialog], [role=menu]')) return;
     closeDrawers(); // or it would be written behind the list
     document.getElementById('composer-input')?.focus();
   }
@@ -251,9 +225,7 @@
 <svelte:document onkeydown={typing} />
 
 <!-- Escape in a dialog closes the dialog only -->
-<svelte:window
-  onkeydown={(e) => e.key === 'Escape' && !document.querySelector('dialog[open]') && closeDrawers()}
-/>
+<svelte:window onkeydown={(e) => e.key === 'Escape' && !document.querySelector('dialog[open]') && closeDrawers()} />
 <svelte:body onclick={stay} />
 
 <a
@@ -270,11 +242,7 @@
     {#if inDm}
       <DmPanel />
     {:else if guild}
-      <ChannelPanel
-        {guild}
-        channels={readableChannels(guild, $currentUser.id)}
-        active={page.params.channelId}
-      />
+      <ChannelPanel {guild} channels={readableChannels(guild, $currentUser.id)} active={page.params.channelId} />
     {:else}
       <div class="fill"></div>
     {/if}

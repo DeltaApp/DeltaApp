@@ -26,7 +26,7 @@ The server keeps one read position per person and channel. The app shows what co
   and nothing missing in it. After a reconnect the app first loads what was missed; when that fails it says so and tries again,
   and until then the channel keeps its mark.
   The app reports that one to three seconds later, and at once when you leave the channel or the window goes away. A report that fails
-  goes out again with the next one. _Mark as read_ is in the menu of a channel (right-click, long press or the menu key) and of
+  goes out again with the next one. *Mark as read* is in the menu of a channel (right-click, long press or the menu key) and of
   a server (click its name). Escape marks nothing.
 - **"New messages".** The line stands above the first message you had not read when you opened the channel, or when it went on
   without you, and stays there until you leave. When it is further up, a bar at the top leads there, also past what is loaded;
@@ -38,10 +38,10 @@ The server keeps one read position per person and channel. The app shows what co
 
 ## Sending messages
 
-A message that gets no answer within 30 seconds stays above the message box as not sent, with _Retry_, and its channel is
+A message that gets no answer within 30 seconds stays above the message box as not sent, with *Retry*, and its channel is
 marked in the list. It is kept in memory only, so reloading or closing the app drops it. Nothing is ever sent again by
 itself. Every message carries a random `nonce`, its id in the outbox (`src/lib/api/outbox.ts`): for ten minutes the server
-answers a retry with the message it already has instead of storing a second one (see _Sending again_ in [openapi.yaml](openapi.yaml)).
+answers a retry with the message it already has instead of storing a second one (see *Sending again* in [openapi.yaml](openapi.yaml)).
 As servers forget the nonce after that, and older ones don't know it, a retry first looks whether the message is in the
 channel.
 

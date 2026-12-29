@@ -118,14 +118,10 @@ test('keys: start, drive, 0 to 100, stop', async () => {
   await text(/0 to 100 km\/h in/, 60_000);
   assert.notEqual(await gear(), '1', 'the gearbox shifts by itself');
   await page.keyboard.up('ArrowUp');
-  const best = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('games:revving:best')!).data,
-  );
+  const best = await page.evaluate(() => JSON.parse(localStorage.getItem('games:revving:best')!).data);
   assert.ok(best.carillon > 4000 && best.carillon < 20_000, JSON.stringify(best));
   await page.keyboard.down('ArrowDown');
-  await page.waitForFunction(
-    () => document.querySelector('.dial .speed')!.textContent === '0 km/h',
-  );
+  await page.waitForFunction(() => document.querySelector('.dial .speed')!.textContent === '0 km/h');
   await page.keyboard.up('ArrowDown');
   assert.equal(await speed(), 0);
   await page.keyboard.press('e');
@@ -158,10 +154,7 @@ test('a screen reader and the Tab key reach everything', async () => {
   assert.equal(await button('Gas').getAttribute('aria-pressed'), 'true');
   await page.keyboard.press('Space');
   assert.equal(await button('Gas').getAttribute('aria-pressed'), 'false');
-  assert.ok(
-    await button('Gas').evaluate((el) => el === document.activeElement),
-    'and the focus stays',
-  );
+  assert.ok(await button('Gas').evaluate((el) => el === document.activeElement), 'and the focus stays');
   await end();
 });
 
@@ -173,10 +166,7 @@ test('sound: none before a click, silent when paused, and gone when it is closed
     page.evaluate(`Object.defineProperty(document, 'hidden', { get: () => ${hidden}, configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));`);
   // switched on in an earlier visit
-  const { page, button, end } = await visit(
-    { sound: true, volume: 1, engine: 'sexton' },
-    { script: EAR },
-  );
+  const { page, button, end } = await visit({ sound: true, volume: 1, engine: 'sexton' }, { script: EAR });
   await page.waitForTimeout(800);
   assert.deepEqual(await states(page), []);
   await button('Start').click();
@@ -201,25 +191,18 @@ test('sound: none before a click, silent when paused, and gone when it is closed
 });
 
 test('a browser without sound says so, and the engine still runs', async () => {
-  const { page, button, text, end } = await visit(undefined, {
-    script: 'delete window.AudioContext;',
-  });
+  const { page, button, text, end } = await visit(undefined, { script: 'delete window.AudioContext;' });
   await button('Sound').click();
   await text(/No sound here/);
   assert.equal(await button('Sound').getAttribute('aria-pressed'), 'false');
   await button('Start').click();
   await button('Stop').waitFor();
-  await page.waitForFunction(
-    () => document.querySelector('.needle')!.closest('g')!.style.transform !== 'rotate(-125deg)',
-  );
+  await page.waitForFunction(() => document.querySelector('.needle')!.closest('g')!.style.transform !== 'rotate(-125deg)');
   await end();
 });
 
 test('touch: a tap keeps the brake down, the gas slides', async () => {
-  const { page, button, text, end } = await visit(
-    { engine: 'cinder' },
-    { width: 390, height: 640, touch: true },
-  );
+  const { page, button, text, end } = await visit({ engine: 'cinder' }, { width: 390, height: 640, touch: true });
   await button('Start').tap();
   await text(/Rev it/);
   await page.waitForTimeout(1200);
@@ -234,14 +217,8 @@ test('touch: a tap keeps the brake down, the gas slides', async () => {
   await touch('touchStart', [{ x, y }]);
   await shot(page, 'held-touch');
   await touch('touchMove', [{ x, y: y - 40 }]);
-  await page.waitForFunction(
-    () => document.querySelector('.dial .speed')!.textContent !== '0 km/h',
-  );
-  assert.equal(
-    await button('Brake').getAttribute('aria-pressed'),
-    'false',
-    'sliding up lets it go',
-  );
+  await page.waitForFunction(() => document.querySelector('.dial .speed')!.textContent !== '0 km/h');
+  assert.equal(await button('Brake').getAttribute('aria-pressed'), 'false', 'sliding up lets it go');
   await touch('touchEnd', []);
   assert.equal(await button('Gas').getAttribute('aria-pressed'), 'false');
   await end();
@@ -253,9 +230,7 @@ test('the walls stand still with reduced motion', async () => {
     await started();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.down('ArrowUp');
-    await page.waitForFunction(
-      () => parseInt(document.querySelector('.dial .speed')!.textContent!) > 20,
-    );
+    await page.waitForFunction(() => parseInt(document.querySelector('.dial .speed')!.textContent!) > 20);
     const way = () => page.locator('.cave').evaluate((el) => el.style.getPropertyValue('--way'));
     const before = await way();
     await page.waitForTimeout(500);
@@ -265,12 +240,7 @@ test('the walls stand still with reduced motion', async () => {
 });
 
 test('nonsense in the save is replaced field by field', async () => {
-  const { page, button, end } = await visit({
-    engine: '__proto__',
-    manual: 'yes',
-    sound: 1,
-    volume: 99,
-  });
+  const { page, button, end } = await visit({ engine: '__proto__', manual: 'yes', sound: 1, volume: 99 });
   await page.getByRole('heading', { name: 'Gnat' }).waitFor();
   assert.equal(await button('Sound').getAttribute('aria-pressed'), 'false');
   await button('Sound').click();
@@ -279,29 +249,16 @@ test('nonsense in the save is replaced field by field', async () => {
 });
 
 test('fits from 300 x 360 on, and looks the same in light mode', async () => {
-  for (const [width, height, engine] of [
-    [300, 360, 'gnat'],
-    [420, 560, 'bellows'],
-    [800, 300, 'sexton'],
-    [1280, 752, 'carillon'],
-  ] as const) {
+  for (const [width, height, engine] of [[300, 360, 'gnat'], [420, 560, 'bellows'], [800, 300, 'sexton'], [1280, 752, 'carillon']] as const) {
     const looks = [];
     for (const theme of ['dark', 'light']) {
-      const { page, started, end } = await visit(
-        { engine, manual: true, sound: true },
-        { width, height, theme },
-      );
+      const { page, started, end } = await visit({ engine, manual: true, sound: true }, { width, height, theme });
       await started();
       const look = await page.locator('.revving').evaluate((el) => {
         const outer = el.getBoundingClientRect();
         const out = [...el.querySelectorAll('button, input, .view, .line')].filter((part) => {
           const r = part.getBoundingClientRect();
-          return (
-            r.left < outer.left ||
-            r.right > outer.right ||
-            r.top < outer.top ||
-            r.bottom > outer.bottom
-          );
+          return r.left < outer.left || r.right > outer.right || r.top < outer.top || r.bottom > outer.bottom;
         });
         const view = el.querySelector('.view')!.getBoundingClientRect();
         const dial = el.querySelector('.dial svg')!.getBoundingClientRect();
@@ -309,10 +266,7 @@ test('fits from 300 x 360 on, and looks the same in light mode', async () => {
           dial: dial.top >= view.top && dial.bottom <= view.bottom && dial.right <= view.right,
           out: out.map((o) => o.textContent),
           view: view.height,
-          colours: [
-            getComputedStyle(el).color,
-            getComputedStyle(el.closest('.games')!).backgroundColor,
-          ],
+          colours: [getComputedStyle(el).color, getComputedStyle(el.closest('.games')!).backgroundColor],
         };
       });
       assert.deepEqual(look.out, [], `${width}`);

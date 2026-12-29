@@ -45,10 +45,8 @@ export function check(schema: any, value: unknown, at = '$'): string[] {
     if (!either) continue;
     const tried: string[][] = either.map((part: any) => check(part, value, at));
     const fits = tried.filter((e) => !e.length).length;
-    if (!fits)
-      errs.push(`${at}: fits none of ${either.length}: ${tried.map((e) => e[0]).join('; ')}`);
-    if (fits > 1 && either === s.oneOf)
-      errs.push(`${at}: fits ${fits} of ${either.length}, not one`);
+    if (!fits) errs.push(`${at}: fits none of ${either.length}: ${tried.map((e) => e[0]).join('; ')}`);
+    if (fits > 1 && either === s.oneOf) errs.push(`${at}: fits ${fits} of ${either.length}, not one`);
   }
   if (s.const !== undefined && value !== s.const)
     errs.push(`${at}: expected ${JSON.stringify(s.const)}`);

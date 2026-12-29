@@ -6,19 +6,7 @@ import { readFileSync } from 'node:fs';
 import { preview, type PreviewServer } from 'vite';
 import type { Browser, Page } from 'playwright';
 import { launchBrowser } from './browser.mts';
-import {
-  API,
-  contract,
-  directMessage,
-  dmLog,
-  frame,
-  logs,
-  message,
-  mockServer,
-  reads,
-  setPage,
-  type Socket,
-} from './mock.mts';
+import { API, contract, directMessage, dmLog, frame, logs, message, mockServer, reads, setPage, type Socket } from './mock.mts';
 import { goClient, signIn } from './signin.mts';
 import { b64enc } from '../../src/lib/dm/b64.ts';
 import { seal, wrapBody } from '../../src/lib/dm/payload.ts';
@@ -43,11 +31,7 @@ after(async () => {
 });
 
 /** the stand-in for the Rust provider: it lives in dm.e2e.mts, and importing that file would run its tests */
-const FAKE = eval(
-  readFileSync(new URL('./dm.e2e.mts', import.meta.url), 'utf8').match(
-    /const FAKE = (`[\s\S]*?`);/,
-  )![1],
-);
+const FAKE = eval(readFileSync(new URL('./dm.e2e.mts', import.meta.url), 'utf8').match(/const FAKE = (`[\s\S]*?`);/)![1]);
 /** lets a test hide the window, or take the focus away from it */
 const AWAY = `(() => {
   window.__away = '';
@@ -56,9 +40,7 @@ const AWAY = `(() => {
   Object.defineProperty(document, 'hidden', { get: () => window.__away === 'hidden' });
 })();`;
 const away = (page: Page, how: '' | 'hidden' | 'unfocused') =>
-  page.evaluate(
-    `window.__away = '${how}'; document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('${how ? 'blur' : 'focus'}'))`,
-  );
+  page.evaluate(`window.__away = '${how}'; document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('${how ? 'blur' : 'focus'}'))`);
 
 type Open = { first?: () => unknown; prepare?: () => unknown; old?: boolean; dm?: boolean };
 /**
@@ -71,11 +53,7 @@ async function open(path: string, o: Open = {}) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const sock = await mockServer(ctx, page, { old: o.old, dm: o.dm });
-  await ctx.addInitScript(
-    `localStorage.setItem('theme','dark');localStorage.setItem('server','${API}');` +
-      AWAY +
-      (o.dm ? FAKE : ''),
-  );
+  await ctx.addInitScript(`localStorage.setItem('theme','dark');localStorage.setItem('server','${API}');` + AWAY + (o.dm ? FAKE : ''));
   await o.first?.();
   await signIn(page, BASE);
   if (o.dm) await page.waitForFunction(() => localStorage.getItem('dm-device:u1'));
@@ -89,68 +67,32 @@ async function open(path: string, o: Open = {}) {
 }
 const until = async (fn: () => boolean | Promise<boolean>, ms = 6000, what = 'condition') => {
   const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await fn()) return;
-    await new Promise((r) => setTimeout(r, 50));
-  }
+  while (Date.now() < end) { if (await fn()) return; await new Promise((r) => setTimeout(r, 50)); }
   assert.fail(`${what} not met in time`);
 };
 
 type Extra = { by?: Parameters<typeof message>[1]; ago?: number; mention?: boolean; text?: string };
 /** a message in one of the channels: c1 to c3 are in Delta HQ, c21 and c22 in Night Shift */
-const msg = (
-  id: string,
-  channelId: string,
-  { by = 'u2', ago = 0, mention, text = `text of ${id}` }: Extra = {},
-) =>
-  ({
-    ...message(id, by, ago, text, channelId),
-    guildId: channelId.length > 2 ? 'g2' : 'g1',
-    mentions: mention ? { u1: 'noro' } : {},
-  }) as ReturnType<typeof message>;
+const msg = (id: string, channelId: string, { by = 'u2', ago = 0, mention, text = `text of ${id}` }: Extra = {}) =>
+  ({ ...message(id, by, ago, text, channelId), guildId: channelId.length > 2 ? 'g2' : 'g1', mentions: mention ? { u1: 'noro' } : {} }) as ReturnType<typeof message>;
 /** sent while nobody of us was connected */
-const missed = (...m: ReturnType<typeof message>[]) =>
-  m.forEach((x) => logs.of(x.channelId).push(x));
-const many = (channelId: string, from: number, n: number, ago = n, step = 1) =>
-  Array.from({ length: n }, (_, i) =>
-    msg(`m${from + i}`, channelId, { ago: ago - i * step, text: `line ${from + i}` }),
-  );
+const missed = (...m: ReturnType<typeof message>[]) => m.forEach((x) => logs.of(x.channelId).push(x));
+const many = (channelId: string, from: number, n: number, ago = n, step = 1) => Array.from({ length: n }, (_, i) => msg(`m${from + i}`, channelId, { ago: ago - i * step, text: `line ${from + i}` }));
 
-const row = (page: Page, channelId: string) =>
-  page.locator(`nav.channels a[href$="/${channelId}"]`);
+const row = (page: Page, channelId: string) => page.locator(`nav.channels a[href$="/${channelId}"]`);
 /** what the badge shows, '' without one */
-const mark = async (page: Page, channelId: string) =>
-  (await row(page, channelId).locator('.badge [aria-hidden=true]').allInnerTexts())[0]?.trim() ??
-  '';
-const marked = (page: Page, channelId: string, text: string) =>
-  until(
-    async () => (await mark(page, channelId)) === text,
-    6000,
-    `mark ${JSON.stringify(text)} at ${channelId}`,
-  );
+const mark = async (page: Page, channelId: string) => (await row(page, channelId).locator('.badge [aria-hidden=true]').allInnerTexts())[0]?.trim() ?? '';
+const marked = (page: Page, channelId: string, text: string) => until(async () => (await mark(page, channelId)) === text, 6000, `mark ${JSON.stringify(text)} at ${channelId}`);
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Servers' });
 const line = (page: Page) => page.getByRole('separator', { name: 'New messages' });
 /** the message under the line, '' without a line */
-const under = (page: Page) =>
-  page.evaluate(
-    () =>
-      document
-        .querySelector('[role=separator][aria-label="New messages"]')
-        ?.closest('li')
-        ?.querySelector('.entry')?.id ?? '',
-  );
+const under = (page: Page) => page.evaluate(() => document.querySelector('[role=separator][aria-label="New messages"]')?.closest('li')?.querySelector('.entry')?.id ?? '');
 const offer = (page: Page) => page.getByRole('button', { name: /new messages? Jump to the first/ });
 const inView = (page: Page, selector: string) =>
-  page.locator(selector).evaluate((el) => {
-    const [a, b] = [el.getBoundingClientRect(), el.closest('.log')!.getBoundingClientRect()];
-    return a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
-  });
-const fromEnd = (page: Page) =>
-  page.locator('.log').evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
-const top = (page: Page, y: number) =>
-  page.locator('.log').evaluate((el, to) => void (el.scrollTop = to), y);
-const sentFor = (channelId: string) =>
-  reads.sent.filter((r) => r.channelId === channelId).map((r) => r.messageId);
+  page.locator(selector).evaluate((el) => { const [a, b] = [el.getBoundingClientRect(), el.closest('.log')!.getBoundingClientRect()]; return a.top >= b.top - 1 && a.bottom <= b.bottom + 1; });
+const fromEnd = (page: Page) => page.locator('.log').evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+const top = (page: Page, y: number) => page.locator('.log').evaluate((el, to) => void (el.scrollTop = to), y);
+const sentFor = (channelId: string) => reads.sent.filter((r) => r.channelId === channelId).map((r) => r.messageId);
 /** longer than the page waits before it tells the server */
 const settle = (page: Page) => page.waitForTimeout(3300);
 const goTo = async (page: Page, channelId: string) => {
@@ -161,36 +103,15 @@ const goTo = async (page: Page, channelId: string) => {
 describe('unread marks', () => {
   it('shows missed messages and mentions right after the start, for eyes and screen readers', async () => {
     const { ctx, page, errors } = await open('/channels/g1/c1', {
-      prepare: () =>
-        missed(
-          msg('m101', 'c2'),
-          msg('m103', 'c3'),
-          msg('m104', 'c3', { mention: true }),
-          msg('m105', 'c3', { mention: true }),
-          msg('m106', 'c21'),
-          msg('m107', 'c22', { mention: true }),
-        ),
+      prepare: () => missed(msg('m101', 'c2'), msg('m103', 'c3'), msg('m104', 'c3', { mention: true }), msg('m105', 'c3', { mention: true }), msg('m106', 'c21'), msg('m107', 'c22', { mention: true })),
     });
     await marked(page, 'c2', '1');
     await marked(page, 'c3', '@2');
     assert.equal(await mark(page, 'c1'), '', 'nothing new in the open one');
-    await row(page, 'c2')
-      .and(page.getByRole('link', { name: 'release-notes 1 unread message' }))
-      .waitFor();
-    await row(page, 'c3')
-      .and(page.getByRole('link', { name: 'privacy-review 3 unread messages, 2 mentions' }))
-      .waitFor();
-    await rail(page)
-      .getByRole('link', { name: 'Night Shift, 2 unread messages, 1 mention' })
-      .waitFor();
-    assert.equal(
-      await rail(page)
-        .getByRole('link', { name: 'Night Shift' })
-        .locator('xpath=..')
-        .locator('.count')
-        .innerText(),
-      '1',
-    );
+    await row(page, 'c2').and(page.getByRole('link', { name: 'release-notes 1 unread message' })).waitFor();
+    await row(page, 'c3').and(page.getByRole('link', { name: 'privacy-review 3 unread messages, 2 mentions' })).waitFor();
+    await rail(page).getByRole('link', { name: 'Night Shift, 2 unread messages, 1 mention' }).waitFor();
+    assert.equal(await rail(page).getByRole('link', { name: 'Night Shift' }).locator('xpath=..').locator('.count').innerText(), '1');
     await until(async () => (await page.title()) === '(6) #general · Delta HQ · Delta');
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -214,9 +135,7 @@ describe('unread marks', () => {
   });
 
   it('counts each pushed message once, on top of what HELLO said, and takes a deleted one back', async () => {
-    const { ctx, page, sock } = await open('/channels/g1/c1', {
-      prepare: () => missed(msg('m121', 'c2')),
-    });
+    const { ctx, page, sock } = await open('/channels/g1/c1', { prepare: () => missed(msg('m121', 'c2')) });
     await marked(page, 'c2', '1');
     sock.say(msg('m122', 'c2', { mention: true })); // comes as MENTION and as MESSAGE_CREATE
     await marked(page, 'c2', '@1');
@@ -231,9 +150,7 @@ describe('unread marks', () => {
   });
 
   it('keeps the count in the title when another channel is opened', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () => missed(msg('m131', 'c21')),
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => missed(msg('m131', 'c21')) });
     await until(async () => (await page.title()) === '(1) #general · Delta HQ · Delta');
     await goTo(page, 'c2');
     await until(async () => (await page.title()) === '(1) #release-notes · Delta HQ · Delta');
@@ -244,9 +161,7 @@ describe('unread marks', () => {
   });
 
   it('forgets a server that was left, and tells the server nothing more about it', async () => {
-    const { ctx, page, sock } = await open('/channels/g2/c21', {
-      prepare: () => missed(msg('m141', 'c22', { mention: true }), msg('m142', 'c2')),
-    });
+    const { ctx, page, sock } = await open('/channels/g2/c21', { prepare: () => missed(msg('m141', 'c22', { mention: true }), msg('m142', 'c2')) });
     await marked(page, 'c22', '@1');
     await page.getByRole('button', { name: 'Night Shift' }).click();
     await page.getByRole('menuitem', { name: 'Leave server' }).click();
@@ -263,9 +178,7 @@ describe('unread marks', () => {
 
 describe('reading a channel', () => {
   it('in one tab clears the other, and is reported once', async () => {
-    const { ctx, page, sock } = await open('/channels/g1/c1', {
-      prepare: () => missed(msg('m201', 'c2'), msg('m202', 'c2')),
-    });
+    const { ctx, page, sock } = await open('/channels/g1/c1', { prepare: () => missed(msg('m201', 'c2'), msg('m202', 'c2')) });
     const other = await ctx.newPage();
     const otherSock = await mockServer(ctx, other, { keep: true });
     await other.goto(BASE + '/channels/g2/c21');
@@ -305,9 +218,7 @@ describe('reading a channel', () => {
     });
 
   it('does not happen while the reader is further up, only once they are at the end', async () => {
-    const { ctx, page, sock } = await open('/channels/g1/c1', {
-      prepare: () => (logs.set.c1 = many('c1', 1000, 80)) && (reads.at.c1 = 'm1079'),
-    });
+    const { ctx, page, sock } = await open('/channels/g1/c1', { prepare: () => (logs.set.c1 = many('c1', 1000, 80)) && (reads.at.c1 = 'm1079') });
     await page.waitForSelector('#m1079');
     await settle(page);
     await top(page, 300);
@@ -324,9 +235,7 @@ describe('reading a channel', () => {
   });
 
   it('does not happen by following a link to an old message', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () => (logs.set.c2 = many('c2', 2000, 300)) && (reads.at.c2 = 'm2250'),
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => (logs.set.c2 = many('c2', 2000, 300)) && (reads.at.c2 = 'm2250') });
     await marked(page, 'c2', '49');
     await goClient(page, '/channels/g1/c2/m2020');
     await page.waitForSelector('#m2020');
@@ -342,9 +251,7 @@ describe('reading a channel', () => {
   });
 
   it('is reported when the channel is left, and when the window goes away, without waiting', async () => {
-    const { ctx, page, sock } = await open('/channels/g1/c1', {
-      prepare: () => missed(msg('m221', 'c2')),
-    });
+    const { ctx, page, sock } = await open('/channels/g1/c1', { prepare: () => missed(msg('m221', 'c2')) });
     await goTo(page, 'c2');
     await page.waitForSelector('#m221');
     await marked(page, 'c2', '');
@@ -363,12 +270,7 @@ describe('reading a channel', () => {
   });
 
   it('a report that fails is silent and goes out again with the next one', async () => {
-    const { ctx, page, sock, errors } = await open('/channels/g1/c1', {
-      prepare: () => {
-        missed(msg('m231', 'c2'));
-        reads.failNext = 1;
-      },
-    });
+    const { ctx, page, sock, errors } = await open('/channels/g1/c1', { prepare: () => { missed(msg('m231', 'c2')); reads.failNext = 1; } });
     await goTo(page, 'c2');
     await until(() => sentFor('c2').length === 1);
     await settle(page);
@@ -384,9 +286,7 @@ describe('reading a channel', () => {
   });
 
   it('the one before is reported when the newest was deleted before the report', async () => {
-    const { ctx, page, sock } = await open('/channels/g1/c1', {
-      prepare: () => missed(msg('m241', 'c2'), msg('m242', 'c2')),
-    });
+    const { ctx, page, sock } = await open('/channels/g1/c1', { prepare: () => missed(msg('m241', 'c2'), msg('m242', 'c2')) });
     await goTo(page, 'c2');
     await page.waitForSelector('#m242');
     logs.set.c2 = logs.of('c2').filter((m) => m.id !== 'm242');
@@ -396,16 +296,11 @@ describe('reading a channel', () => {
   });
 
   it('switching fast never marks the wrong one', async () => {
-    const { ctx, page, errors } = await open('/channels/g1/c1', {
-      prepare: () => missed(msg('m251', 'c2'), msg('m252', 'c3'), msg('m253', 'c1')),
-    });
+    const { ctx, page, errors } = await open('/channels/g1/c1', { prepare: () => missed(msg('m251', 'c2'), msg('m252', 'c3'), msg('m253', 'c1')) });
     await until(() => sentFor('c1').length === 1);
     // c2 and c3 are clicked, but nobody ever sees them
     let slow = 400;
-    await page.route(/\/c\d\/messages\?page=1/, async (r) => {
-      await new Promise((go) => setTimeout(go, slow));
-      await r.fallback();
-    });
+    await page.route(/\/c\d\/messages\?page=1/, async (r) => { await new Promise((go) => setTimeout(go, slow)); await r.fallback(); });
     await row(page, 'c2').click();
     await page.waitForTimeout(60);
     await row(page, 'c3').click();
@@ -424,11 +319,7 @@ describe('reading a channel', () => {
     }
     await page.waitForURL('**/c2');
     await settle(page);
-    for (const { channelId, messageId } of reads.sent)
-      assert.ok(
-        logs.of(channelId).some((m) => m.id === messageId),
-        `${messageId} is not of ${channelId}`,
-      );
+    for (const { channelId, messageId } of reads.sent) assert.ok(logs.of(channelId).some((m) => m.id === messageId), `${messageId} is not of ${channelId}`);
     assert.equal(reads.at.c2, 'm251');
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -438,10 +329,7 @@ describe('reading a channel', () => {
     const { ctx, page, sock } = await open('/channels/g1/c1');
     await settle(page);
     let answer = () => {};
-    await page.route(/\/c2\/messages\?page=1/, async (r) => {
-      await new Promise<void>((go) => (answer = go));
-      await r.fallback();
-    });
+    await page.route(/\/c2\/messages\?page=1/, async (r) => { await new Promise<void>((go) => (answer = go)); await r.fallback(); });
     await row(page, 'c2').click();
     await page.waitForTimeout(300); // the skeleton covers the old channel by now
     sock.say(msg('m261', 'c1'));
@@ -457,17 +345,11 @@ describe('reading a channel', () => {
 
 describe('the line "New messages"', () => {
   it('stands above the first unread message, does not move while reading, and goes when the channel is left', async () => {
-    const { ctx, page, sock } = await open('/channels/g1/c1', {
-      prepare: () => missed(msg('m301', 'c2'), msg('m302', 'c2'), msg('m303', 'c2', { by: 'u4' })),
-    });
+    const { ctx, page, sock } = await open('/channels/g1/c1', { prepare: () => missed(msg('m301', 'c2'), msg('m302', 'c2'), msg('m303', 'c2', { by: 'u4' })) });
     await goTo(page, 'c2');
     await line(page).waitFor();
     assert.equal(await under(page), 'm301');
-    assert.equal(
-      await page.locator('#m301 .name').innerText(),
-      'mira',
-      'who wrote it is said again under the line',
-    );
+    assert.equal(await page.locator('#m301 .name').innerText(), 'mira', 'who wrote it is said again under the line');
     assert.equal(await offer(page).count(), 0, 'it is in sight, so nothing leads there');
     await marked(page, 'c2', '');
     // more comes in, also my own words, which the server knows I have read
@@ -497,9 +379,7 @@ describe('the line "New messages"', () => {
   });
 
   it('is there in the channel the app starts with, although that opens before the server says what is unread', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () => missed(msg('m311', 'c1'), msg('m312', 'c1')),
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => missed(msg('m311', 'c1'), msg('m312', 'c1')) });
     await line(page).waitFor();
     assert.equal(await under(page), 'm311');
     await until(() => sentFor('c1').length > 0);
@@ -524,9 +404,7 @@ describe('the line "New messages"', () => {
   });
 
   it('leads there when it is further up in what is loaded', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () => (logs.set.c2 = many('c2', 3000, 90)) && (reads.at.c2 = 'm3029'),
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => (logs.set.c2 = many('c2', 3000, 90)) && (reads.at.c2 = 'm3029') });
     await marked(page, 'c2', '60');
     await goTo(page, 'c2');
     await offer(page).waitFor();
@@ -534,10 +412,7 @@ describe('the line "New messages"', () => {
     assert.ok((await fromEnd(page)) < 2, 'it opens at the end');
     assert.equal(await under(page), 'm3030');
     await offer(page).click();
-    await until(
-      async () =>
-        (await inView(page, '#m3030')) && (await inView(page, '[aria-label="New messages"]')),
-    );
+    await until(async () => (await inView(page, '#m3030')) && (await inView(page, '[aria-label="New messages"]')));
     await until(async () => (await offer(page).count()) === 0);
     // back at the end it is not offered again
     await page.getByRole('button', { name: 'Jump to bottom' }).click();
@@ -549,9 +424,7 @@ describe('the line "New messages"', () => {
   });
 
   it('is there as well for someone who came through a link to an old message and wrote something', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () => (logs.set.c2 = many('c2', 2000, 300)) && (reads.at.c2 = 'm2250'),
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => (logs.set.c2 = many('c2', 2000, 300)) && (reads.at.c2 = 'm2250') });
     await marked(page, 'c2', '49');
     await goClient(page, '/channels/g1/c2/m2020');
     await page.getByText('You are reading older messages').waitFor();
@@ -566,15 +439,7 @@ describe('the line "New messages"', () => {
   });
 
   it('is not offered any more once it was scrolled to, or sent away', async () => {
-    const prepare = () => {
-      for (const [id, from] of [
-        ['c2', 3000],
-        ['c3', 4000],
-      ] as const) {
-        logs.set[id] = many(id, from, 90);
-        reads.at[id] = `m${from + 29}`;
-      }
-    };
+    const prepare = () => { for (const [id, from] of [['c2', 3000], ['c3', 4000]] as const) { logs.set[id] = many(id, from, 90); reads.at[id] = `m${from + 29}`; } };
     const { ctx, page } = await open('/channels/g1/c1', { prepare });
     await goTo(page, 'c2');
     await offer(page).waitFor();
@@ -589,25 +454,16 @@ describe('the line "New messages"', () => {
   });
 
   it('leads there when it is older than the first page, and the rest is loaded while reading on', async () => {
-    const { ctx, page, sock, errors } = await open('/channels/g1/c1', {
-      prepare: () => (logs.set.c2 = many('c2', 5000, 480)) && (reads.at.c2 = 'm5099'),
-    });
+    const { ctx, page, sock, errors } = await open('/channels/g1/c1', { prepare: () => (logs.set.c2 = many('c2', 5000, 480)) && (reads.at.c2 = 'm5099') });
     await marked(page, 'c2', '99+');
     await goTo(page, 'c2');
     await offer(page).waitFor();
     assert.match(await offer(page).innerText(), /^99\+ new messages/);
-    assert.equal(
-      await line(page).count(),
-      0,
-      'the first unread message is not loaded, so no line claims to stand above it',
-    );
+    assert.equal(await line(page).count(), 0, 'the first unread message is not loaded, so no line claims to stand above it');
     await until(() => sentFor('c2').length > 0);
     await offer(page).click();
     await page.waitForSelector('#m5100');
-    await until(
-      async () =>
-        (await inView(page, '#m5100')) && (await inView(page, '[aria-label="New messages"]')),
-    );
+    await until(async () => (await inView(page, '#m5100')) && (await inView(page, '[aria-label="New messages"]')));
     assert.equal(await under(page), 'm5100');
     await until(async () => (await offer(page).count()) === 0);
     // reading on, down to the newest
@@ -615,14 +471,8 @@ describe('the line "New messages"', () => {
       await page.locator('.log').evaluate((el) => void (el.scrollTop = el.scrollHeight));
       await page.waitForTimeout(100);
     }
-    const ids = await page
-      .locator('.log .entry')
-      .evaluateAll((all) => all.map((e) => Number(e.id.slice(1))));
-    assert.deepEqual(
-      ids.slice(ids.indexOf(5100)),
-      Array.from({ length: 380 }, (_, i) => 5100 + i),
-      'all of them, once and in order',
-    );
+    const ids = await page.locator('.log .entry').evaluateAll((all) => all.map((e) => Number(e.id.slice(1))));
+    assert.deepEqual(ids.slice(ids.indexOf(5100)), Array.from({ length: 380 }, (_, i) => 5100 + i), 'all of them, once and in order');
     await until(async () => (await page.getByText('You are reading older messages').count()) === 0);
     sock.say(msg('m5480', 'c2'));
     await page.waitForSelector('#m5480');
@@ -632,12 +482,7 @@ describe('the line "New messages"', () => {
   });
 
   it('leads to the very first message of a channel that was empty when they joined', async () => {
-    const { ctx, page, errors } = await open('/channels/g1/c1', {
-      first: () => {
-        logs.set.c3 = [];
-      },
-      prepare: () => missed(...many('c3', 2000, 130)),
-    });
+    const { ctx, page, errors } = await open('/channels/g1/c1', { first: () => { logs.set.c3 = []; }, prepare: () => missed(...many('c3', 2000, 130)) });
     await goTo(page, 'c3');
     await offer(page).click();
     await page.waitForSelector('#m2000');
@@ -648,9 +493,7 @@ describe('the line "New messages"', () => {
   });
 
   it('is found by scrolling up as well', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () => (logs.set.c2 = many('c2', 6000, 250)) && (reads.at.c2 = 'm6129'),
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => (logs.set.c2 = many('c2', 6000, 250)) && (reads.at.c2 = 'm6129') });
     await goTo(page, 'c2');
     await offer(page).waitFor();
     await top(page, 0);
@@ -661,9 +504,7 @@ describe('the line "New messages"', () => {
 
   it('knows where to stand when the message read last was deleted, or nothing was there before', async () => {
     const { ctx, page } = await open('/channels/g1/c1', {
-      first: () => {
-        logs.set.c3 = [];
-      },
+      first: () => { logs.set.c3 = []; },
       prepare: () => {
         logs.set.c2 = many('c2', 7000, 30).filter((m) => m.id !== 'm7019');
         reads.at.c2 = 'm7019';
@@ -682,10 +523,7 @@ describe('the line "New messages"', () => {
 
 describe('mark as read', () => {
   it('a channel, from its menu, by mouse and keyboard', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () =>
-        missed(msg('m401', 'c2'), msg('m402', 'c2', { mention: true }), msg('m403', 'c3')),
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => missed(msg('m401', 'c2'), msg('m402', 'c2', { mention: true }), msg('m403', 'c3')) });
     await marked(page, 'c2', '@1');
     await row(page, 'c2').click({ button: 'right' });
     const item = page.getByRole('menuitem', { name: 'Mark as read' });
@@ -713,10 +551,7 @@ describe('mark as read', () => {
   });
 
   it('a whole server, from its menu, and only that one', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () =>
-        missed(msg('m411', 'c2'), msg('m412', 'c3', { mention: true }), msg('m413', 'c22')),
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => missed(msg('m411', 'c2'), msg('m412', 'c3', { mention: true }), msg('m413', 'c22')) });
     await marked(page, 'c3', '@1');
     await page.getByRole('button', { name: 'Delta HQ' }).click();
     await page.getByRole('menuitem', { name: 'Mark as read' }).click();
@@ -727,22 +562,12 @@ describe('mark as read', () => {
     await rail(page).getByRole('link', { name: 'Night Shift, 1 unread message' }).waitFor();
     // with nothing left it is not offered
     await page.getByRole('button', { name: 'Delta HQ' }).click();
-    assert.deepEqual(await page.getByRole('menuitem').allInnerTexts(), [
-      'Copy server ID',
-      'Edit server',
-      'Blocked people',
-      'Delete server',
-    ]);
+    assert.deepEqual(await page.getByRole('menuitem').allInnerTexts(), ['Copy server ID', 'Edit server', 'Blocked people', 'Delete server']);
     await ctx.close();
   });
 
   it('says so when it did not work, and the mark stays', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () => {
-        missed(msg('m421', 'c2'));
-        reads.failNext = 2;
-      },
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => { missed(msg('m421', 'c2')); reads.failNext = 2; } });
     await marked(page, 'c2', '1');
     await row(page, 'c2').click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Mark as read' }).click();
@@ -763,11 +588,7 @@ describe('mark as read', () => {
 async function hold(page: Page, url: RegExp) {
   const h = { asked: 0, go: () => {} };
   const free = new Promise<void>((go) => (h.go = go));
-  await page.route(url, async (r) => {
-    h.asked++;
-    await free;
-    await r.fallback();
-  });
+  await page.route(url, async (r) => { h.asked++; await free; await r.fallback(); });
   return h;
 }
 /** the connection breaks, `meanwhile` happens, and it comes back */
@@ -781,8 +602,7 @@ async function drop(sock: Socket, meanwhile: () => unknown) {
   sock.refuse = false;
   await until(() => joins() > before, 20000, 'reconnect');
 }
-const entries = (page: Page) =>
-  page.locator('.log .entry').evaluateAll((all) => all.map((e) => e.id));
+const entries = (page: Page) => page.locator('.log .entry').evaluateAll((all) => all.map((e) => e.id));
 
 describe('gaps', () => {
   it('what I send over a connection that is dead already does not hide what was missed before it', async () => {
@@ -851,16 +671,11 @@ describe('gaps', () => {
   });
 
   it('reading on from an old message does not jump over the last page', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () => (logs.set.c2 = many('c2', 2000, 260)) && (reads.at.c2 = 'm2100'),
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => (logs.set.c2 = many('c2', 2000, 260)) && (reads.at.c2 = 'm2100') });
     const h = await hold(page, /after=m2199/);
     await goClient(page, '/channels/g1/c2/m2020');
     await page.waitForSelector('#m2020');
-    await until(async () => {
-      await top(page, 1e6);
-      return h.asked > 0;
-    });
+    await until(async () => { await top(page, 1e6); return h.asked > 0; });
     await top(page, 1e6);
     await page.waitForTimeout(200);
     h.go();
@@ -884,29 +699,17 @@ describe('gaps', () => {
     await until(() => failed > 0, 20000);
     sock.say(msg('m11150', 'c1'));
     let said = 0;
-    await until(
-      async () => {
-        said += await note.count();
-        return (await entries(page)).at(-2) === 'm11149';
-      },
-      15000,
-      'the second try',
-    );
+    await until(async () => { said += await note.count(); return (await entries(page)).at(-2) === 'm11149'; }, 15000, 'the second try');
     assert.ok(said);
     const ids = (await entries(page)).map((id) => Number(id.slice(1))).filter((id) => id > 5); // after the five from before
-    assert.ok(
-      ids.every((id, i) => !i || id === ids[i - 1] + 1),
-      'without a hole',
-    );
+    assert.ok(ids.every((id, i) => !i || id === ids[i - 1] + 1), 'without a hole');
     await until(async () => (await note.count()) === 0);
     await offer(page).waitFor();
     await ctx.close();
   });
 
   it('more than 1000 messages behind: who reads further up stays there, and goes on from there', async () => {
-    const { ctx, page, sock } = await open('/channels/g1/c1', {
-      prepare: () => (logs.set.c1 = many('c1', 9000, 100, 3000)) && (reads.at.c1 = 'm9099'),
-    });
+    const { ctx, page, sock } = await open('/channels/g1/c1', { prepare: () => (logs.set.c1 = many('c1', 9000, 100, 3000)) && (reads.at.c1 = 'm9099') });
     await page.waitForSelector('#m9099');
     await settle(page);
     await top(page, 600);
@@ -926,14 +729,10 @@ describe('gaps', () => {
   });
 
   it('a link to a message that is loaded already does not read the channel on the way', async () => {
-    const { ctx, page } = await open('/channels/g1/c1', {
-      prepare: () => (logs.set.c2 = many('c2', 2000, 90)) && (reads.at.c2 = 'm2079'),
-    });
+    const { ctx, page } = await open('/channels/g1/c1', { prepare: () => (logs.set.c2 = many('c2', 2000, 90)) && (reads.at.c2 = 'm2079') });
     await marked(page, 'c2', '10');
     await goClient(page, '/channels/g1/c2/m2010');
-    await until(
-      async () => (await page.locator('#m2010').count()) > 0 && (await inView(page, '#m2010')),
-    );
+    await until(async () => (await page.locator('#m2010').count()) > 0 && (await inView(page, '#m2010')));
     await settle(page);
     assert.ok((await fromEnd(page)) > 500);
     assert.deepEqual(sentFor('c2'), []);
@@ -965,15 +764,7 @@ describe('gaps', () => {
   });
 
   it('the keyboard stays in the log when the bar goes', async () => {
-    const prepare = () => {
-      for (const [id, from] of [
-        ['c2', 3000],
-        ['c3', 4000],
-      ] as const) {
-        logs.set[id] = many(id, from, 90);
-        reads.at[id] = `m${from + 29}`;
-      }
-    };
+    const prepare = () => { for (const [id, from] of [['c2', 3000], ['c3', 4000]] as const) { logs.set[id] = many(id, from, 90); reads.at[id] = `m${from + 29}`; } };
     const { ctx, page } = await open('/channels/g1/c1', { prepare });
     const focused = () => page.evaluate(() => document.activeElement?.classList.contains('log'));
     await goTo(page, 'c2');
@@ -993,10 +784,7 @@ describe('gaps', () => {
 
 describe('a server without read positions', () => {
   it('works as before: counted here, cleared by opening, no line and no reports', async () => {
-    const { ctx, page, sock, errors } = await open('/channels/g1/c1', {
-      old: true,
-      prepare: () => missed(msg('m501', 'c3')),
-    });
+    const { ctx, page, sock, errors } = await open('/channels/g1/c1', { old: true, prepare: () => missed(msg('m501', 'c3')) });
     sock.say(msg('m502', 'c2'));
     sock.say(msg('m503', 'c2', { mention: true }));
     await marked(page, 'c2', '@1');
@@ -1005,11 +793,7 @@ describe('a server without read positions', () => {
     sock.conns[0].close({ code: 1006, reason: 'drop' });
     await until(() => sock.frames.filter((f) => f.op === 1).length === 2, 8000);
     await page.waitForTimeout(200);
-    assert.equal(
-      await mark(page, 'c2'),
-      '@1',
-      'a HELLO without positions says nothing about the counts',
-    );
+    assert.equal(await mark(page, 'c2'), '@1', 'a HELLO without positions says nothing about the counts');
     await page.reload();
     await marked(page, 'c2', '@1');
     await goTo(page, 'c2');
@@ -1029,16 +813,7 @@ describe('a server without read positions', () => {
 
   it('marks an older version of the app has left behind still count', async () => {
     const { ctx, page } = await open('/channels/g1/c1', { old: true });
-    await page.evaluate(() =>
-      localStorage.setItem(
-        'delta:unread',
-        JSON.stringify({
-          c2: { count: 3, mention: true },
-          c3: { count: 2, mention: false },
-          c21: 'junk',
-        }),
-      ),
-    );
+    await page.evaluate(() => localStorage.setItem('delta:unread', JSON.stringify({ c2: { count: 3, mention: true }, c3: { count: 2, mention: false }, c21: 'junk' })));
     await page.reload();
     await marked(page, 'c2', '@1');
     await marked(page, 'c3', '2');
@@ -1050,37 +825,19 @@ describe('a server without read positions', () => {
 describe('unread direct messages', () => {
   const sealed = async (id: string, text: string, ago = 0) => {
     const { bytes, commitment } = await seal({ text });
-    return {
-      ...directMessage(id, 'u2', ago, b64enc(commitment)),
-      ciphertext: { deviceId: 'dme', type: 1, body: wrapBody('dpeer', bytes) },
-    };
+    return { ...directMessage(id, 'u2', ago, b64enc(commitment)), ciphertext: { deviceId: 'dme', type: 1, body: wrapBody('dpeer', bytes) } };
   };
-  const tell = async (sock: Socket, id: string, text = `text of ${id}`) =>
-    sock.push(3, await sealed(id, text));
-  const news = async (page: Page) =>
-    (await page.locator('a.conv .badge [aria-hidden=true]').allInnerTexts())[0]?.trim() ?? '';
-  const dmLine = (page: Page) =>
-    page.evaluate(
-      () =>
-        document
-          .querySelector('[role=separator][aria-label="New messages"]')
-          ?.closest('li')
-          ?.querySelector('.entry .content')
-          ?.textContent?.trim() ?? '',
-    );
+  const tell = async (sock: Socket, id: string, text = `text of ${id}`) => sock.push(3, await sealed(id, text));
+  const news = async (page: Page) => (await page.locator('a.conv .badge [aria-hidden=true]').allInnerTexts())[0]?.trim() ?? '';
+  const dmLine = (page: Page) => page.evaluate(() => document.querySelector('[role=separator][aria-label="New messages"]')?.closest('li')?.querySelector('.entry .content')?.textContent?.trim() ?? '');
 
   it('that were read on another device are not marked here, the others are, whatever the server counts', async () => {
-    const all = await Promise.all(
-      [1, 2, 3, 4].map((n) => sealed(`mdm60${n}`, `number ${n}`, 10 - n)),
-    );
+    const all = await Promise.all([1, 2, 3, 4].map((n) => sealed(`mdm60${n}`, `number ${n}`, 10 - n)));
     const { ctx, page } = await open('/dm', {
       dm: true,
       prepare: () => {
         // the last one is from before this device: the server counts it, but nobody can read it here
-        dmLog.history = () => ({
-          messages: [...all, directMessage('mdm605', 'u2', 0)],
-          hasMore: false,
-        });
+        dmLog.history = () => ({ messages: [...all, directMessage('mdm605', 'u2', 0)], hasMore: false });
         reads.at.dm1 = 'mdm602';
       },
     });
@@ -1096,16 +853,8 @@ describe('unread direct messages', () => {
   });
 
   it('have the line too, and reading them is reported', async () => {
-    const all = await Promise.all(
-      Array.from({ length: 60 }, (_, i) => sealed(`mdm${700 + i}`, `number ${i}`, 60 - i)),
-    );
-    const { ctx, page, sock, errors } = await open('/dm', {
-      dm: true,
-      prepare: () => {
-        dmLog.history = () => ({ messages: all, hasMore: false });
-        reads.at.dm1 = 'mdm719';
-      },
-    });
+    const all = await Promise.all(Array.from({ length: 60 }, (_, i) => sealed(`mdm${700 + i}`, `number ${i}`, 60 - i)));
+    const { ctx, page, sock, errors } = await open('/dm', { dm: true, prepare: () => { dmLog.history = () => ({ messages: all, hasMore: false }); reads.at.dm1 = 'mdm719'; } });
     await until(async () => (await news(page)) === '40');
     await page.locator('a.conv').click();
     await page.waitForSelector('textarea:not([disabled])');
@@ -1115,7 +864,7 @@ describe('unread direct messages', () => {
     await until(async () => (await news(page)) === '');
     assert.match(await offer(page).innerText(), /^40 new messages/);
     await offer(page).click();
-    await until(async () => await inView(page, '[aria-label="New messages"]'));
+    await until(async () => (await inView(page, '[aria-label="New messages"]')));
     await until(async () => (await offer(page).count()) === 0);
     // further up: a new one is not read until they are back at the end
     await tell(sock, 'mdm760');
@@ -1150,16 +899,8 @@ describe('unread direct messages', () => {
   });
 
   it('missed ones stay unread when a newer one is on screen before them', async () => {
-    const all = await Promise.all(
-      [0, 1, 2, 3, 4].map((n) => sealed(`mdm90${n}`, `number ${n}`, 5 - n)),
-    );
-    const { ctx, page, sock } = await open('/dm/dm1?with=u2', {
-      dm: true,
-      prepare: () => {
-        dmLog.history = () => ({ messages: all.slice(0, 1), hasMore: false });
-        reads.at.dm1 = 'mdm900';
-      },
-    });
+    const all = await Promise.all([0, 1, 2, 3, 4].map((n) => sealed(`mdm90${n}`, `number ${n}`, 5 - n)));
+    const { ctx, page, sock } = await open('/dm/dm1?with=u2', { dm: true, prepare: () => { dmLog.history = () => ({ messages: all.slice(0, 1), hasMore: false }); reads.at.dm1 = 'mdm900'; } });
     await page.locator('.log').getByText('number 0').waitFor();
     await settle(page);
     const h = await hold(page, /\/direct\/dm1\/messages/);
@@ -1182,13 +923,7 @@ describe('unread direct messages', () => {
 
   it('are asked for again when that failed, and are read once they are there', async () => {
     const all = await Promise.all([0, 1, 2].map((n) => sealed(`mdm91${n}`, `number ${n}`, 5 - n)));
-    const { ctx, page, sock } = await open('/dm/dm1?with=u2', {
-      dm: true,
-      prepare: () => {
-        dmLog.history = () => ({ messages: all.slice(0, 1), hasMore: false });
-        reads.at.dm1 = 'mdm910';
-      },
-    });
+    const { ctx, page, sock } = await open('/dm/dm1?with=u2', { dm: true, prepare: () => { dmLog.history = () => ({ messages: all.slice(0, 1), hasMore: false }); reads.at.dm1 = 'mdm910'; } });
     await page.locator('.log').getByText('number 0').waitFor();
     await settle(page);
     let down = true;
@@ -1199,11 +934,7 @@ describe('unread direct messages', () => {
     await settle(page);
     assert.deepEqual(sentFor('dm1'), []);
     down = false;
-    await until(
-      async () => (await page.locator('.log').getByText('number 1').count()) > 0,
-      8000,
-      'the second try',
-    );
+    await until(async () => (await page.locator('.log').getByText('number 1').count()) > 0, 8000, 'the second try');
     await until(() => sentFor('dm1').at(-1) === 'mdm912');
     await until(async () => (await news(page)) === '');
     await ctx.close();
@@ -1211,9 +942,7 @@ describe('unread direct messages', () => {
 
   it('keep their mark in a chat that could not be shown', async () => {
     const { ctx, page } = await open('/dm', { dm: true });
-    await ctx.addInitScript(
-      `localStorage.setItem('delta:unread', '{"dm:dm1":{"count":3,"mentions":0}}'); window.__deltaTestCrypto.open = async () => { throw new Error('no key store'); };`,
-    );
+    await ctx.addInitScript(`localStorage.setItem('delta:unread', '{"dm:dm1":{"count":3,"mentions":0}}'); window.__deltaTestCrypto.open = async () => { throw new Error('no key store'); };`);
     await page.goto(BASE + '/dm/dm1?with=u2');
     await page.getByText('Direct message').first().waitFor();
     await settle(page);

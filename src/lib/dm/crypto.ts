@@ -80,13 +80,7 @@ export interface CryptoProvider {
    * `message` (which message it is): under another one it is `duplicate`, or a server could show one message twice. `io`
    * and `not_open` mean that nothing was used up: the message can be read later.
    */
-  decrypt(
-    user: string,
-    device: string,
-    type: number,
-    body: Uint8Array,
-    message: string,
-  ): Promise<Uint8Array>;
+  decrypt(user: string, device: string, type: number, body: Uint8Array, message: string): Promise<Uint8Array>;
   identityOf(user: string, device: string): Promise<string | null>;
   /** the public identity key (base64) of this device */
   ownIdentity(): Promise<string>;
@@ -103,17 +97,13 @@ export interface CryptoProvider {
 
 // ---- web: not available -----------------------------------------------------------------------
 
-export const unavailableProvider: CryptoProvider = new Proxy(
-  { available: false } as CryptoProvider,
-  {
-    get(target, prop) {
-      if (prop === 'available') return false;
-      if (prop === 'then') return undefined;
-      return () =>
-        Promise.reject(new CryptoError('unavailable', 'Encrypted messages need the Delta app.'));
-    },
+export const unavailableProvider: CryptoProvider = new Proxy({ available: false } as CryptoProvider, {
+  get(target, prop) {
+    if (prop === 'available') return false;
+    if (prop === 'then') return undefined;
+    return () => Promise.reject(new CryptoError('unavailable', 'Encrypted messages need the Delta app.'));
   },
-);
+});
 
 // ---- Tauri: the Rust crate ---------------------------------------------------------------------
 
@@ -141,18 +131,13 @@ export function tauriProvider(): CryptoProvider {
     replenish: (count) => call('signal_replenish', { count }),
     rotateSigned: () => call('signal_rotate_signed'),
     hasSession: (user, device) => call('signal_has_session', { user, device }),
-    processBundle: (user, device, bundle) =>
-      call('signal_process_bundle', { user, device, bundle }),
-    encrypt: (user, device, plaintext) =>
-      call('signal_encrypt', { user, device, plaintext: b64enc(plaintext) }),
+    processBundle: (user, device, bundle) => call('signal_process_bundle', { user, device, bundle }),
+    encrypt: (user, device, plaintext) => call('signal_encrypt', { user, device, plaintext: b64enc(plaintext) }),
     decrypt: async (user, device, kind, body, message) =>
-      b64dec(
-        await call<string>('signal_decrypt', { user, device, kind, body: b64enc(body), message }),
-      ),
+      b64dec(await call<string>('signal_decrypt', { user, device, kind, body: b64enc(body), message })),
     identityOf: (user, device) => call('signal_identity_of', { user, device }),
     ownIdentity: () => call('signal_own_identity'),
-    trustIdentity: (user, device, identityKey) =>
-      call('signal_trust_identity', { user, device, identityKey }),
+    trustIdentity: (user, device, identityKey) => call('signal_trust_identity', { user, device, identityKey }),
     forgetDevice: (user, device) => call('signal_forget_device', { user, device }),
     forgetRead: (messages) => call('signal_forget_read', { messages }),
     vaultGet: (name) => call('signal_vault_get', { name }),
@@ -172,6 +157,5 @@ export function getProvider(): CryptoProvider {
     if (fake) return fake;
   }
   // a Tauri build without the `e2ee` feature has no Signal code to call (docs/LICENSING.md); `open_window` in servers.rs says so
-  return (provider ??=
-    isTauri() && !('__DELTA_NO_DMS__' in globalThis) ? tauriProvider() : unavailableProvider);
+  return (provider ??= isTauri() && !('__DELTA_NO_DMS__' in globalThis) ? tauriProvider() : unavailableProvider);
 }

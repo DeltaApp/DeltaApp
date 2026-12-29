@@ -282,7 +282,7 @@ export function explore(without: string[] = [], say: (line: string) => void = ()
     // back from the first mooring to everywhere
     const safe = new Set<string>();
     let good = new Map<Survey, Uint8Array>();
-    for (let size = -1; size !== safe.size;) {
+    for (let size = -1; size !== safe.size; ) {
       size = safe.size;
       good = new Map();
       for (const { s, names } of reached.values()) {

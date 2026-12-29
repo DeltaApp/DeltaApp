@@ -65,12 +65,7 @@
       <div class="veil"><AppSkeleton pane /></div>
     {/if}
   </div>
-  <MembersMenu
-    shown={membersShown}
-    {channel}
-    members={$members[guild.id] ?? []}
-    ownerId={guild.ownerId}
-  />
+  <MembersMenu shown={membersShown} {channel} members={$members[guild.id] ?? []} ownerId={guild.ownerId} />
 </div>
 <ContextMenu {guild} />
 

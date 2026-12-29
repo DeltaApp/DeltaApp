@@ -3,9 +3,7 @@ import { join } from 'node:path';
 import { chromium, type Browser } from 'playwright';
 
 /** No other host has an address here: what a test forgets to answer itself must not reach a real server, such as api.deltaapp.net. */
-const args = [
-  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, EXCLUDE 127.0.0.1',
-];
+const args = ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, EXCLUDE 127.0.0.1'];
 
 /**
  * Launches Chromium for the e2e tests. It reaches nothing but this computer.

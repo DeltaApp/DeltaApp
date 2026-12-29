@@ -40,8 +40,7 @@
   <p class="device">
     {#if mine}
       <strong>A new device was added to your account.</strong>
-      If that was not you, remove it and sign out every other device in
-      <a href="/settings">Settings</a>.
+      If that was not you, remove it and sign out every other device in <a href="/settings">Settings</a>.
     {:else}
       <strong>{author.username} started using a new device.</strong>
       If they did not add one, ask them in person or in a call.
@@ -67,22 +66,16 @@
       {:else if state === 'failed'}
         <div class="failed">
           <span>Not sent</span>
-          <button type="button" aria-label={`Retry sending: ${label}`} onclick={onretry}
-            >Retry</button
-          >
-          <button type="button" aria-label={`Discard: ${label}`} onclick={ondiscard}>Discard</button
-          >
+          <button type="button" aria-label={`Retry sending: ${label}`} onclick={onretry}>Retry</button>
+          <button type="button" aria-label={`Discard: ${label}`} onclick={ondiscard}>Discard</button>
         </div>
       {/if}
     {:else}
       <div class="sealed" role="group" aria-label="Locked message">
         <LockKeyhole size={14} aria-hidden="true" />
         {#if status === 'identity'}
-          <strong>Safety number changed.</strong> This message can be read once you accept their new
-          safety number.
-          {#if onaccept}<div>
-              <button type="button" onclick={onaccept}>Review and accept</button>
-            </div>{/if}
+          <strong>Safety number changed.</strong> This message can be read once you accept their new safety number.
+          {#if onaccept}<div><button type="button" onclick={onaccept}>Review and accept</button></div>{/if}
         {:else}
           <strong>Can't be read here.</strong> This message could not be decrypted on this device.
         {/if}

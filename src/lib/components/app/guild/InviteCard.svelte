@@ -7,11 +7,7 @@
   import ServerIcon from '../ServerIcon.svelte';
 
   /** What an invite leads to, and the button that joins it: nobody joins by opening a link. */
-  let {
-    target,
-    busy = $bindable(false),
-    onjoined,
-  }: { target: Target; busy?: boolean; onjoined?: () => void } = $props();
+  let { target, busy = $bindable(false), onjoined }: { target: Target; busy?: boolean; onjoined?: () => void } = $props();
 
   let guild = $state<Preview>();
   let error = $state('');
@@ -43,10 +39,7 @@
     const opened = still && result.ok && (await openGuild(result.id));
     busy = false;
     if (opened) onjoined?.();
-    else if (still)
-      error = result.ok
-        ? 'You joined the server, but it could not be opened. Try again.'
-        : result.message;
+    else if (still) error = result.ok ? 'You joined the server, but it could not be opened. Try again.' : result.message;
   }
 
   const looking = $derived(`Looking on ${target.address?.split('@')[1] ?? 'your Delta server'}…`);
@@ -54,22 +47,16 @@
 </script>
 
 <!-- there before its text changes, or that would not be read out -->
-<p class="sr-only" role="status">
-  {guild ? `Found ${guild.name}, ${members}` : error ? '' : looking}
-</p>
+<p class="sr-only" role="status">{guild ? `Found ${guild.name}, ${members}` : error ? '' : looking}</p>
 {#if guild}
   <div class="invite">
     <div class="tile"><ServerIcon name={guild.name} icon={guild.icon} /></div>
     <div class="about">
       <strong>{guild.name}</strong>
       <span>{members}</span>
-      {#if guild.domain}<span class="from"
-          ><Globe size={14} aria-hidden="true" /> <span>On {guild.domain}</span></span
-        >{/if}
+      {#if guild.domain}<span class="from"><Globe size={14} aria-hidden="true" /> <span>On {guild.domain}</span></span>{/if}
     </div>
-    <button type="button" class="btn-primary" disabled={busy} onclick={join}
-      >{busy ? 'Joining…' : 'Join'}</button
-    >
+    <button type="button" class="btn-primary" disabled={busy} onclick={join}>{busy ? 'Joining…' : 'Join'}</button>
   </div>
   {#if guild.domain}
     <small>{guild.domain} gets your name and picture, and stores what you write there.</small>

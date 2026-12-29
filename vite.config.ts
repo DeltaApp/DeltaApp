@@ -22,9 +22,7 @@ function twemojiFiles(): Plugin {
     applyToEnvironment: ({ name }) => name === 'client', // not into the server build as well
     configResolved(c) {
       if (!existsSync(dir))
-        c.logger.warn(
-          `[twemoji] ${dir} not found: run \`pnpm install\`. Emoji will show as native characters.`,
-        );
+        c.logger.warn(`[twemoji] ${dir} not found: run \`pnpm install\`. Emoji will show as native characters.`);
     },
     configureServer(server) {
       server.middlewares.use('/emoji', (req, res, next) => {
@@ -39,11 +37,7 @@ function twemojiFiles(): Plugin {
       if (!existsSync(dir)) return;
       for (const f of readdirSync(dir))
         if (f.endsWith('.svg'))
-          this.emitFile({
-            type: 'asset',
-            fileName: `emoji/${f}`,
-            source: readFileSync(resolve(dir, f)),
-          });
+          this.emitFile({ type: 'asset', fileName: `emoji/${f}`, source: readFileSync(resolve(dir, f)) });
     },
   };
 }
@@ -71,9 +65,7 @@ function productionOnly(): Plugin {
     apply: 'build',
     buildStart() {
       if (process.env.NODE_ENV !== 'production')
-        throw new Error(
-          `NODE_ENV is ${process.env.NODE_ENV}: the pages would have no security policy. Leave it unset for a build.`,
-        );
+        throw new Error(`NODE_ENV is ${process.env.NODE_ENV}: the pages would have no security policy. Leave it unset for a build.`);
     },
   };
 }
@@ -87,10 +79,7 @@ export default defineConfig({
   plugins: [productionOnly(), twemojiFiles(), apiReference(), sveltekit()],
   // __DELTA_E2E__ is true only in the browser-test build (tests/e2e/run.mts); it lets the tests supply a fake
   // Signal provider. In every other build the branch that reads it is removed.
-  define: {
-    __DELTA_SERVERS__: JSON.stringify(servers),
-    __DELTA_E2E__: JSON.stringify(process.env.DELTA_E2E === '1'),
-  },
+  define: { __DELTA_SERVERS__: JSON.stringify(servers), __DELTA_E2E__: JSON.stringify(process.env.DELTA_E2E === '1') },
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent vite from obscuring rust errors

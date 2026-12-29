@@ -51,10 +51,7 @@ export function transportFor(server: string): Transport {
   if (!t) {
     t = isTauri()
       ? tauriTransport(server, invoke)
-      : httpTransport(
-          server,
-          typeof location !== 'undefined' && sameSite(location.origin, server) ? 'cookie' : 'token',
-        );
+      : httpTransport(server, typeof location !== 'undefined' && sameSite(location.origin, server) ? 'cookie' : 'token');
     transports.set(server, t);
   }
   return t;
@@ -82,8 +79,7 @@ function lock<T>(server: string, f: () => Promise<T>): Promise<T> {
 
 const session = createSession({ server: getServer, transport: transportFor, hint, owed, lock });
 
-export const { signIn, signOut, signOutOwed, accessToken, authFetch, retryToken, hasSession } =
-  session;
+export const { signIn, signOut, signOutOwed, accessToken, authFetch, retryToken, hasSession } = session;
 /** Forget the session here without calling the server, for when the server has already said it is over. */
 export const endSession = session.end;
 /** Runs when the session ends for any reason (signed out, refused refresh). The socket and caches listen. */
@@ -92,8 +88,7 @@ export const onSessionEnd = session.onEnd;
 /** What the browser keeps about the account: where it was, what it had not read, its emoji. Not for the next one here. */
 export function forgetAccount(server = getServer()) {
   try {
-    for (const key of ['delta:unread', 'delta:unread-user', 'delta:last-channel'])
-      localStorage.removeItem(scoped(key, server));
+    for (const key of ['delta:unread', 'delta:unread-user', 'delta:last-channel']) localStorage.removeItem(scoped(key, server));
     if (server === getServer()) localStorage.removeItem('delta:recent-emoji');
   } catch {
     /* no storage */

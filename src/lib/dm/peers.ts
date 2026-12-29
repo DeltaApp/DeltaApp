@@ -33,19 +33,11 @@ export async function peerOf(api: DmApi, id: string): Promise<Peer> {
 }
 
 /** Someone has another name or avatar now, or their account was deleted. */
-export function changePeer(user: {
-  id: string;
-  username: string;
-  avatar: string | null;
-  deleted?: boolean;
-}) {
-  const now = (p: Peer): Peer =>
-    user.deleted ? DELETED : { ...p, username: user.username, avatar: user.avatar };
+export function changePeer(user: { id: string; username: string; avatar: string | null; deleted?: boolean }) {
+  const now = (p: Peer): Peer => (user.deleted ? DELETED : { ...p, username: user.username, avatar: user.avatar });
   const known = users.get(user.id);
   if (known) users.set(user.id, now(known));
-  conversations.update((all) =>
-    all.map((c) => (c.peer.id === user.id ? { ...c, peer: now(c.peer) } : c)),
-  );
+  conversations.update((all) => all.map((c) => (c.peer.id === user.id ? { ...c, peer: now(c.peer) } : c)));
 }
 
 /** The other member of a DM channel. The server lists the two participants in `members`, less the ones who deleted their account. */
@@ -71,10 +63,7 @@ export async function loadConversations(api: DmApi): Promise<Conversation[]> {
  * The server's list can name someone else by now, and what is here was said by the person this device knows: so that is who
  * the list shows. `known`: `peer` of the service.
  */
-export async function keepPeers(
-  api: DmApi,
-  known: (channelId: string) => Promise<string | undefined>,
-) {
+export async function keepPeers(api: DmApi, known: (channelId: string) => Promise<string | undefined>) {
   for (const { id, peer } of get(conversations)) {
     const pid = peer.deleted ? undefined : await known(id).catch(() => undefined);
     if (!pid || pid === peer.id) continue;

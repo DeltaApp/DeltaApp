@@ -53,14 +53,11 @@
   {#if compared?.changed}
     <p class="changed" role="alert">
       <strong>It changed since you compared it on {day(compared.at)}.</strong>
-      One of you uses a device that was not there then. Ask {name} about it when you compare the number
-      again.
+      One of you uses a device that was not there then. Ask {name} about it when you compare the number again.
     </p>
   {:else if compared}
     <p class="same">
-      You compared it on {day(compared.at)}{#if compared.name !== name}. This person was called <strong
-          >{compared.name}</strong
-        > then{/if}.
+      You compared it on {day(compared.at)}{#if compared.name !== name}. This person was called <strong>{compared.name}</strong> then{/if}.
     </p>
   {/if}
   {#if safety}
@@ -68,21 +65,19 @@
       {#each safety.number.match(/.{5}/g) ?? [] as group, i (i)}<span>{group}</span>{' '}{/each}
     </p>
     <p>
-      Compare it with the number {name} sees in the same place, in person or in a call. If yours is different,
-      someone may be reading along.
+      Compare it with the number {name} sees in the same place, in person or in a call. If yours is different, someone may be
+      reading along.
     </p>
     <p>
       It stands for <strong>{devices(safety.mine.length)} of yours</strong> and
-      <strong>{devices(safety.theirs.length)} of {name}</strong>. Check that too: a device that
-      neither of you knows can read this chat as well. Yours are listed in
-      <a href="/settings">Settings</a>.
+      <strong>{devices(safety.theirs.length)} of {name}</strong>. Check that too: a device that neither of you knows can read this
+      chat as well. Yours are listed in <a href="/settings">Settings</a>.
     </p>
     {#if safety.gone}
       <p class="small">
-        {devices(safety.gone)} that could read this chat before {safety.gone === 1 ? 'is' : 'are'} not
-        on the server's list any more, so the number says nothing about {safety.gone === 1
-          ? 'it'
-          : 'them'}. If neither of you removed a device, someone may have been reading along.
+        {devices(safety.gone)} that could read this chat before {safety.gone === 1 ? 'is' : 'are'} not on the server's list any more, so
+        the number says nothing about {safety.gone === 1 ? 'it' : 'them'}. If neither of you removed a device, someone may have
+        been reading along.
       </p>
     {/if}
   {:else if !error}
@@ -91,14 +86,11 @@
   {#if error}<p class="form-error" role="alert">{error}</p>{/if}
   <div class="acts">
     {#if safety && (!compared || compared.changed)}
-      <button type="button" class="btn-primary" onclick={() => mark(safety!)}
-        >The numbers are the same</button
-      >
+      <button type="button" class="btn-primary" onclick={() => mark(safety!)}>The numbers are the same</button>
     {/if}
     <button type="button" class="btn-link" onclick={() => dialog?.close()}>Close</button>
     {#if compared && !compared.changed}
-      <button type="button" class="btn-link" onclick={() => mark(null)}>Mark as not compared</button
-      >
+      <button type="button" class="btn-link" onclick={() => mark(null)}>Mark as not compared</button>
     {/if}
   </div>
 </dialog>

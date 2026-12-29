@@ -20,8 +20,7 @@ export type LinkTarget = { href: string; path?: string };
  */
 export function linkText(target: string, href?: string): string {
   const real = href && new URL(href);
-  const text =
-    !real || target.toLowerCase().startsWith(`${real.protocol}//${real.host}`) ? target : real.href;
+  const text = !real || target.toLowerCase().startsWith(`${real.protocol}//${real.host}`) ? target : real.href;
   return text.replace(/[\p{Cc}\p{Cf}]/gu, encodeURIComponent);
 }
 
@@ -32,8 +31,7 @@ export function linkText(target: string, href?: string): string {
 export function deepLinkPath(link: string): string | undefined {
   try {
     const url = new URL(link);
-    if (url.protocol !== 'deltaapp:' && (url.protocol !== 'https:' || url.host !== 'deltaapp.net'))
-      return undefined;
+    if (url.protocol !== 'deltaapp:' && (url.protocol !== 'https:' || url.host !== 'deltaapp.net')) return undefined;
     // read it the way the browser will: there, unlike in a deltaapp: link, `\` is a slash and `\..` goes up
     const { pathname, search } = new URL(url.pathname + url.search, 'http://localhost');
     decodeURI(pathname); // throws for one that no page can be found for
@@ -63,14 +61,8 @@ export const pagePath = ({ pathname, search, hash }: URL) =>
  */
 export function deepLinkServer(link: string): string | undefined {
   const path = deepLinkPath(link);
-  if (
-    !path ||
-    !/^\/(channels|dm|join\/[^/@]+\/?($|\?))/.test(decodeURIComponent(path.split('?')[0]))
-  )
-    return undefined;
-  return (
-    normalizeServer(new URL(link).searchParams.get('server') ?? OFFICIAL_SERVER) ?? OFFICIAL_SERVER
-  );
+  if (!path || !/^\/(channels|dm|join\/[^/@]+\/?($|\?))/.test(decodeURIComponent(path.split('?')[0]))) return undefined;
+  return normalizeServer(new URL(link).searchParams.get('server') ?? OFFICIAL_SERVER) ?? OFFICIAL_SERVER;
 }
 
 /** Where somebody who is not signed in is sent from the page `url`: to sign in, and then on to that page. */
@@ -78,8 +70,7 @@ export const signInFor = ({ pathname, search }: URL) =>
   PAGES.test(pathname) ? `/?to=${encodeURIComponent(pathname + search)}` : '/';
 
 /** Where signing in at `url` leads. Anybody can write such an address too, so it goes by the rules of `deepLinkPath`. */
-export const afterSignIn = ({ searchParams }: { searchParams: Pick<URLSearchParams, 'get'> }) =>
-  deepLinkPath(`deltaapp://open${searchParams.get('to') ?? ''}`) ?? '/app';
+export const afterSignIn = ({ searchParams }: { searchParams: Pick<URLSearchParams, 'get'> }) => deepLinkPath(`deltaapp://open${searchParams.get('to') ?? ''}`) ?? '/app';
 
 /** `raw` is resolved against `here` (the page's address), `own` are other hosts to open here. Returns nothing for a link that must not be followed. */
 export function linkTarget(raw: string, here: string, own = DELTA_SITES): LinkTarget | undefined {
@@ -96,8 +87,7 @@ export function linkTarget(raw: string, here: string, own = DELTA_SITES): LinkTa
   const internal =
     url.protocol !== 'mailto:' && (url.origin === page.origin || own.includes(url.hostname));
   // older versions of our site sign out there, so a link someone else wrote must not lead there
-  if (internal && /^\/+(%61|a)(%75|u)(%74|t)(%68|h)(\/|%2f|$)/i.test(url.pathname))
-    return undefined;
+  if (internal && /^\/+(%61|a)(%75|u)(%74|t)(%68|h)(\/|%2f|$)/i.test(url.pathname)) return undefined;
   const path = internal && PAGES.test(url.pathname) ? pagePath(url) : undefined;
   return { href: url.href, path };
 }

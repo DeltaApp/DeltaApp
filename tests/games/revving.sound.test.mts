@@ -48,19 +48,13 @@ for (const e of engines) {
     const idle = play(1);
     // one cycle of the engine is what repeats
     const cycle = ((e.strokes / 2) * 60 * RATE) / d.rpm;
-    const near = Array.from({ length: 41 }, (_, i) =>
-      repeats(idle, Math.round(cycle * (0.98 + i * 0.001))),
-    );
+    const near = Array.from({ length: 41 }, (_, i) => repeats(idle, Math.round(cycle * (0.98 + i * 0.001))));
     assert.ok(Math.max(...near) > 0.35, `repeats itself only ${Math.max(...near).toFixed(2)}`);
     const full = play(2, 1);
     const off = play(1);
-    for (const part of [idle, full, off])
-      assert.ok(part.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.95));
+    for (const part of [idle, full, off]) assert.ok(part.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.95));
     assert.ok(loudness(full) > 3 * loudness(idle));
-    assert.ok(
-      loudness(idle) > 0.015 && loudness(full) > 0.15 && loudness(full) < 0.4,
-      `${loudness(idle)} and ${loudness(full)}`,
-    );
+    assert.ok(loudness(idle) > 0.015 && loudness(full) > 0.15 && loudness(full) < 0.4, `${loudness(idle)} and ${loudness(full)}`);
   });
 }
 
@@ -97,10 +91,7 @@ test('stays clean with nonsense on the tape and at any rate', () => {
     for (let i = 0; i < 3000; i++) {
       synth.feed(Array.from({ length: 6 }, (_, k) => odd[(i * 7 + k) % odd.length]));
       synth.render(out);
-      assert.ok(
-        out.every((v) => Number.isFinite(v) && Math.abs(v) <= 1),
-        `${rate}, ${i}`,
-      );
+      assert.ok(out.every((v) => Number.isFinite(v) && Math.abs(v) <= 1), `${rate}, ${i}`);
     }
   }
 });

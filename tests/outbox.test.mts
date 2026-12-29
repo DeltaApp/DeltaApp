@@ -7,12 +7,7 @@ import { get } from 'svelte/store';
 const g = globalThis as any;
 g.$state = <T,>(value: T) => value; // store.svelte.ts comes without Svelte's compiler
 // and the emoji without SvelteKit
-registerHooks({
-  resolve: (name, context, next) =>
-    name === '$app/paths'
-      ? { url: 'data:text/javascript,export const base = ""', shortCircuit: true }
-      : next(name, context),
-});
+registerHooks({ resolve: (name, context, next) => (name === '$app/paths' ? { url: 'data:text/javascript,export const base = ""', shortCircuit: true } : next(name, context)) });
 
 const MINUTE = 60_000;
 /** what the server has, the oldest first, by its own clock */
@@ -22,20 +17,9 @@ let posts = 0;
 /** what is pushed about a message before its sender gets the answer */
 let push = (_message: any) => {};
 let ids = 0;
-const message = (minutesAgo: number, content: string, author = 'u2') => ({
-  id: `m${++ids}`,
-  guildId: 'g1',
-  channelId: 'c1',
-  author: { id: author },
-  content,
-  createdAt: new Date(realNow() - minutesAgo * MINUTE).toISOString(),
-  mentions: {},
-});
+const message = (minutesAgo: number, content: string, author = 'u2') => ({ id: `m${++ids}`, guildId: 'g1', channelId: 'c1', author: { id: author }, content, createdAt: new Date(realNow() - minutesAgo * MINUTE).toISOString(), mentions: {} });
 g.fetch = async (url: string, init: RequestInit) => {
-  if (url.includes('/auth/'))
-    return new Response(
-      JSON.stringify({ accessToken: 'a', expiresIn: 600, refreshToken: 'r', sessionId: 's' }),
-    );
+  if (url.includes('/auth/')) return new Response(JSON.stringify({ accessToken: 'a', expiresIn: 600, refreshToken: 'r', sessionId: 's' }));
   if (init.method === 'POST') {
     if (lose === 'request') throw new TypeError('the request is lost');
     posts++;
@@ -45,9 +29,7 @@ g.fetch = async (url: string, init: RequestInit) => {
     return new Response(JSON.stringify(log.at(-1)));
   }
   const q = new URL(url).searchParams;
-  const messages = log
-    .slice(0, q.has('before') ? log.findIndex((m) => m.id === q.get('before')) : undefined)
-    .slice(-100);
+  const messages = log.slice(0, q.has('before') ? log.findIndex((m) => m.id === q.get('before')) : undefined).slice(-100);
   return new Response(JSON.stringify({ messages, pages: 2, currentPage: 1 }));
 };
 // a clock that is wrong by this much
@@ -65,8 +47,7 @@ const quiet = console.error;
 console.error = () => {};
 
 const channel = { guildId: 'g1', channelId: 'c1' };
-const mine = (content: string) =>
-  log.filter((m) => m.author.id === 'u1' && m.content === content).length;
+const mine = (content: string) => log.filter((m) => m.author.id === 'u1' && m.content === content).length;
 async function open() {
   assert.ok((await signIn('login', { username: 'noro', password: 'x' })).ok);
   messages.set((await getMessages(channel)).messages);
@@ -85,9 +66,7 @@ async function again(content: string, lost: typeof lose, then = () => {}) {
 
 // a clock three hours behind: what was written in these hours is older than the message, and not the one that was lost
 wrong = -180 * MINUTE;
-log = Array.from({ length: 300 }, (_, i) =>
-  message(170 - i / 2, i === 150 ? 'ok' : `text ${i}`, i === 150 ? 'u1' : 'u2'),
-);
+log = Array.from({ length: 300 }, (_, i) => message(170 - i / 2, i === 150 ? 'ok' : `text ${i}`, i === 150 ? 'u1' : 'u2'));
 await open();
 await again('ok', 'request');
 assert.equal(mine('ok'), 2, 'it was sent');
@@ -113,19 +92,14 @@ assert.equal(mine('sure'), 2, 'the one from the phone is another one');
 log = [message(5, 'coming?')];
 await open();
 await new Promise((r) => setTimeout(r, 5));
-await again('far up', 'answer', () =>
-  log.push(...Array.from({ length: 250 }, (_, i) => message(0, `text ${i}`))),
-);
+await again('far up', 'answer', () => log.push(...Array.from({ length: 250 }, (_, i) => message(0, `text ${i}`))));
 assert.deepEqual([mine('far up'), posts], [1, 1]);
 
 // a bot takes the message away before its answer is here: that must not bring it back
 const placed: string[] = [];
 sent.on((m) => void placed.push(m.content));
 await queueSend({ ...channel, content: 'stays' });
-push = (m) => (
-  liveFrames.emit({ op: 3, d: m }),
-  liveFrames.emit({ op: 5, d: { id: m.id, channelId: 'c1' } })
-);
+push = (m) => (liveFrames.emit({ op: 3, d: m }), liveFrames.emit({ op: 5, d: { id: m.id, channelId: 'c1' } }));
 await queueSend({ ...channel, content: 'bad word' });
 assert.deepEqual([placed, get(outbox)], [['stays'], []]);
 // nor may a page of the log that was on its way

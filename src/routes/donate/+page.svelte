@@ -33,8 +33,8 @@
   </header>
 
   <p class="lead">
-    Delta is free to use and always will be. If it's useful to you, a donation helps keep it built
-    and hosted. It's entirely optional, and nothing in the app changes either way.
+    Delta is free to use and always will be. If it's useful to you, a donation helps keep it
+    built and hosted. It's entirely optional, and nothing in the app changes either way.
   </p>
 
   {#if $hostDonate}
@@ -61,8 +61,8 @@
     <h2 id="d-delta">The Delta project</h2>
     {#if customServer}
       <p class="note">
-        <strong>Hosting your own?</strong> Serve <code>GET /donate</code> from your API and your link
-        appears here too.
+        <strong>Hosting your own?</strong> Serve <code>GET /donate</code> from your API and your
+        link appears here too.
       </p>
     {/if}
     <a

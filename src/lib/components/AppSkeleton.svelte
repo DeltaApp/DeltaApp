@@ -39,42 +39,36 @@
   <span class="sr-only">Loading Delta</span>
 
   {#if !pane}
-    <div class="sk-servers" aria-hidden="true">
-      <button
-        type="button"
-        class={['sk-mark', { tilt }]}
-        tabindex="-1"
-        onclick={tap}
-        aria-hidden="true"
-      >
-        <img src="/delta.svg" alt="" width="26" height="26" draggable="false" />
-      </button>
-      {#each [0, 1, 2] as i (i)}
-        <span class="sk-avatar lg" style="--i: {i}"></span>
+  <div class="sk-servers" aria-hidden="true">
+    <button type="button" class={['sk-mark', { tilt }]} tabindex="-1" onclick={tap} aria-hidden="true">
+      <img src="/delta.svg" alt="" width="26" height="26" draggable="false" />
+    </button>
+    {#each [0, 1, 2] as i (i)}
+      <span class="sk-avatar lg" style="--i: {i}"></span>
+    {/each}
+  </div>
+  <aside class="sk-rail" aria-hidden="true">
+    <div class="sk-rail-head">
+      <span class="bar" style="width: 46%"></span>
+    </div>
+    <div class="sk-chans">
+      {#each [52, 68, 44, 58] as w, i (i)}
+        <span class={['bar', 'sk-chan', { on: i === 0 }]} style="width: {w}%"></span>
       {/each}
     </div>
-    <aside class="sk-rail" aria-hidden="true">
-      <div class="sk-rail-head">
-        <span class="bar" style="width: 46%"></span>
-      </div>
-      <div class="sk-chans">
-        {#each [52, 68, 44, 58] as w, i (i)}
-          <span class={['bar', 'sk-chan', { on: i === 0 }]} style="width: {w}%"></span>
-        {/each}
-      </div>
-      <div class="sk-account">
-        <span class="sk-avatar sm"></span>
-        <span class="bar" style="width: 34%"></span>
-      </div>
-    </aside>
+    <div class="sk-account">
+      <span class="sk-avatar sm"></span>
+      <span class="bar" style="width: 34%"></span>
+    </div>
+  </aside>
   {/if}
 
   <div class="sk-main" aria-hidden="true">
     {#if !pane}
-      <div class="sk-bar">
-        <span class="bar" style="width: 96px"></span>
-        <span class="bar faint" style="width: 64px"></span>
-      </div>
+    <div class="sk-bar">
+      <span class="bar" style="width: 96px"></span>
+      <span class="bar faint" style="width: 64px"></span>
+    </div>
     {/if}
 
     <div class="sk-log">
@@ -84,7 +78,9 @@
           <div class="sk-body">
             <span class="bar" style="width: {name}%; max-width: 140px"></span>
             {#each lines as w, j (j)}
-              <span class={['bar', 'line', { redact: redacted && j === 0 }]} style="width: {w}%"
+              <span
+                class={['bar', 'line', { redact: redacted && j === 0 }]}
+                style="width: {w}%"
               ></span>
             {/each}
           </div>
@@ -148,10 +144,7 @@
     gap: 8px;
     width: var(--servers-w);
     padding: 10px 0;
-    background: var(
-      --servers-ground,
-      color-mix(in oklab, var(--background-color) var(--servers-shade), black)
-    );
+    background: var(--servers-ground, color-mix(in oklab, var(--background-color) var(--servers-shade), black));
   }
   .sk-rail {
     display: none;

@@ -11,13 +11,7 @@ import { appApi } from './client';
 import { ApiError } from './errors';
 import { conversations } from './peers';
 import { CryptoError, getProvider } from './crypto';
-import {
-  DeviceRemovedError,
-  createDmService,
-  type DmService,
-  type LocalMessage,
-  type SendAttempt,
-} from './service';
+import { DeviceRemovedError, createDmService, type DmService, type LocalMessage, type SendAttempt } from './service';
 import { isMessage, snippet } from './format';
 
 export type DmStatus =
@@ -60,9 +54,7 @@ export function notePreview(m: LocalMessage) {
 function setPreview(channelId: string, left?: LocalMessage) {
   dmPreviews.update((p) => {
     const { [channelId]: _gone, ...rest } = p;
-    return left
-      ? { ...rest, [channelId]: { id: left.id, text: snippet(left), at: left.createdAt } }
-      : rest;
+    return left ? { ...rest, [channelId]: { id: left.id, text: snippet(left), at: left.createdAt } } : rest;
   });
 }
 
@@ -108,8 +100,7 @@ let starting: Promise<DmService | undefined> | undefined;
 /** The id to IDENTIFY with: the live one, or the stored one while the key store is still opening. */
 export const dmDeviceId = () => {
   const me = get(currentUser)?.id;
-  return (told =
-    service?.deviceId ?? (me && getProvider().available ? meta.get(`dm-device:${me}`) : null));
+  return (told = service?.deviceId ?? (me && getProvider().available ? meta.get(`dm-device:${me}`) : null));
 };
 let told: string | null | undefined;
 export const dmService = () => service;
@@ -146,8 +137,7 @@ export function startDm(): Promise<DmService | undefined> {
       if (serviceFor !== me) return;
       announce(''); // its text may be what the screen reader was told last
       const shown = get(dmPreviews)[channelId]?.id;
-      if (shown && !messages.some((m) => m.id === shown && isMessage(m)))
-        setPreview(channelId, messages.findLast(isMessage));
+      if (shown && !messages.some((m) => m.id === shown && isMessage(m))) setPreview(channelId, messages.findLast(isMessage));
       dmExpired.emit({ channelId, messages });
     },
     onRead: (messages) => messages.forEach(arrived),
@@ -171,13 +161,7 @@ export function startDm(): Promise<DmService | undefined> {
       return svc;
     } catch (e) {
       starting = undefined;
-      dmState.set({
-        status: 'error',
-        message:
-          e instanceof CryptoError || e instanceof Error
-            ? e.message
-            : 'Could not start encrypted messages.',
-      });
+      dmState.set({ status: 'error', message: e instanceof CryptoError || e instanceof Error ? e.message : 'Could not start encrypted messages.' });
       return undefined;
     }
   })();
@@ -218,14 +202,7 @@ async function showUnsent(svc: DmService) {
     dmOutbox.update((all) => {
       const rest = (all[held.channelId] ?? []).filter((o) => o.key !== held.key);
       const { key, text, at, attempt } = held;
-      return {
-        ...all,
-        [held.channelId]: sent
-          ? rest
-          : [...rest, { key, text, at, state: 'failed' as const, attempt }].sort((a, b) =>
-              a.at.localeCompare(b.at),
-            ),
-      };
+      return { ...all, [held.channelId]: sent ? rest : [...rest, { key, text, at, state: 'failed' as const, attempt }].sort((a, b) => a.at.localeCompare(b.at)) };
     });
   }
 }
@@ -236,15 +213,7 @@ onSessionEnd(() => {
 
 function deviceName() {
   const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-  const os = /Windows/.test(ua)
-    ? 'Windows'
-    : /Mac OS/.test(ua)
-      ? 'macOS'
-      : /Android/.test(ua)
-        ? 'Android'
-        : /Linux/.test(ua)
-          ? 'Linux'
-          : '';
+  const os = /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'macOS' : /Android/.test(ua) ? 'Android' : /Linux/.test(ua) ? 'Linux' : '';
   return os ? `Delta app on ${os}` : 'Delta app';
 }
 
@@ -362,13 +331,7 @@ export function handleDmFrame(msg: { op: number; d: any }): boolean {
   // HELLO, or READ for a direct message
   if (msg.op === 0 || (msg.op === 8 && !msg.d.guildId)) void recount();
   // a DM delete names its channel; remove the local copy, then let the guild code ignore it as unknown
-  if (
-    msg.op === 5 &&
-    msg.d &&
-    typeof msg.d === 'object' &&
-    typeof msg.d.id === 'string' &&
-    typeof msg.d.channelId === 'string'
-  ) {
+  if (msg.op === 5 && msg.d && typeof msg.d === 'object' && typeof msg.d.id === 'string' && typeof msg.d.channelId === 'string') {
     void handleDmDelete(msg.d);
   }
   return false;

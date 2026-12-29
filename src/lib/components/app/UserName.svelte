@@ -9,13 +9,8 @@
 </script>
 
 {#if who.domain}
-  <span class="sr-only">{name}@{who.domain}</span><span
-    class="remote"
-    aria-hidden="true"
-    title={`${name}@${who.domain}`}
-    ><span class="part">{name}</span><span class="home">@</span><span class="home domain"
-      ><bdi dir="ltr">{who.domain}</bdi></span
-    ></span
+  <span class="sr-only">{name}@{who.domain}</span><span class="remote" aria-hidden="true" title={`${name}@${who.domain}`}
+    ><span class="part">{name}</span><span class="home">@</span><span class="home domain"><bdi dir="ltr">{who.domain}</bdi></span></span
   >
 {:else}{user.username}{/if}
 

@@ -6,17 +6,10 @@
   import Dialog from '../Dialog.svelte';
   import ServerIcon from '../ServerIcon.svelte';
 
-  let {
-    guild,
-    onclose,
-  }: { guild: Pick<IGuild, 'id' | 'name' | 'icon' | 'federated'>; onclose: () => void } = $props();
+  let { guild, onclose }: { guild: Pick<IGuild, 'id' | 'name' | 'icon' | 'federated'>; onclose: () => void } = $props();
 
   // only what is changed here is sent, or this would undo what another tab changed meanwhile
-  const was = untrack(() => ({
-    name: guild.name,
-    icon: guild.icon ?? '',
-    federated: !!guild.federated,
-  }));
+  const was = untrack(() => ({ name: guild.name, icon: guild.icon ?? '', federated: !!guild.federated }));
   let name = $state(was.name);
   let icon = $state(was.icon);
   let federated = $state(was.federated);
@@ -47,16 +40,7 @@
   {#snippet children(close)}
     <form onsubmit={(e) => save(e, close)}>
       <label for="edit-server-name">Name</label>
-      <input
-        id="edit-server-name"
-        type="text"
-        bind:value={name}
-        required
-        maxlength="40"
-        pattern=".*\S.*"
-        title="At least one letter"
-        autocomplete="off"
-      />
+      <input id="edit-server-name" type="text" bind:value={name} required maxlength="40" pattern=".*\S.*" title="At least one letter" autocomplete="off" />
       <label for="edit-server-icon">Picture</label>
       <div class="picture">
         <div class="tile"><ServerIcon {name} icon={picture || null} /></div>
@@ -74,10 +58,7 @@
           aria-describedby="edit-server-hint"
         />
       </div>
-      <p id="edit-server-hint">
-        The web address of a picture. Everyone in the server loads it from there. Leave it empty to
-        show the first letters of the name.
-      </p>
+      <p id="edit-server-hint">The web address of a picture. Everyone in the server loads it from there. Leave it empty to show the first letters of the name.</p>
       {#if $home?.connected}
         <label class="open">
           <input type="checkbox" bind:checked={federated} aria-describedby="edit-server-open" />
@@ -94,9 +75,7 @@
       {#if error}<p class="form-error" role="alert">{error}</p>{/if}
       <div class="acts">
         <button type="button" class="plain" onclick={close}>Cancel</button>
-        <button type="submit" class="btn-primary" aria-disabled={saving}
-          >{saving ? 'Saving…' : 'Save'}</button
-        >
+        <button type="submit" class="btn-primary" aria-disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
       </div>
     </form>
   {/snippet}

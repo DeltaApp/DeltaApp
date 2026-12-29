@@ -13,15 +13,9 @@ export const home = writable<Home | undefined>();
 /** It is the same document that other servers read. */
 export async function loadHome(): Promise<void> {
   try {
-    const res = await fetch(`${getServer()}/.well-known/delta`, {
-      signal: AbortSignal.timeout(4000),
-    });
+    const res = await fetch(`${getServer()}/.well-known/delta`, { signal: AbortSignal.timeout(4000) });
     const body = res.ok ? await limited(res).json() : undefined;
-    home.set(
-      typeof body?.domain === 'string' && isDomain(body.domain)
-        ? { domain: body.domain, connected: !!body.federation }
-        : undefined,
-    );
+    home.set(typeof body?.domain === 'string' && isDomain(body.domain) ? { domain: body.domain, connected: !!body.federation } : undefined);
   } catch {
     // no answer: what we know stays
   }
@@ -45,25 +39,16 @@ export function inviteTarget(text: string): Target | undefined {
 export type Preview = { name: string; icon: string | null; memberCount: number; domain?: string };
 
 /** What an invite leads to, before anybody joins. */
-export async function previewGuild({
-  id,
-  address,
-}: Target): Promise<{ ok: true; guild: Preview } | Failed> {
+export async function previewGuild({ id, address }: Target): Promise<{ ok: true; guild: Preview } | Failed> {
   if (address && !get(home)) await loadHome();
-  if (address && !get(home)?.connected)
-    return {
-      ok: false,
-      message:
-        'Your Delta server is not connected to others, so you cannot join this one from here.',
-    };
+  if (address && !get(home)?.connected) return { ok: false, message: 'Your Delta server is not connected to others, so you cannot join this one from here.' };
   const res = await (address
     ? request('GET', `/federation/lookup?address=${encodeURIComponent(address)}`)
     : request('GET', `/guilds/${encodeURIComponent(id)}`));
   if (!res?.ok) return refused(res, { 404: 'This server does not exist any more.' });
   const body = await res.json().catch(() => undefined);
   const guild = address ? body?.guild : body;
-  if (typeof guild?.name !== 'string')
-    return { ok: false, message: 'The answer could not be read. Try again.' };
+  if (typeof guild?.name !== 'string') return { ok: false, message: 'The answer could not be read. Try again.' };
   return {
     ok: true,
     guild: {
@@ -93,50 +78,23 @@ export type Overview = {
   domain: string;
   mode: 'off' | 'allowlist' | 'open';
   check?: { ok: boolean; message?: string };
-  queues?: {
-    domain: string;
-    waiting: number;
-    since: string | null;
-    attempts: number;
-    nextAt: string | null;
-    lastError?: string;
-  }[];
+  queues?: { domain: string; waiting: number; since: string | null; attempts: number; nextAt: string | null; lastError?: string }[];
 };
 
-export async function loadServers(): Promise<
-  { ok: true; overview: Overview; servers: OtherServer[] } | Failed
-> {
-  const [res, list] = await Promise.all([
-    request('GET', '/admin/federation'),
-    request('GET', '/admin/federation/servers'),
-  ]);
+export async function loadServers(): Promise<{ ok: true; overview: Overview; servers: OtherServer[] } | Failed> {
+  const [res, list] = await Promise.all([request('GET', '/admin/federation'), request('GET', '/admin/federation/servers')]);
   const wrong = [res, list].find((r) => !r?.ok);
-  if (!res?.ok || !list?.ok)
-    return refused(wrong, { 403: 'Only staff can see this.', 404: OLD_SERVER });
+  if (!res?.ok || !list?.ok) return refused(wrong, { 403: 'Only staff can see this.', 404: OLD_SERVER });
   const overview = await res.json().catch(() => undefined);
   const body = await list.json().catch(() => undefined);
-  if (!overview?.mode || !Array.isArray(body?.servers))
-    return { ok: false, message: 'The answer could not be read. Try again.' };
+  if (!overview?.mode || !Array.isArray(body?.servers)) return { ok: false, message: 'The answer could not be read. Try again.' };
   return { ok: true, overview, servers: body.servers };
 }
 
 /** `default`: nothing is decided about it, so the settings of our server count. */
-export async function setServer(
-  domain: string,
-  status: ServerStatus,
-  note?: string,
-): Promise<{ ok: true; server: OtherServer } | Failed> {
-  const res = await request('PUT', `/admin/federation/servers/${encodeURIComponent(domain)}`, {
-    status,
-    ...(note && { note }),
-  });
-  if (!res?.ok)
-    return refused(res, {
-      400: 'That is not the domain of a Delta server. It looks like example.org.',
-      403: 'Only staff can do this.',
-    });
+export async function setServer(domain: string, status: ServerStatus, note?: string): Promise<{ ok: true; server: OtherServer } | Failed> {
+  const res = await request('PUT', `/admin/federation/servers/${encodeURIComponent(domain)}`, { status, ...(note && { note }) });
+  if (!res?.ok) return refused(res, { 400: 'That is not the domain of a Delta server. It looks like example.org.', 403: 'Only staff can do this.' });
   const server = await res.json().catch(() => undefined);
-  return server?.domain
-    ? { ok: true, server }
-    : { ok: false, message: 'The answer could not be read. Try again.' };
+  return server?.domain ? { ok: true, server } : { ok: false, message: 'The answer could not be read. Try again.' };
 }

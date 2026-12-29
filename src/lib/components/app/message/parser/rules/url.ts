@@ -16,9 +16,7 @@ export const url = extend(
   {
     match: (source) => {
       const link = address(source);
-      return link
-        ? (Object.assign([link, link], { index: 0, input: source }) as RegExpExecArray)
-        : null;
+      return link ? (Object.assign([link, link], { index: 0, input: source }) as RegExpExecArray) : null;
     },
     parse: (capture) => {
       return {

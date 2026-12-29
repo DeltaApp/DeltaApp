@@ -243,56 +243,54 @@ externalDocs:
   description: Source code, setup and guides
   url: https://github.com/DeltaApp/DeltaGO
 servers:
-  - url: https://{host}/v1
-    description: A Delta server, API version 1.
-    variables:
-      host:
-        default: api.deltaapp.net
-        description: Host name of the server.
-  - url: http://localhost:7831/v1
-    description: Local development.
+- url: https://{host}/v1
+  description: A Delta server, API version 1.
+  variables:
+    host:
+      default: api.deltaapp.net
+      description: Host name of the server.
+- url: http://localhost:7831/v1
+  description: Local development.
 tags:
-  - name: Server
-    description: What a server says about itself. No sign-in needed.
-  - name: Auth
-    description: Sign in, create an account, and keep, list and end sessions. See **Sessions**.
-  - name: Users
-    description: User profiles, your own included.
-  - name: Guilds
-    description: Guilds, their channels and members. The app calls them servers.
-  - name: Messages
-    description: Messages in guild channels (plaintext).
-  - name: Direct messages
-    description:
-      'One-to-one direct messages. **End-to-end encrypted**: the server stores ciphertext only. Needs a registered
-      device.'
-  - name: Federation
-    description: Other Delta servers. An app only ever talks to the server its account is on.
-  - name: Encryption
-    description: Devices, prekeys, the key directory and the encrypted key backup.
-  - name: Reports
-    description: Reporting messages, including encrypted ones.
-  - name: Moderation
-    description: Checking an image before it is shown to others.
-  - name: Leaderboards
-    description: Best scores of the games in the app. Off for everybody who has not switched them on. Scores aren't verified.
-  - name: GIF
-    description: Provider-backed GIF search, proxied so API keys stay on the server.
-  - name: Admin
-    description: Staff-only routes. Everybody else gets a `403`.
-  - name: Realtime
-    description: Native WebSocket. Protocol described in the API description.
+- name: Server
+  description: What a server says about itself. No sign-in needed.
+- name: Auth
+  description: Sign in, create an account, and keep, list and end sessions. See **Sessions**.
+- name: Users
+  description: User profiles, your own included.
+- name: Guilds
+  description: Guilds, their channels and members. The app calls them servers.
+- name: Messages
+  description: Messages in guild channels (plaintext).
+- name: Direct messages
+  description: 'One-to-one direct messages. **End-to-end encrypted**: the server stores ciphertext only. Needs a registered
+    device.'
+- name: Federation
+  description: Other Delta servers. An app only ever talks to the server its account is on.
+- name: Encryption
+  description: Devices, prekeys, the key directory and the encrypted key backup.
+- name: Reports
+  description: Reporting messages, including encrypted ones.
+- name: Moderation
+  description: Checking an image before it is shown to others.
+- name: Leaderboards
+  description: Best scores of the games in the app. Off for everybody who has not switched them on. Scores aren't verified.
+- name: GIF
+  description: Provider-backed GIF search, proxied so API keys stay on the server.
+- name: Admin
+  description: Staff-only routes. Everybody else gets a `403`.
+- name: Realtime
+  description: Native WebSocket. Protocol described in the API description.
 security:
-  - bearerAuth: []
+- bearerAuth: []
 paths:
   /info:
     get:
       tags:
-        - Server
+      - Server
       operationId: getServerInfo
       summary: Server self-description
-      description:
-        Read by clients to brand the server, find the GIF endpoint and learn which API versions it speaks. No credentials
+      description: Read by clients to brand the server, find the GIF endpoint and learn which API versions it speaks. No credentials
         needed. Not rate limited.
       security: []
       responses:
@@ -312,11 +310,11 @@ paths:
                 api:
                   version: v1
                   supported:
-                    - v1
+                  - v1
   /healthz:
     get:
       tags:
-        - Server
+      - Server
       operationId: getHealth
       summary: Liveness and dependency check
       description: Pings PostgreSQL and Redis, at most once a second for all callers together. Without Redis the server goes on, so that is no reason to send people elsewhere. Not versioned, so it has no `/v1`. Not rate limited.
@@ -329,12 +327,12 @@ paths:
               schema:
                 type: object
                 required:
-                  - status
+                - status
                 properties:
                   status:
                     enum:
-                      - ok
-                      - degraded
+                    - ok
+                    - degraded
                   missing:
                     type: array
                     description: Only with `degraded`.
@@ -347,7 +345,7 @@ paths:
               schema:
                 type: object
                 required:
-                  - status
+                - status
                 properties:
                   status:
                     const: unavailable
@@ -356,14 +354,14 @@ paths:
                     items:
                       const: postgres
     servers:
-      - url: https://{host}
-        variables:
-          host:
-            default: api.deltaapp.net
+    - url: https://{host}
+      variables:
+        host:
+          default: api.deltaapp.net
   /.well-known/delta:
     get:
       tags:
-        - Federation
+      - Federation
       operationId: getWellKnown
       summary: Who a server is and where its API lives
       description: |
@@ -387,23 +385,23 @@ paths:
                 registration: open
                 federation:
                   versions:
-                    - 1
+                  - 1
                   endpoint: https://chat.example.org/federation/v1
                   mode: open
                   keys:
-                    - id: ed25519:0fb39ba1
-                      publicKey: Cii3y2IoaL2+Zsr5qs+aMXBa7nonVVAWXvK9Yd+IzQc=
-                      retiredAt: null
+                  - id: ed25519:0fb39ba1
+                    publicKey: Cii3y2IoaL2+Zsr5qs+aMXBa7nonVVAWXvK9Yd+IzQc=
+                    retiredAt: null
     servers:
-      - url: https://{domain}
-        variables:
-          domain:
-            default: deltaapp.net
-            description: The part of a handle after the `@`.
+    - url: https://{domain}
+      variables:
+        domain:
+          default: deltaapp.net
+          description: The part of a handle after the `@`.
   /auth/register:
     post:
       tags:
-        - Auth
+      - Auth
       operationId: register
       summary: Create an account
       description: |
@@ -415,7 +413,7 @@ paths:
         unless the operator set one that everybody joins. Limit: 10 per minute per IP, and 200 new accounts a day per IP.
       security: []
       parameters:
-        - $ref: '#/components/parameters/csrf'
+      - $ref: '#/components/parameters/csrf'
       requestBody:
         required: true
         content:
@@ -435,8 +433,7 @@ paths:
                 $ref: '#/components/schemas/AuthResult'
         '400':
           $ref: '#/components/responses/Error'
-          description:
-            'A name, handle or password that is not allowed (the `message` says which rule it breaks), or `session` is
+          description: 'A name, handle or password that is not allowed (the `message` says which rule it breaks), or `session` is
             missing. Also for a `cookie` session on a server without `AUTH_ALLOWED_ORIGINS`.'
         '403':
           $ref: '#/components/responses/Error'
@@ -451,7 +448,7 @@ paths:
   /auth/login:
     post:
       tags:
-        - Auth
+      - Auth
       operationId: login
       summary: Sign in
       description: |
@@ -465,7 +462,7 @@ paths:
         can keep them from signing in somewhere new. The `message` of the `429` says so.
       security: []
       parameters:
-        - $ref: '#/components/parameters/csrf'
+      - $ref: '#/components/parameters/csrf'
       requestBody:
         required: true
         content:
@@ -485,23 +482,21 @@ paths:
                 $ref: '#/components/schemas/AuthResult'
         '400':
           $ref: '#/components/responses/Error'
-          description:
-            The password, the name or `session` is missing. Also for a `cookie` session on a server without
+          description: The password, the name or `session` is missing. Also for a `cookie` session on a server without
             `AUTH_ALLOWED_ORIGINS`.
         '401':
           $ref: '#/components/responses/Error'
           description: Unknown name, wrong password, or the account is disabled or deleted.
         '403':
           $ref: '#/components/responses/Error'
-          description:
-            'The header `X-Delta-CSRF` of a `cookie` session is missing, or the origin of the page is not listed. Also for a
+          description: 'The header `X-Delta-CSRF` of a `cookie` session is missing, or the origin of the page is not listed. Also for a
             staff account in an app that sends no `session`.'
         '429':
           $ref: '#/components/responses/RateLimited'
   /auth/refresh:
     post:
       tags:
-        - Auth
+      - Auth
       operationId: refreshSession
       summary: Get a new access token
       description: |
@@ -511,10 +506,10 @@ paths:
         for 10 seconds it still gets the same new one, so a retry or a second tab is harmless. Any other reuse of an
         old token ends the session. Limit: 60 per minute per IP.
       security:
-        - {}
-        - refreshCookie: []
+      - {}
+      - refreshCookie: []
       parameters:
-        - $ref: '#/components/parameters/csrf'
+      - $ref: '#/components/parameters/csrf'
       requestBody:
         required: false
         content:
@@ -544,7 +539,7 @@ paths:
   /auth/logout:
     post:
       tags:
-        - Auth
+      - Auth
       operationId: logout
       summary: End the current session
       description: |
@@ -552,10 +547,10 @@ paths:
         WebSockets are closed with `4001` at once. It answers `204` even when the token is unknown, so it can always
         be called. Limit: 60 per minute per IP.
       security:
-        - {}
-        - refreshCookie: []
+      - {}
+      - refreshCookie: []
       parameters:
-        - $ref: '#/components/parameters/csrf'
+      - $ref: '#/components/parameters/csrf'
       requestBody:
         required: false
         content:
@@ -575,7 +570,7 @@ paths:
   /auth/sessions:
     get:
       tags:
-        - Auth
+      - Auth
       operationId: listSessions
       summary: The signed-in user's live sessions
       description: '`current` is true for the session of the access token that made this request. Limit: 30 per minute.'
@@ -593,20 +588,20 @@ paths:
   /auth/sessions/{sessionId}:
     delete:
       tags:
-        - Auth
+      - Auth
       operationId: revokeSession
       summary: End one of the user's sessions
       description: |
         Its tokens stop working and its WebSockets are closed with `4001` at once. A session of someone else is
         reported as not found. Limit: 30 per minute.
       parameters:
-        - name: sessionId
-          in: path
-          required: true
-          description: From `GET /auth/sessions`.
-          schema:
-            type: string
-            examples: [s575dcad6ba2b0aee0ca923732881584d]
+      - name: sessionId
+        in: path
+        required: true
+        description: From `GET /auth/sessions`.
+        schema:
+          type: string
+          examples: [s575dcad6ba2b0aee0ca923732881584d]
       responses:
         '204':
           description: Session ended.
@@ -620,7 +615,7 @@ paths:
   /users/@me:
     get:
       tags:
-        - Users
+      - Users
       operationId: getCurrentUser
       summary: The signed-in user
       description: |
@@ -640,11 +635,10 @@ paths:
           $ref: '#/components/responses/RateLimited'
     patch:
       tags:
-        - Users
+      - Users
       operationId: updateCurrentUser
       summary: Edit the signed-in user
-      description:
-        'Changes the username and/or the avatar; fields that are absent are left alone, unknown fields are rejected.
+      description: 'Changes the username and/or the avatar; fields that are absent are left alone, unknown fields are rejected.
         Usernames are lower-cased and follow the same rules as at registration; the handle changes along, and the old name is free for others. `avatar` is an `http(s)` URL (up to 512 characters);
         `null` or `""` restores the default avatar. Returns the updated user like `GET /users/@me`. Limit: 20 per minute.'
       requestBody:
@@ -663,8 +657,8 @@ paths:
                   pattern: ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$
                 avatar:
                   type:
-                    - string
-                    - 'null'
+                  - string
+                  - 'null'
                   maxLength: 512
             example:
               username: new_name
@@ -692,15 +686,15 @@ paths:
   /users/{userId}:
     get:
       tags:
-        - Users
+      - Users
       operationId: getUser
       summary: A user's public profile
       description: 'Works without a token too. Limit: 60 per minute, shared with `GET /users/@me`.'
       security:
-        - {}
-        - bearerAuth: []
+      - {}
+      - bearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/userId'
+      - $ref: '#/components/parameters/userId'
       responses:
         '200':
           description: The user.
@@ -721,7 +715,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Users
+      - Users
       operationId: deleteUser
       summary: Soft-delete a user (staff only)
       description: |
@@ -731,7 +725,7 @@ paths:
         without their name, unless staff delete them as well (`DELETE /admin/users/{userId}/messages`). The server records who did
         it. Limit: 5 per minute, and 100 a day.
       parameters:
-        - $ref: '#/components/parameters/userId'
+      - $ref: '#/components/parameters/userId'
       responses:
         '204':
           description: Deleted.
@@ -754,11 +748,10 @@ paths:
   /guilds:
     post:
       tags:
-        - Guilds
+      - Guilds
       operationId: createGuild
       summary: Create a guild
-      description:
-        'Creates a guild owned by the caller, with the caller as first member and a public `general` text channel.
+      description: 'Creates a guild owned by the caller, with the caller as first member and a public `general` text channel.
         At most 10 guilds per owner. Limit: 5 per minute.'
       requestBody:
         required: true
@@ -767,7 +760,7 @@ paths:
             schema:
               type: object
               required:
-                - name
+              - name
               properties:
                 name:
                   type: string
@@ -776,8 +769,8 @@ paths:
                   description: Trimmed; counted in characters.
                 icon:
                   type:
-                    - string
-                    - 'null'
+                  - string
+                  - 'null'
                   maxLength: 512
                   format: uri
                   description: '`http(s)` URL.'
@@ -809,7 +802,7 @@ paths:
   /guilds/{guildId}:
     get:
       tags:
-        - Guilds
+      - Guilds
       operationId: getGuild
       summary: A guild
       description: |
@@ -817,10 +810,10 @@ paths:
         name, icon, member count and `deleted`. Limit: 40 per minute. Of a guild with more than 100,000 members one user can
         have two of these answers on the way at the same time (`429`).
       security:
-        - {}
-        - bearerAuth: []
+      - {}
+      - bearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/guildId'
       responses:
         '200':
           description: The guild (full for members, public otherwise).
@@ -828,8 +821,8 @@ paths:
             application/json:
               schema:
                 anyOf:
-                  - $ref: '#/components/schemas/Guild'
-                  - $ref: '#/components/schemas/PublicGuild'
+                - $ref: '#/components/schemas/Guild'
+                - $ref: '#/components/schemas/PublicGuild'
         '401':
           $ref: '#/components/responses/Error'
           description: Only when the `Authorization` header is not a `Bearer` token.
@@ -843,14 +836,13 @@ paths:
           $ref: '#/components/responses/RateLimited'
     patch:
       tags:
-        - Guilds
+      - Guilds
       operationId: updateGuild
       summary: Edit a guild
-      description:
-        'Owner only. Changes the name, the icon and/or whether people from other servers may join; fields that are absent are left alone, unknown fields are rejected.
+      description: 'Owner only. Changes the name, the icon and/or whether people from other servers may join; fields that are absent are left alone, unknown fields are rejected.
         `null` or `""` removes the icon. The members get a GUILD_UPDATE. Limit: 30 per minute.'
       parameters:
-        - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/guildId'
       requestBody:
         required: true
         content:
@@ -867,8 +859,8 @@ paths:
                   description: Trimmed; counted in characters.
                 icon:
                   type:
-                    - string
-                    - 'null'
+                  - string
+                  - 'null'
                   maxLength: 512
                   format: uri
                   description: '`http(s)` URL.'
@@ -897,7 +889,7 @@ paths:
           $ref: '#/components/responses/Error'
           description: 'The guild does not exist.'
         '409':
-          description: "`federated` on a server that isn't connected to others."
+          description: '`federated` on a server that isn''t connected to others.'
           content:
             application/json:
               schema:
@@ -906,12 +898,12 @@ paths:
           $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Guilds
+      - Guilds
       operationId: deleteGuild
       summary: Delete a guild
       description: 'Owner only. The guild is soft-deleted: it disappears from the API, its members get a GUILD_DELETE, and nobody receives anything from its channels anymore. Its data, with all messages, is deleted for good 90 days later. There is no way back in between. Messages that somebody reported stay with staff until the report is closed. Limit: 5 per minute.'
       parameters:
-        - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/guildId'
       responses:
         '204':
           description: Deleted.
@@ -928,19 +920,19 @@ paths:
   /guilds/{guildId}/channels:
     get:
       tags:
-        - Guilds
+      - Guilds
       operationId: listGuildChannels
       summary: Channels of a guild, 30 per page
       description: 'Members only, and only the channels the caller can read. A page after the last one is empty. Limit: 40 per minute.'
       parameters:
-        - $ref: '#/components/parameters/guildId'
-        - name: page
-          in: query
-          description: Anything that is not a positive number counts as 1.
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
+      - $ref: '#/components/parameters/guildId'
+      - name: page
+        in: query
+        description: Anything that is not a positive number counts as 1.
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
       responses:
         '200':
           description: One page of channels.
@@ -949,9 +941,9 @@ paths:
               schema:
                 type: object
                 required:
-                  - currentPage
-                  - pages
-                  - channels
+                - currentPage
+                - pages
+                - channels
                 properties:
                   currentPage:
                     type: integer
@@ -978,14 +970,14 @@ paths:
   /guilds/{guildId}/members:
     get:
       tags:
-        - Guilds
+      - Guilds
       operationId: listGuildMembers
       summary: Members of a guild
       description: |
         Members only. All of them at once. Limit: 60 per minute. In a guild with more than 5000 members one user can have two of
         these lists on the way at the same time (`429`).
       parameters:
-        - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/guildId'
       responses:
         '200':
           description: The members.
@@ -994,7 +986,7 @@ paths:
               schema:
                 type: object
                 required:
-                  - members
+                - members
                 properties:
                   members:
                     type: array
@@ -1010,7 +1002,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     post:
       tags:
-        - Guilds
+      - Guilds
       operationId: joinGuild
       summary: Join a guild
       description: |
@@ -1021,7 +1013,7 @@ paths:
         guild has the `id` of the answer here from then on. Its owner must have opened it to other servers (`federated`), and you
         can be in 100 of them. Limit: 20 per minute.
       parameters:
-        - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/guildId'
       responses:
         '202':
           description: Joined (idempotent).
@@ -1030,7 +1022,7 @@ paths:
               schema:
                 type: object
                 required:
-                  - id
+                - id
                 properties:
                   id:
                     type: string
@@ -1066,7 +1058,7 @@ paths:
           $ref: '#/components/responses/FederationError'
     delete:
       tags:
-        - Guilds
+      - Guilds
       operationId: leaveGuild
       summary: Leave a guild
       description: |
@@ -1074,7 +1066,7 @@ paths:
         get a MEMBER_LEAVE and the caller's connections a GUILD_DELETE. The owner cannot leave: delete the guild
         instead. Limit: 30 per minute.
       parameters:
-        - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/guildId'
       responses:
         '204':
           description: Left.
@@ -1094,15 +1086,14 @@ paths:
   /guilds/{guildId}/members/{userId}:
     delete:
       tags:
-        - Guilds
+      - Guilds
       operationId: removeGuildMember
       summary: Remove a member from a guild
-      description:
-        'Owner only. The same as if that person had left: they can join again, unless they are blocked. `404` when they are not
+      description: 'Owner only. The same as if that person had left: they can join again, unless they are blocked. `404` when they are not
         a member, `409` for the owner. Limit: 30 per minute.'
       parameters:
-        - $ref: '#/components/parameters/guildId'
-        - $ref: '#/components/parameters/userId'
+      - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/userId'
       responses:
         '204':
           description: Removed.
@@ -1122,12 +1113,12 @@ paths:
   /guilds/{guildId}/blocks:
     get:
       tags:
-        - Guilds
+      - Guilds
       operationId: listGuildBlocks
       summary: People and servers that are kept out of a guild
       description: 'Owner only. Limit: 30 per minute.'
       parameters:
-        - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/guildId'
       responses:
         '200':
           description: The blocked people, without deleted accounts, and the blocked servers.
@@ -1136,8 +1127,8 @@ paths:
               schema:
                 type: object
                 required:
-                  - users
-                  - domains
+                - users
+                - domains
                 properties:
                   users:
                     type: array
@@ -1161,16 +1152,15 @@ paths:
   /guilds/{guildId}/blocks/{userId}:
     put:
       tags:
-        - Guilds
+      - Guilds
       operationId: blockFromGuild
       summary: Keep someone out of a guild
-      description:
-        'Owner only. Removes the person if they are a member, and refuses them with `403` when they try to join (idempotent). It also
+      description: 'Owner only. Removes the person if they are a member, and refuses them with `403` when they try to join (idempotent). It also
         works for someone who is not a member. `404` for an unknown or deleted user, `409` for the owner. `@b.example` as
         `userId` keeps out everybody of that server, and of all below its domain, and removes those who are in it. Limit: 30 per minute.'
       parameters:
-        - $ref: '#/components/parameters/guildId'
-        - $ref: '#/components/parameters/userId'
+      - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/userId'
       responses:
         '204':
           description: Blocked.
@@ -1192,13 +1182,13 @@ paths:
           $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Guilds
+      - Guilds
       operationId: unblockFromGuild
       summary: Let someone join a guild again
       description: 'Owner only. It does not bring them back. `404` when they are not blocked. A server goes by `@b.example`. Limit: 30 per minute.'
       parameters:
-        - $ref: '#/components/parameters/guildId'
-        - $ref: '#/components/parameters/userId'
+      - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/userId'
       responses:
         '204':
           description: Unblocked.
@@ -1215,7 +1205,7 @@ paths:
   /channels/{guildId}/{channelId}/messages:
     get:
       tags:
-        - Messages
+      - Messages
       operationId: listMessages
       summary: Messages of a channel
       description: |
@@ -1233,33 +1223,33 @@ paths:
 
         Limit: 120 per minute, and 10 per minute for a `page` after 50. Use `before` for older messages.
       parameters:
-        - $ref: '#/components/parameters/guildId'
-        - $ref: '#/components/parameters/channelId'
-        - name: page
-          in: query
-          description: 1 holds the newest messages. A page after the last one gives `400`.
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
-        - name: after
-          in: query
-          description: Only messages newer than this message id, the 100 closest to it.
-          schema:
-            type: string
-            pattern: ^m
-        - name: before
-          in: query
-          description: Only messages older than this message id, the 100 closest to it.
-          schema:
-            type: string
-            pattern: ^m
-        - name: around
-          in: query
-          description: Window centred on this message id.
-          schema:
-            type: string
-            pattern: ^m
+      - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/channelId'
+      - name: page
+        in: query
+        description: 1 holds the newest messages. A page after the last one gives `400`.
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: after
+        in: query
+        description: Only messages newer than this message id, the 100 closest to it.
+        schema:
+          type: string
+          pattern: ^m
+      - name: before
+        in: query
+        description: Only messages older than this message id, the 100 closest to it.
+        schema:
+          type: string
+          pattern: ^m
+      - name: around
+        in: query
+        description: Window centred on this message id.
+        schema:
+          type: string
+          pattern: ^m
       responses:
         '200':
           description: Messages.
@@ -1285,7 +1275,7 @@ paths:
           $ref: '#/components/responses/FederationError'
     post:
       tags:
-        - Messages
+      - Messages
       operationId: sendMessage
       summary: Send a message
       description: |
@@ -1308,8 +1298,8 @@ paths:
         least, also when it is sent again. An account can send 20 MB in its first day, and everyone at one IP together 1 GB a
         day. The first 5 MB a day of an account that is older than that do not count for the IP, so others cannot use them up.
       parameters:
-        - $ref: '#/components/parameters/guildId'
-        - $ref: '#/components/parameters/channelId'
+      - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/channelId'
       requestBody:
         required: true
         content:
@@ -1352,14 +1342,14 @@ paths:
   /channels/{guildId}/{channelId}/{messageId}:
     get:
       tags:
-        - Messages
+      - Messages
       operationId: getMessage
       summary: One message
       description: 'Only people who can read the channel are told whether the message exists. Limit: 600 per minute.'
       parameters:
-        - $ref: '#/components/parameters/guildId'
-        - $ref: '#/components/parameters/channelId'
-        - $ref: '#/components/parameters/messageId'
+      - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/channelId'
+      - $ref: '#/components/parameters/messageId'
       responses:
         '200':
           description: The message.
@@ -1378,17 +1368,16 @@ paths:
   /channels/{guildId}/{channelId}/messages/{messageId}:
     delete:
       tags:
-        - Messages
+      - Messages
       operationId: deleteMessage
       summary: Delete a message
-      description:
-        "Allowed for the author, the guild owner and staff. Broadcasts `MESSAGE_DELETE`. In a guild of another server an author's own message is
+      description: 'Allowed for the author, the guild owner and staff. Broadcasts `MESSAGE_DELETE`. In a guild of another server an author''s own message is
         deleted there and everywhere, and what staff deletes is only gone on this server. Staff can delete 1000 messages of others a day, and
-        the server records each. Limit: 30 per minute."
+        the server records each. Limit: 30 per minute.'
       parameters:
-        - $ref: '#/components/parameters/guildId'
-        - $ref: '#/components/parameters/channelId'
-        - $ref: '#/components/parameters/messageId'
+      - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/channelId'
+      - $ref: '#/components/parameters/messageId'
       responses:
         '204':
           description: Deleted.
@@ -1407,7 +1396,7 @@ paths:
   /channels/{guildId}/{channelId}/read:
     put:
       tags:
-        - Messages
+      - Messages
       operationId: markChannelRead
       summary: Mark a channel as read up to a message
       description: |
@@ -1415,8 +1404,8 @@ paths:
         to your connections. A message at or before your position does not move it and is answered with `204` and `READ`
         too. Works for everyone who can read the channel. Limit: 120 per minute.
       parameters:
-        - $ref: '#/components/parameters/guildId'
-        - $ref: '#/components/parameters/channelId'
+      - $ref: '#/components/parameters/guildId'
+      - $ref: '#/components/parameters/channelId'
       requestBody:
         $ref: '#/components/requestBodies/ReadPosition'
       responses:
@@ -1439,7 +1428,7 @@ paths:
   /direct:
     get:
       tags:
-        - Direct messages
+      - Direct messages
       operationId: listDirectChannels
       summary: Your direct-message channels
       description: 'All of them, also those without a message. Limit: 30 per minute.'
@@ -1451,7 +1440,7 @@ paths:
               schema:
                 type: object
                 required:
-                  - channels
+                - channels
                 properties:
                   channels:
                     type: array
@@ -1463,7 +1452,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     post:
       tags:
-        - Direct messages
+      - Direct messages
       operationId: openDirectChannel
       summary: Open (or get) the direct-message channel with a user
       description: |
@@ -1478,7 +1467,7 @@ paths:
             schema:
               type: object
               required:
-                - userId
+              - userId
               properties:
                 userId:
                   type: string
@@ -1507,12 +1496,12 @@ paths:
   /direct/{channelId}:
     get:
       tags:
-        - Direct messages
+      - Direct messages
       operationId: getDirectChannel
       summary: A direct-message channel
       description: 'Only for its two members. Limit: 40 per minute.'
       parameters:
-        - $ref: '#/components/parameters/channelId'
+      - $ref: '#/components/parameters/channelId'
       responses:
         '200':
           description: The channel.
@@ -1531,7 +1520,7 @@ paths:
   /direct/{channelId}/messages:
     get:
       tags:
-        - Direct messages
+      - Direct messages
       operationId: listDirectMessages
       summary: History of a direct-message channel
       description: |
@@ -1545,22 +1534,22 @@ paths:
         missing: it can have expired, and some servers don't keep messages for longer than a number of days.
         Limit: 60 per minute.
       parameters:
-        - $ref: '#/components/parameters/channelId'
-        - $ref: '#/components/parameters/deviceHeader'
-        - name: before
-          in: query
-          description: Only messages older than this message id.
-          schema:
-            type: string
-            pattern: ^m
-        - name: limit
-          in: query
-          description: Messages per page.
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 50
+      - $ref: '#/components/parameters/channelId'
+      - $ref: '#/components/parameters/deviceHeader'
+      - name: before
+        in: query
+        description: Only messages older than this message id.
+        schema:
+          type: string
+          pattern: ^m
+      - name: limit
+        in: query
+        description: Messages per page.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
       responses:
         '200':
           description: Messages.
@@ -1569,8 +1558,8 @@ paths:
               schema:
                 type: object
                 required:
-                  - messages
-                  - hasMore
+                - messages
+                - hasMore
                 properties:
                   messages:
                     type: array
@@ -1601,7 +1590,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     post:
       tags:
-        - Direct messages
+      - Direct messages
       operationId: sendDirectMessage
       summary: Send an end-to-end encrypted direct message
       description: |
@@ -1621,8 +1610,8 @@ paths:
         used with another `commitment` for ten minutes (`400`). After a `409` with the lists of devices keep
         the `commitment` too: an earlier try may have arrived. The timer (`expiresIn`) of the try that arrived counts.
       parameters:
-        - $ref: '#/components/parameters/channelId'
-        - $ref: '#/components/parameters/sendingDevice'
+      - $ref: '#/components/parameters/channelId'
+      - $ref: '#/components/parameters/sendingDevice'
       requestBody:
         required: true
         content:
@@ -1631,9 +1620,9 @@ paths:
               $ref: '#/components/schemas/NewEncryptedMessage'
             example:
               envelopes:
-                - deviceId: d640456757085918
-                  type: 3
-                  body: 8j0fpvc2HX9hjRUy5w4g4qZmjef0foRn5UbVPsjioSV72yVsmz5Pu0mBRu9wMMv5
+              - deviceId: d640456757085918
+                type: 3
+                body: 8j0fpvc2HX9hjRUy5w4g4qZmjef0foRn5UbVPsjioSV72yVsmz5Pu0mBRu9wMMv5
               commitment: 6X04CPOqbxLgSAjbAz6PUY39YY9S2sgH4UTnX4KB5wM=
               expiresIn: 86400
       responses:
@@ -1676,16 +1665,15 @@ paths:
   /direct/{channelId}/messages/{messageId}:
     delete:
       tags:
-        - Direct messages
+      - Direct messages
       operationId: deleteDirectMessage
       summary: Delete one of your direct messages
-      description:
-        'Author only. Sends `MESSAGE_DELETE` to both people. Devices that are offline learn of it from `deleted` in
+      description: 'Author only. Sends `MESSAGE_DELETE` to both people. Devices that are offline learn of it from `deleted` in
         `GET /direct/{channelId}/messages`. When the other person is on another server, the message is deleted there as soon as that
         server can be reached. Limit: 30 per minute.'
       parameters:
-        - $ref: '#/components/parameters/channelId'
-        - $ref: '#/components/parameters/messageId'
+      - $ref: '#/components/parameters/channelId'
+      - $ref: '#/components/parameters/messageId'
       responses:
         '204':
           description: Deleted.
@@ -1703,14 +1691,14 @@ paths:
   /direct/{channelId}/read:
     put:
       tags:
-        - Direct messages
+      - Direct messages
       operationId: markDirectChannelRead
       summary: Mark a direct-message channel as read up to a message
       description: |
         The same as `PUT /channels/{guildId}/{channelId}/read`. `READ` goes to your own connections only: the other person
         does not learn what you have read. Expired messages count as deleted. Limit: 120 per minute.
       parameters:
-        - $ref: '#/components/parameters/channelId'
+      - $ref: '#/components/parameters/channelId'
       requestBody:
         $ref: '#/components/requestBodies/ReadPosition'
       responses:
@@ -1733,7 +1721,7 @@ paths:
   /devices:
     post:
       tags:
-        - Encryption
+      - Encryption
       operationId: registerDevice
       summary: Register this device and upload its public keys
       description: 'Up to 10 devices per user (`409` beyond that). Only public keys are sent. Limit: 10 per minute.'
@@ -1752,10 +1740,10 @@ paths:
                 publicKey: Be7ouZl/XHwpmf2v5ZMlPNZUr0361xQnoK6z/ukjL4ry
                 signature: IR+e5JHFsQvstVY7/B5vk0J+y8j+KVXlzY5G3I7Ut8J2TSpaTXZ3BvhdhpACSta9o0Ab6cjLzMk19s0fYSJq4Q==
               oneTimePreKeys:
-                - id: 1
-                  publicKey: BVM4rho0AE0zug0kasBMgbG68j47+e71958rSTSvh/VS
-                - id: 2
-                  publicKey: BQtpuUsNmC6Fu1W2cqhyY3rNdGb8tg4Oj/GEY7Dksrop
+              - id: 1
+                publicKey: BVM4rho0AE0zug0kasBMgbG68j47+e71958rSTSvh/VS
+              - id: 2
+                publicKey: BQtpuUsNmC6Fu1W2cqhyY3rNdGb8tg4Oj/GEY7Dksrop
       responses:
         '201':
           description: The device.
@@ -1775,11 +1763,10 @@ paths:
           $ref: '#/components/responses/RateLimited'
     get:
       tags:
-        - Encryption
+      - Encryption
       operationId: listDevices
       summary: Your devices
-      description:
-        'Oldest first. Includes how many one-time prekeys each device has left, so it knows when to upload more. Limit: 30 per
+      description: 'Oldest first. Includes how many one-time prekeys each device has left, so it knows when to upload more. Limit: 30 per
         minute.'
       responses:
         '200':
@@ -1789,7 +1776,7 @@ paths:
               schema:
                 type: object
                 required:
-                  - devices
+                - devices
                 properties:
                   devices:
                     type: array
@@ -1802,12 +1789,12 @@ paths:
   /devices/{deviceId}:
     delete:
       tags:
-        - Encryption
+      - Encryption
       operationId: removeDevice
       summary: Remove one of your devices
       description: 'Its keys and pending envelopes are deleted. Limit: 10 per minute.'
       parameters:
-        - $ref: '#/components/parameters/deviceId'
+      - $ref: '#/components/parameters/deviceId'
       responses:
         '204':
           description: Removed.
@@ -1821,12 +1808,12 @@ paths:
   /devices/{deviceId}/keys:
     put:
       tags:
-        - Encryption
+      - Encryption
       operationId: refreshDeviceKeys
       summary: Rotate the signed prekey and add one-time prekeys
       description: 'All fields are optional. At most 200 one-time prekeys are kept per device, those with the highest ids. Limit: 30 per minute.'
       parameters:
-        - $ref: '#/components/parameters/deviceId'
+      - $ref: '#/components/parameters/deviceId'
       requestBody:
         required: true
         content:
@@ -1845,8 +1832,8 @@ paths:
                     $ref: '#/components/schemas/OneTimeKey'
             example:
               oneTimePreKeys:
-                - id: 3
-                  publicKey: BVM4rho0AE0zug0kasBMgbG68j47+e71958rSTSvh/VS
+              - id: 3
+                publicKey: BVM4rho0AE0zug0kasBMgbG68j47+e71958rSTSvh/VS
       responses:
         '200':
           description: Remaining one-time prekeys.
@@ -1855,7 +1842,7 @@ paths:
               schema:
                 type: object
                 required:
-                  - oneTimePreKeyCount
+                - oneTimePreKeyCount
                 properties:
                   oneTimePreKeyCount:
                     type: integer
@@ -1873,7 +1860,7 @@ paths:
   /users/{userId}/keys:
     get:
       tags:
-        - Encryption
+      - Encryption
       operationId: getUserKeys
       summary: Prekey bundles of a user (one per device)
       description: |
@@ -1889,7 +1876,7 @@ paths:
         identity keys of their devices: `userId` is another one on the other server. See
         [docs/FEDERATION.md](https://github.com/DeltaApp/DeltaGO/blob/main/docs/FEDERATION.md#what-servers-could-do).
       parameters:
-        - $ref: '#/components/parameters/userId'
+      - $ref: '#/components/parameters/userId'
       responses:
         '200':
           description: Bundles.
@@ -1898,9 +1885,9 @@ paths:
               schema:
                 type: object
                 required:
-                  - userId
-                  - address
-                  - devices
+                - userId
+                - address
+                - devices
                 properties:
                   userId:
                     type: string
@@ -1909,7 +1896,7 @@ paths:
                     type: string
                     description: Their id on their own server, and its domain. Older servers leave it out.
                     examples:
-                      - u675180986368001@example.org
+                    - u675180986368001@example.org
                   devices:
                     type: array
                     description: Empty when the user has no device yet, and so cannot get direct messages.
@@ -1933,7 +1920,7 @@ paths:
   /keys/backup:
     put:
       tags:
-        - Encryption
+      - Encryption
       operationId: putKeyBackup
       summary: Store the encrypted key backup
       description: |
@@ -1946,8 +1933,8 @@ paths:
             schema:
               type: object
               required:
-                - version
-                - blob
+              - version
+              - blob
               properties:
                 version:
                   type: integer
@@ -1972,7 +1959,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     get:
       tags:
-        - Encryption
+      - Encryption
       operationId: getKeyBackup
       summary: Download the encrypted key backup
       description: 'Limit: 10 per minute.'
@@ -1984,9 +1971,9 @@ paths:
               schema:
                 type: object
                 required:
-                  - version
-                  - blob
-                  - updatedAt
+                - version
+                - blob
+                - updatedAt
                 properties:
                   version:
                     type: integer
@@ -2008,7 +1995,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Encryption
+      - Encryption
       operationId: deleteKeyBackup
       summary: Delete the encrypted key backup
       description: 'Limit: 10 per minute.'
@@ -2022,7 +2009,7 @@ paths:
   /leaderboards/@me:
     get:
       tags:
-        - Leaderboards
+      - Leaderboards
       operationId: getLeaderboardSwitch
       summary: Whether you have switched the leaderboards on
       description: |
@@ -2035,7 +2022,7 @@ paths:
               schema:
                 type: object
                 required:
-                  - enabled
+                - enabled
                 properties:
                   enabled:
                     type: boolean
@@ -2045,7 +2032,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     put:
       tags:
-        - Leaderboards
+      - Leaderboards
       operationId: joinLeaderboards
       summary: Switch the leaderboards on for yourself
       description: |
@@ -2062,7 +2049,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Leaderboards
+      - Leaderboards
       operationId: leaveLeaderboards
       summary: Switch them off and delete all your scores
       description: |
@@ -2078,7 +2065,7 @@ paths:
   /leaderboards/@me/scores:
     delete:
       tags:
-        - Leaderboards
+      - Leaderboards
       operationId: deleteScores
       summary: Delete all your scores
       description: 'The leaderboards stay on for you, so new scores can be submitted. Limit: 20 per minute.'
@@ -2091,19 +2078,19 @@ paths:
           $ref: '#/components/responses/RateLimited'
   /leaderboards/{game}/{board}:
     parameters:
-      - name: game
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: board
-        in: path
-        required: true
-        schema:
-          type: string
+    - name: game
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: board
+      in: path
+      required: true
+      schema:
+        type: string
     get:
       tags:
-        - Leaderboards
+      - Leaderboards
       operationId: getLeaderboard
       summary: The best 25 of a board and your own place
       description: |
@@ -2159,7 +2146,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     put:
       tags:
-        - Leaderboards
+      - Leaderboards
       operationId: submitScore
       summary: Submit a score
       description: |
@@ -2173,7 +2160,7 @@ paths:
             schema:
               type: object
               required:
-                - score
+              - score
               properties:
                 score:
                   type: integer
@@ -2199,24 +2186,24 @@ paths:
           $ref: '#/components/responses/RateLimited'
   /leaderboards/{game}/{board}/{userId}:
     parameters:
-      - name: game
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: board
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: userId
-        in: path
-        required: true
-        schema:
-          type: string
+    - name: game
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: board
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: userId
+      in: path
+      required: true
+      schema:
+        type: string
     delete:
       tags:
-        - Leaderboards
+      - Leaderboards
       operationId: removeScore
       summary: Remove somebody's score from a board (staff only)
       description: |
@@ -2236,7 +2223,7 @@ paths:
   /moderation/scan:
     post:
       tags:
-        - Moderation
+      - Moderation
       operationId: scanImageForNSFW
       summary: Scan an uploaded image for explicit content
       description: |
@@ -2296,8 +2283,7 @@ paths:
                             examples: [120]
                   note:
                     type: string
-                    examples:
-                      [Probabilistic body-part detection; no detections does not guarantee safety.]
+                    examples: [Probabilistic body-part detection; no detections does not guarantee safety.]
         '400':
           $ref: '#/components/responses/Error'
           description: Not a multipart form, no field `file`, or an empty one.
@@ -2313,15 +2299,14 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Error'
-          description:
-            'Scanning is switched off, busy with other images or does not work right now, or the image has more than 25 megapixels or
+          description: 'Scanning is switched off, busy with other images or does not work right now, or the image has more than 25 megapixels or
             cannot be read.'
       security:
-        - bearerAuth: []
+      - bearerAuth: []
   /federation/lookup:
     get:
       tags:
-        - Federation
+      - Federation
       operationId: lookupAddress
       summary: What an address leads to
       description: |
@@ -2332,18 +2317,18 @@ paths:
         the other server can't be reached, or isn't a Delta server). `code` can be missing.
         Limit: 20 per minute, and 5 per minute for servers that nobody here has to do with and that weren't asked within the last hour.
       parameters:
-        - name: address
-          in: query
-          required: true
-          schema:
-            type: string
-          examples:
-            person:
-              value: noro@b.example
-            guild:
-              value: g123@b.example
-            server:
-              value: b.example
+      - name: address
+        in: query
+        required: true
+        schema:
+          type: string
+        examples:
+          person:
+            value: noro@b.example
+          guild:
+            value: g123@b.example
+          server:
+            value: b.example
       responses:
         '200':
           description: What is there.
@@ -2379,7 +2364,7 @@ paths:
   /reports:
     post:
       tags:
-        - Reports
+      - Reports
       operationId: reportMessage
       summary: Report a message
       description: |
@@ -2412,15 +2397,14 @@ paths:
               schema:
                 type: object
                 required:
-                  - id
+                - id
                 properties:
                   id:
                     type: string
                     examples: [r747037603660083]
         '400':
           $ref: '#/components/responses/Error'
-          description:
-            A field is missing, too long or not allowed, the message is your own, or it is encrypted and
+          description: A field is missing, too long or not allowed, the message is your own, or it is encrypted and
             `plaintext` or `frankingKey` is missing.
         '401':
           $ref: '#/components/responses/NotSignedIn'
@@ -2438,7 +2422,7 @@ paths:
   /gif:
     get:
       tags:
-        - GIF
+      - GIF
       operationId: listGifCategories
       summary: GIF categories
       description: 'Returns `{"tags": []}` when the provider has no categories. The path to call
@@ -2460,7 +2444,7 @@ paths:
           description: GIF search is switched off, or the provider answered `503`.
     post:
       tags:
-        - GIF
+      - GIF
       operationId: searchGifs
       summary: Search GIFs, or open a category
       description: |
@@ -2482,7 +2466,7 @@ paths:
                 path:
                   type: string
                   examples:
-                    - /v2/search?q=happy&searchfield=/v2/search_suggestions/happy
+                  - /v2/search?q=happy&searchfield=/v2/search_suggestions/happy
                 next:
                   type: string
             example:
@@ -2507,7 +2491,7 @@ paths:
   /admin/cluster:
     get:
       tags:
-        - Admin
+      - Admin
       operationId: getCluster
       summary: Instances currently serving this deployment (staff only)
       description: |
@@ -2528,7 +2512,7 @@ paths:
   /admin/gif:
     get:
       tags:
-        - Admin
+      - Admin
       operationId: getGifSettings
       summary: Effective GIF provider settings (staff only)
       description: 'The API key is never returned, only `apiKeySet`. Limit: 30 per minute for all routes of `/admin/gif` together.'
@@ -2547,7 +2531,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     patch:
       tags:
-        - Admin
+      - Admin
       operationId: patchGifSettings
       summary: Change the GIF provider at runtime (staff only)
       description: |
@@ -2585,7 +2569,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     delete:
       tags:
-        - Admin
+      - Admin
       operationId: resetGifSettings
       summary: Drop the override and return to the environment settings (staff only)
       description: 'Limit: 30 per minute for all routes of `/admin/gif` together.'
@@ -2605,8 +2589,8 @@ paths:
   /admin/federation:
     get:
       tags:
-        - Admin
-        - Federation
+      - Admin
+      - Federation
       operationId: getFederation
       summary: How other servers see this one (staff only)
       description: |
@@ -2628,8 +2612,8 @@ paths:
   /admin/federation/servers:
     get:
       tags:
-        - Admin
-        - Federation
+      - Admin
+      - Federation
       operationId: listFederationServers
       summary: The other servers this one has to do with (staff only)
       description: |
@@ -2643,7 +2627,7 @@ paths:
               schema:
                 type: object
                 required:
-                  - servers
+                - servers
                 properties:
                   servers:
                     type: array
@@ -2658,8 +2642,8 @@ paths:
   /admin/federation/servers/{domain}:
     put:
       tags:
-        - Admin
-        - Federation
+      - Admin
+      - Federation
       operationId: setFederationServer
       summary: Allow or block another server (staff only)
       description: |
@@ -2668,12 +2652,12 @@ paths:
         guilds here and ours out of the guilds there, and refuses every request. That is not undone when the server is
         allowed again. `default` leaves the server to the mode. Limit: 30 per minute.
       parameters:
-        - name: domain
-          in: path
-          required: true
-          schema:
-            type: string
-          example: b.example
+      - name: domain
+        in: path
+        required: true
+        schema:
+          type: string
+        example: b.example
       requestBody:
         required: true
         content:
@@ -2681,7 +2665,7 @@ paths:
             schema:
               type: object
               required:
-                - status
+              - status
               properties:
                 status:
                   $ref: '#/components/schemas/FederationStatus'
@@ -2710,7 +2694,7 @@ paths:
   /admin/users/{userId}/messages:
     delete:
       tags:
-        - Admin
+      - Admin
       operationId: deleteMessagesOfUser
       summary: Delete all messages of a deleted account in guilds (staff only)
       description: |
@@ -2721,7 +2705,7 @@ paths:
         without an answer they only go from the copy here. Direct messages stay, and so do reports. Asking again while it
         goes on changes nothing. The server records who asked for it. Limit: 5 per minute, and 100 a day.
       parameters:
-        - $ref: '#/components/parameters/userId'
+      - $ref: '#/components/parameters/userId'
       responses:
         '202':
           description: The server deletes them now.
@@ -2741,35 +2725,35 @@ paths:
   /admin/reports:
     get:
       tags:
-        - Admin
+      - Admin
       operationId: listReports
       summary: Message reports (staff)
       description: 'Newest first. Limit: 60 per minute for all routes of `/admin/reports` together.'
       parameters:
-        - name: status
-          in: query
-          description: Only reports with this status.
-          schema:
-            type: string
-            enum:
-              - open
-              - actioned
-              - dismissed
-        - name: page
-          in: query
-          description: Anything that is not a positive number counts as 1. A page after the last one is empty.
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
-        - name: limit
-          in: query
-          description: Reports per page.
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 25
+      - name: status
+        in: query
+        description: Only reports with this status.
+        schema:
+          type: string
+          enum:
+          - open
+          - actioned
+          - dismissed
+      - name: page
+        in: query
+        description: Anything that is not a positive number counts as 1. A page after the last one is empty.
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: limit
+        in: query
+        description: Reports per page.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
       responses:
         '200':
           description: Reports.
@@ -2778,10 +2762,10 @@ paths:
               schema:
                 type: object
                 required:
-                  - reports
-                  - total
-                  - currentPage
-                  - pages
+                - reports
+                - total
+                - currentPage
+                - pages
                 properties:
                   reports:
                     type: array
@@ -2809,16 +2793,16 @@ paths:
           $ref: '#/components/responses/RateLimited'
   /admin/reports/{reportId}:
     parameters:
-      - name: reportId
-        in: path
-        required: true
-        description: Id of a report.
-        schema:
-          type: string
-          examples: [r747037603660083]
+    - name: reportId
+      in: path
+      required: true
+      description: Id of a report.
+      schema:
+        type: string
+        examples: [r747037603660083]
     get:
       tags:
-        - Admin
+      - Admin
       operationId: getReport
       summary: One report (staff)
       description: 'Limit: 60 per minute for all routes of `/admin/reports` together.'
@@ -2840,7 +2824,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
     patch:
       tags:
-        - Admin
+      - Admin
       operationId: resolveReport
       summary: Set a report's status and note (staff)
       description: |
@@ -2855,14 +2839,14 @@ paths:
             schema:
               type: object
               required:
-                - status
+              - status
               properties:
                 status:
                   type: string
                   enum:
-                    - open
-                    - actioned
-                    - dismissed
+                  - open
+                  - actioned
+                  - dismissed
                 note:
                   type: string
                   maxLength: 1000
@@ -2891,11 +2875,10 @@ paths:
   /ws:
     get:
       tags:
-        - Realtime
+      - Realtime
       operationId: connectWebSocket
       summary: WebSocket upgrade
-      description:
-        Upgrade to a native WebSocket (RFC 6455, JSON text frames). The token is sent in the first frame, not in
+      description: Upgrade to a native WebSocket (RFC 6455, JSON text frames). The token is sent in the first frame, not in
         the URL. Use `wss://{host}/v1/ws`. See **Realtime protocol** in the API description, and the schemas `ClientFrame`
         and `ServerFrame` for the frames. Not rate limited.
       security: []
@@ -2916,15 +2899,13 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description:
-        'Access token (`accessToken`) from `POST /auth/login`, `POST /auth/register` or `POST /auth/refresh`, sent as `Authorization: Bearer <token>`. The same
+      description: 'Access token (`accessToken`) from `POST /auth/login`, `POST /auth/register` or `POST /auth/refresh`, sent as `Authorization: Bearer <token>`. The same
         token authenticates the WebSocket (see **Realtime protocol**).'
     refreshCookie:
       type: apiKey
       in: cookie
       name: __Secure-delta_rt
-      description:
-        The refresh token of a `cookie` session, set by the server and sent by the browser. It is called `delta_rt` on
+      description: The refresh token of a `cookie` session, set by the server and sent by the browser. It is called `delta_rt` on
         a development server without https.
   parameters:
     csrf:
@@ -2998,7 +2979,7 @@ components:
           schema:
             type: object
             required:
-              - messageId
+            - messageId
             properties:
               messageId:
                 type: string
@@ -3042,13 +3023,12 @@ components:
         application/json:
           schema:
             oneOf:
-              - $ref: '#/components/schemas/Error'
-              - type: string
+            - $ref: '#/components/schemas/Error'
+            - type: string
           example:
             message: Too Many Requests
     GifError:
-      description:
-        The provider failed. The body is a bare JSON string. The provider's own status is passed on, so there can be others than the ones listed; `502`
+      description: The provider failed. The body is a bare JSON string. The provider's own status is passed on, so there can be others than the ones listed; `502`
         also stands for an answer that is not JSON. A provider that cannot be reached is a normal `500`.
       content:
         application/json:
@@ -3074,15 +3054,15 @@ components:
     ClusterNode:
       type: object
       required:
-        - worker
-        - instanceId
-        - name
-        - addr
-        - version
-        - startedAt
-        - heartbeatAt
-        - alive
-        - self
+      - worker
+      - instanceId
+      - name
+      - addr
+      - version
+      - startedAt
+      - heartbeatAt
+      - alive
+      - self
       properties:
         worker:
           type: integer
@@ -3119,8 +3099,8 @@ components:
     Cluster:
       type: object
       required:
-        - self
-        - nodes
+      - self
+      - nodes
       properties:
         self:
           $ref: '#/components/schemas/ClusterNode'
@@ -3131,7 +3111,7 @@ components:
     Error:
       type: object
       required:
-        - message
+      - message
       properties:
         message:
           type: string
@@ -3148,9 +3128,9 @@ components:
     ServerInfo:
       type: object
       required:
-        - name
-        - gif
-        - api
+      - name
+      - gif
+      - api
       properties:
         name:
           type: string
@@ -3160,15 +3140,15 @@ components:
         registration:
           type: string
           enum:
-            - open
-            - invite
-            - closed
+          - open
+          - invite
+          - closed
           description: 'Who can create an account: everybody, people with an invite code, or nobody. Older servers leave it out and take everybody.'
         gif:
           type: object
           required:
-            - enabled
-            - endpoint
+          - enabled
+          - endpoint
           properties:
             enabled:
               type: boolean
@@ -3180,18 +3160,18 @@ components:
               type: string
               description: Path of the GIF proxy, including the API version.
               examples:
-                - /v1/gif
+              - /v1/gif
         api:
           type: object
           required:
-            - version
-            - supported
+          - version
+          - supported
           properties:
             version:
               type: string
               description: The version of this address, which is also the one of paths without a version. `v1` for as long as it exists.
               examples:
-                - v1
+              - v1
             supported:
               type: array
               items:
@@ -3201,11 +3181,11 @@ components:
     WellKnown:
       type: object
       required:
-        - version
-        - domain
-        - name
-        - api
-        - registration
+      - version
+      - domain
+      - name
+      - api
+      - registration
       properties:
         version:
           type: integer
@@ -3226,9 +3206,9 @@ components:
         registration:
           type: string
           enum:
-            - open
-            - invite
-            - closed
+          - open
+          - invite
+          - closed
         federation:
           type: object
           description: For other servers. Missing when federation is off.
@@ -3243,8 +3223,8 @@ components:
             mode:
               type: string
               enum:
-                - allowlist
-                - open
+              - allowlist
+              - open
             keys:
               type: array
               items:
@@ -3256,38 +3236,38 @@ components:
         id:
           type: string
           examples:
-            - ed25519:0fb39ba1
+          - ed25519:0fb39ba1
         publicKey:
           type: string
           description: 32 bytes, base64.
         retiredAt:
           type:
-            - string
-            - 'null'
+          - string
+          - 'null'
           format: date-time
           description: Requests signed with the key after this are refused. Older messages are still checked with it.
     FederationLookup:
       type: object
       required:
-        - type
-        - address
-        - server
+      - type
+      - address
+      - server
       properties:
         type:
           type: string
           enum:
-            - user
-            - guild
-            - server
+          - user
+          - guild
+          - server
         address:
           type: string
           description: The address in its usual form.
         server:
           type: object
           required:
-            - domain
-            - name
-            - api
+          - domain
+          - name
+          - api
           properties:
             domain:
               type: string
@@ -3301,9 +3281,9 @@ components:
             registration:
               type: string
               enum:
-                - open
-                - invite
-                - closed
+              - open
+              - invite
+              - closed
         user:
           type: object
           description: Only for `type` `user`. The id is the one on that server.
@@ -3329,16 +3309,16 @@ components:
               type: string
             icon:
               type:
-                - string
-                - 'null'
+              - string
+              - 'null'
             memberCount:
               type: integer
     FederationStatus:
       type: string
       enum:
-        - allowed
-        - blocked
-        - default
+      - allowed
+      - blocked
+      - default
       description: What staff decided about a server. `default` is nothing, the mode counts.
     FederationOverview:
       type: object
@@ -3349,9 +3329,9 @@ components:
         mode:
           type: string
           enum:
-            - 'off'
-            - allowlist
-            - open
+          - 'off'
+          - allowlist
+          - open
         endpoint:
           type: string
           format: uri
@@ -3383,8 +3363,8 @@ components:
                 type: integer
               since:
                 type:
-                  - string
-                  - 'null'
+                - string
+                - 'null'
                 format: date-time
                 description: When the oldest one was made.
               attempts:
@@ -3392,8 +3372,8 @@ components:
                 description: Failed ones since the last that worked.
               nextAt:
                 type:
-                  - string
-                  - 'null'
+                - string
+                - 'null'
                 format: date-time
               lastError:
                 type: string
@@ -3417,13 +3397,13 @@ components:
           description: Id of the staff member, or `command`.
         updatedAt:
           type:
-            - string
-            - 'null'
+          - string
+          - 'null'
           format: date-time
         lastSeenAt:
           type:
-            - string
-            - 'null'
+          - string
+          - 'null'
           format: date-time
           description: The last contact, or up to an hour before it. `null` when there was none.
         users:
@@ -3432,8 +3412,8 @@ components:
     SessionMode:
       type: string
       enum:
-        - cookie
-        - token
+      - cookie
+      - token
       description: |
         `cookie`: the refresh token is kept in an HttpOnly cookie (web pages on the same site as the API; needs
         `AUTH_ALLOWED_ORIGINS`). `token`: it is returned in the body (apps, backend-for-frontend).
@@ -3441,9 +3421,9 @@ components:
     RegisterBody:
       type: object
       required:
-        - username
-        - password
-        - session
+      - username
+      - password
+      - session
       properties:
         username:
           type: string
@@ -3465,12 +3445,12 @@ components:
           type: string
           description: Code of an invite, for servers whose `registration` (`GET /info`) is `invite`. Case, spaces and dashes don't matter.
           examples:
-            - K7QF-2MHT-6XWA
+          - K7QF-2MHT-6XWA
     Credentials:
       type: object
       required:
-        - password
-        - session
+      - password
+      - session
       properties:
         username:
           type: string
@@ -3494,10 +3474,10 @@ components:
         `accessToken`, `tokenType`, `expiresIn` and `sessionId`, plus `refreshToken` in a `token` session (a
         `cookie` session sets the cookie instead). Sent with `Cache-Control: no-store`.
       required:
-        - accessToken
-        - tokenType
-        - expiresIn
-        - sessionId
+      - accessToken
+      - tokenType
+      - expiresIn
+      - sessionId
       properties:
         accessToken:
           type: string
@@ -3522,13 +3502,13 @@ components:
     Session:
       type: object
       required:
-        - id
-        - mode
-        - userAgent
-        - createdAt
-        - lastUsedAt
-        - expiresAt
-        - current
+      - id
+      - mode
+      - userAgent
+      - createdAt
+      - lastUsedAt
+      - expiresAt
+      - current
       properties:
         id:
           type: string
@@ -3536,9 +3516,9 @@ components:
         mode:
           type: string
           enum:
-            - cookie
-            - token
-            - old
+          - cookie
+          - token
+          - old
           description: As chosen at sign-in. `old` is a released app up to v0.2.3, whose session ends after 90 days without use, or a year.
         userAgent:
           type: string
@@ -3562,7 +3542,7 @@ components:
     SessionList:
       type: object
       required:
-        - sessions
+      - sessions
       properties:
         sessions:
           type: array
@@ -3574,14 +3554,14 @@ components:
     PublicUser:
       type: object
       required:
-        - id
-        - username
-        - avatar
-        - roles
-        - disabled
-        - deleted
-        - bot
-        - system
+      - id
+      - username
+      - avatar
+      - roles
+      - disabled
+      - deleted
+      - bot
+      - system
       properties:
         id:
           type: string
@@ -3607,48 +3587,47 @@ components:
           description: True for the built-in accounts `delta` and `deleted`.
         domain:
           type: string
-          description:
-            The server this person is from, like `b.example`. Only there for people of other servers. Their
+          description: The server this person is from, like `b.example`. Only there for people of other servers. Their
             `username` is then `noro@b.example`, or `u5@b.example` until their server confirmed a name.
     Me:
       allOf:
-        - $ref: '#/components/schemas/PublicUser'
-        - type: object
-          required:
-            - handle
-            - password
-            - guilds
-          properties:
-            handle:
-              type: string
-              description: How people on other servers find the user, normally `<username>@<domain of this server>`.
-              examples: [alice@deltaapp.net]
-            password:
-              type: string
-              const: '********'
-              description: Always masked. The hash is never sent.
-            guilds:
-              type: array
-              items:
-                $ref: '#/components/schemas/Guild'
+      - $ref: '#/components/schemas/PublicUser'
+      - type: object
+        required:
+        - handle
+        - password
+        - guilds
+        properties:
+          handle:
+            type: string
+            description: How people on other servers find the user, normally `<username>@<domain of this server>`.
+            examples: [alice@deltaapp.net]
+          password:
+            type: string
+            const: '********'
+            description: Always masked. The hash is never sent.
+          guilds:
+            type: array
+            items:
+              $ref: '#/components/schemas/Guild'
     ChannelType:
       type: integer
       enum:
-        - 0
-        - 1
-        - 2
+      - 0
+      - 1
+      - 2
       description: '`0` DM, `1` text, `2` voice.'
       examples: [1]
     Channel:
       type: object
       required:
-        - id
-        - name
-        - guildId
-        - type
-        - members
-        - permissions
-        - messages
+      - id
+      - name
+      - guildId
+      - type
+      - members
+      - permissions
+      - messages
       properties:
         id:
           type: string
@@ -3658,8 +3637,8 @@ components:
           examples: [general]
         guildId:
           type:
-            - string
-            - 'null'
+          - string
+          - 'null'
           description: Null for direct-message channels.
           examples: [g639530445048994]
         type:
@@ -3684,44 +3663,43 @@ components:
           $ref: '#/components/schemas/Message'
           description: Omitted when the channel has no sticky message.
     DirectChannel:
-      description:
-        The channel of two people, in no guild. `members` has both, the other one is whoever is not you. When the other account was
+      description: The channel of two people, in no guild. `members` has both, the other one is whoever is not you. When the other account was
         deleted, only you are left in it.
       allOf:
-        - $ref: '#/components/schemas/Channel'
-        - type: object
-          properties:
-            id:
+      - $ref: '#/components/schemas/Channel'
+      - type: object
+        properties:
+          id:
+            type: string
+            examples: [c640460443878147]
+          name:
+            type: string
+            description: Says nothing. Show the name of the other person.
+            examples: [dm]
+          guildId:
+            type: 'null'
+          type:
+            const: 0
+          members:
+            type: array
+            items:
               type: string
-              examples: [c640460443878147]
-            name:
-              type: string
-              description: Says nothing. Show the name of the other person.
-              examples: [dm]
-            guildId:
-              type: 'null'
-            type:
-              const: 0
-            members:
-              type: array
-              items:
-                type: string
-                examples: [u640456346043603]
-            permissions:
-              const: 0
-            messages:
-              const: 0
+              examples: [u640456346043603]
+          permissions:
+            const: 0
+          messages:
+            const: 0
     Guild:
       type: object
       required:
-        - id
-        - name
-        - icon
-        - memberCount
-        - members
-        - ownerId
-        - deleted
-        - channels
+      - id
+      - name
+      - icon
+      - memberCount
+      - members
+      - ownerId
+      - deleted
+      - channels
       properties:
         id:
           type: string
@@ -3731,8 +3709,8 @@ components:
           examples: [My guild]
         icon:
           type:
-            - string
-            - 'null'
+          - string
+          - 'null'
           description: Image URL.
           examples: [null]
         memberCount:
@@ -3766,11 +3744,11 @@ components:
     PublicGuild:
       type: object
       required:
-        - id
-        - name
-        - icon
-        - memberCount
-        - deleted
+      - id
+      - name
+      - icon
+      - memberCount
+      - deleted
       properties:
         id:
           type: string
@@ -3780,8 +3758,8 @@ components:
           examples: [My guild]
         icon:
           type:
-            - string
-            - 'null'
+          - string
+          - 'null'
           description: Image URL.
           examples: [null]
         memberCount:
@@ -3799,13 +3777,13 @@ components:
       type: object
       description: Embeds that break a limit given here are refused when they are sent. Ones from before the limits can still be in old messages.
       examples:
-        - type: image
-          image:
-            url: https://example.com/cat.png
-            width: 640
-            height: 480
+      - type: image
+        image:
+          url: https://example.com/cat.png
+          width: 640
+          height: 480
       required:
-        - type
+      - type
       properties:
         type:
           type: string
@@ -3829,7 +3807,7 @@ components:
           type: object
           description: Required when `type` is `image`.
           required:
-            - url
+          - url
           properties:
             url:
               type: string
@@ -3850,16 +3828,16 @@ components:
     Message:
       type: object
       required:
-        - id
-        - content
-        - embeds
-        - system
-        - author
-        - channelId
-        - guildId
-        - ephemeral
-        - createdAt
-        - mentions
+      - id
+      - content
+      - embeds
+      - system
+      - author
+      - channelId
+      - guildId
+      - ephemeral
+      - createdAt
+      - mentions
       properties:
         id:
           type: string
@@ -3873,7 +3851,7 @@ components:
           items:
             $ref: '#/components/schemas/Embed'
           examples:
-            - []
+          - []
         system:
           type: boolean
         author:
@@ -3883,8 +3861,8 @@ components:
           examples: [c639530445046155]
         guildId:
           type:
-            - string
-            - 'null'
+          - string
+          - 'null'
           examples: [g639530445048994]
         ephemeral:
           type: boolean
@@ -3899,7 +3877,7 @@ components:
           additionalProperties:
             type: string
           examples:
-            - u640456346043603: bob
+          - u640456346043603: bob
         nonce:
           type: string
           description: What the author sent the message with. Only in the answer to sending it and in the author's own `MESSAGE_CREATE` in a guild channel; nobody else gets it.
@@ -3930,59 +3908,59 @@ components:
     DirectMessage:
       description: An encrypted `Message`. The text is in the `ciphertext`, everything else about it is empty.
       allOf:
-        - $ref: '#/components/schemas/Message'
-        - type: object
-          required:
-            - encrypted
-            - commitment
-            - frankingTag
-          properties:
-            id:
-              type: string
-              examples: [m747036420869043]
-            content:
-              const: ''
-            embeds:
-              type: array
-              maxItems: 0
-            channelId:
-              type: string
-              examples: [c640460443878147]
-            guildId:
-              type: 'null'
-            createdAt:
-              type: string
-              format: date-time
-              examples: ['2026-12-24T10:16:02.654321Z']
-            mentions:
-              type: object
-              maxProperties: 0
-            encrypted:
-              const: true
-            expiresAt:
-              type: string
-              format: date-time
-              description: Present on disappearing messages. Remove the message yourself at this time, no MESSAGE_DELETE is sent.
-              examples: ['2026-12-25T10:16:02.654321Z']
-            commitment:
-              type: string
-              format: byte
-              description: The commitment the message was sent with. It lets the sender recognise a message whose answer was lost.
-              examples: [6X04CPOqbxLgSAjbAz6PUY39YY9S2sgH4UTnX4KB5wM=]
-            frankingTag:
-              type: string
-              format: byte
-              description: Server tag used to verify reports. Keep it with the decrypted message, to report it even when it is gone.
-              examples: [s09DCgc0R95jbA6AbJV7poTWQx+16tdCTQnhXQJMWEg=]
-            ciphertext:
-              $ref: '#/components/schemas/Ciphertext'
-              description: Your device's envelope. Present on realtime events and when `X-Delta-Device` was sent.
+      - $ref: '#/components/schemas/Message'
+      - type: object
+        required:
+        - encrypted
+        - commitment
+        - frankingTag
+        properties:
+          id:
+            type: string
+            examples: [m747036420869043]
+          content:
+            const: ''
+          embeds:
+            type: array
+            maxItems: 0
+          channelId:
+            type: string
+            examples: [c640460443878147]
+          guildId:
+            type: 'null'
+          createdAt:
+            type: string
+            format: date-time
+            examples: ['2026-12-24T10:16:02.654321Z']
+          mentions:
+            type: object
+            maxProperties: 0
+          encrypted:
+            const: true
+          expiresAt:
+            type: string
+            format: date-time
+            description: Present on disappearing messages. Remove the message yourself at this time, no MESSAGE_DELETE is sent.
+            examples: ['2026-12-25T10:16:02.654321Z']
+          commitment:
+            type: string
+            format: byte
+            description: The commitment the message was sent with. It lets the sender recognise a message whose answer was lost.
+            examples: [6X04CPOqbxLgSAjbAz6PUY39YY9S2sgH4UTnX4KB5wM=]
+          frankingTag:
+            type: string
+            format: byte
+            description: Server tag used to verify reports. Keep it with the decrypted message, to report it even when it is gone.
+            examples: [s09DCgc0R95jbA6AbJV7poTWQx+16tdCTQnhXQJMWEg=]
+          ciphertext:
+            $ref: '#/components/schemas/Ciphertext'
+            description: Your device's envelope. Present on realtime events and when `X-Delta-Device` was sent.
     Ciphertext:
       type: object
       required:
-        - deviceId
-        - type
-        - body
+      - deviceId
+      - type
+      - body
       properties:
         deviceId:
           type: string
@@ -3998,8 +3976,8 @@ components:
     NewEncryptedMessage:
       type: object
       required:
-        - envelopes
-        - commitment
+      - envelopes
+      - commitment
       properties:
         envelopes:
           type: array
@@ -4008,9 +3986,9 @@ components:
           items:
             type: object
             required:
-              - deviceId
-              - type
-              - body
+            - deviceId
+            - type
+            - body
             properties:
               deviceId:
                 type: string
@@ -4026,8 +4004,7 @@ components:
         commitment:
           type: string
           format: byte
-          description:
-            '32 bytes: HMAC-SHA256(frankingKey, plaintext). The franking key is a random 32-byte value kept inside
+          description: '32 bytes: HMAC-SHA256(frankingKey, plaintext). The franking key is a random 32-byte value kept inside
             the encrypted payload.'
         expiresIn:
           type: integer
@@ -4042,9 +4019,9 @@ components:
     DeviceMismatch:
       type: object
       required:
-        - message
-        - missing
-        - extra
+      - message
+      - missing
+      - extra
       properties:
         message:
           type: string
@@ -4063,9 +4040,9 @@ components:
     SignedKey:
       type: object
       required:
-        - id
-        - publicKey
-        - signature
+      - id
+      - publicKey
+      - signature
       properties:
         id:
           type: integer
@@ -4081,15 +4058,12 @@ components:
           type: string
           format: byte
           description: Up to 4096 bytes.
-          examples:
-            [
-              IR+e5JHFsQvstVY7/B5vk0J+y8j+KVXlzY5G3I7Ut8J2TSpaTXZ3BvhdhpACSta9o0Ab6cjLzMk19s0fYSJq4Q==,
-            ]
+          examples: [IR+e5JHFsQvstVY7/B5vk0J+y8j+KVXlzY5G3I7Ut8J2TSpaTXZ3BvhdhpACSta9o0Ab6cjLzMk19s0fYSJq4Q==]
     OneTimeKey:
       type: object
       required:
-        - id
-        - publicKey
+      - id
+      - publicKey
       properties:
         id:
           type: integer
@@ -4104,9 +4078,9 @@ components:
     NewDevice:
       type: object
       required:
-        - registrationId
-        - identityKey
-        - signedPreKey
+      - registrationId
+      - identityKey
+      - signedPreKey
       properties:
         name:
           type: string
@@ -4131,14 +4105,14 @@ components:
     Device:
       type: object
       required:
-        - id
-        - name
-        - registrationId
-        - identityKey
-        - signedPreKey
-        - createdAt
-        - lastSeenAt
-        - oneTimePreKeyCount
+      - id
+      - name
+      - registrationId
+      - identityKey
+      - signedPreKey
+      - createdAt
+      - lastSeenAt
+      - oneTimePreKeyCount
       properties:
         id:
           type: string
@@ -4175,10 +4149,10 @@ components:
     PreKeyBundle:
       type: object
       required:
-        - deviceId
-        - registrationId
-        - identityKey
-        - signedPreKey
+      - deviceId
+      - registrationId
+      - identityKey
+      - signedPreKey
       properties:
         deviceId:
           type: string
@@ -4201,9 +4175,9 @@ components:
     NewReport:
       type: object
       required:
-        - channelId
-        - messageId
-        - category
+      - channelId
+      - messageId
+      - category
       properties:
         channelId:
           type: string
@@ -4212,13 +4186,13 @@ components:
         category:
           type: string
           enum:
-            - spam
-            - harassment
-            - hate
-            - sexual
-            - violence
-            - illegal
-            - other
+          - spam
+          - harassment
+          - hate
+          - sexual
+          - violence
+          - illegal
+          - other
         reason:
           type: string
           maxLength: 500
@@ -4245,21 +4219,21 @@ components:
     Report:
       type: object
       required:
-        - id
-        - messageId
-        - channelId
-        - guildId
-        - reporter
-        - accused
-        - category
-        - reason
-        - context
-        - encrypted
-        - verified
-        - evidence
-        - status
-        - note
-        - createdAt
+      - id
+      - messageId
+      - channelId
+      - guildId
+      - reporter
+      - accused
+      - category
+      - reason
+      - context
+      - encrypted
+      - verified
+      - evidence
+      - status
+      - note
+      - createdAt
       properties:
         id:
           type: string
@@ -4272,8 +4246,8 @@ components:
           examples: [c639530445046155]
         guildId:
           type:
-            - string
-            - 'null'
+          - string
+          - 'null'
           description: Null for a direct message.
           examples: [g639530445048994]
         reporter:
@@ -4301,9 +4275,9 @@ components:
         status:
           type: string
           enum:
-            - open
-            - actioned
-            - dismissed
+          - open
+          - actioned
+          - dismissed
         note:
           type: string
           description: Written by staff.
@@ -4342,8 +4316,8 @@ components:
     MessagePage:
       type: object
       required:
-        - pages
-        - messages
+      - pages
+      - messages
       properties:
         currentPage:
           type: integer
@@ -4351,8 +4325,7 @@ components:
           examples: [1]
         pages:
           type: integer
-          description:
-            How many pages there are now, 0 for an empty channel. When older messages were left out of a page with very long ones,
+          description: How many pages there are now, 0 for an empty channel. When older messages were left out of a page with very long ones,
             it is more than `currentPage` in any case.
           examples: [1]
         messages:
@@ -4362,8 +4335,8 @@ components:
     OwnPlace:
       type: object
       required:
-        - rank
-        - score
+      - rank
+      - score
       properties:
         rank:
           type: integer
@@ -4374,39 +4347,39 @@ components:
     Leaderboard:
       type: object
       required:
-        - better
-        - top
-        - me
+      - better
+      - top
+      - me
       properties:
         better:
           type: string
           enum:
-            - high
-            - low
+          - high
+          - low
           description: Whether a high or a low score is good.
         top:
           type: array
           maxItems: 25
           items:
             allOf:
-              - $ref: '#/components/schemas/OwnPlace'
-              - type: object
-                required:
-                  - user
-                properties:
-                  user:
-                    $ref: '#/components/schemas/PublicUser'
+            - $ref: '#/components/schemas/OwnPlace'
+            - type: object
+              required:
+              - user
+              properties:
+                user:
+                  $ref: '#/components/schemas/PublicUser'
         me:
           description: Your own place, also when it is below the top. `null` without a score of yours.
           oneOf:
-            - $ref: '#/components/schemas/OwnPlace'
-            - type: 'null'
+          - $ref: '#/components/schemas/OwnPlace'
+          - type: 'null'
     GifCategories:
       type: object
       description: The provider's answer, passed through. Tenor v2 shape, so there can be more fields than these.
       additionalProperties: true
       required:
-        - tags
+      - tags
       properties:
         tags:
           type: array
@@ -4430,7 +4403,7 @@ components:
       type: object
       additionalProperties: true
       required:
-        - results
+      - results
       description: The provider's answer, passed through. Tenor v2 shape, so there can be more fields than these.
       properties:
         next:
@@ -4443,8 +4416,8 @@ components:
             type: object
             additionalProperties: true
             required:
-              - id
-              - media_formats
+            - id
+            - media_formats
             properties:
               id:
                 type: string
@@ -4479,27 +4452,27 @@ components:
                     size:
                       type: integer
                 examples:
-                  - tinygif:
-                      url: https://media.tenor.com/cat.gif
-                      dims: [220, 164]
-                      duration: 1.2
-                      size: 48213
+                - tinygif:
+                    url: https://media.tenor.com/cat.gif
+                    dims: [220, 164]
+                    duration: 1.2
+                    size: 48213
     GifSettings:
       type: object
       required:
-        - enabled
-        - provider
-        - baseUrl
-        - apiKeySet
-        - keyParam
-        - keyHeader
-        - searchPath
-        - searchParams
-        - queryParam
-        - nextParam
-        - categoriesPath
-        - categoriesParams
-        - source
+      - enabled
+      - provider
+      - baseUrl
+      - apiKeySet
+      - keyParam
+      - keyHeader
+      - searchPath
+      - searchParams
+      - queryParam
+      - nextParam
+      - categoriesPath
+      - categoriesParams
+      - source
       properties:
         enabled:
           type: boolean
@@ -4543,8 +4516,8 @@ components:
         source:
           type: string
           enum:
-            - environment
-            - override
+          - environment
+          - override
     GifSettingsPatch:
       type: object
       additionalProperties: false
@@ -4591,25 +4564,25 @@ components:
     ClientFrame:
       description: What a client sends over the WebSocket.
       oneOf:
-        - $ref: '#/components/schemas/IdentifyFrame'
-        - $ref: '#/components/schemas/JoinFrame'
-        - $ref: '#/components/schemas/LeaveFrame'
+      - $ref: '#/components/schemas/IdentifyFrame'
+      - $ref: '#/components/schemas/JoinFrame'
+      - $ref: '#/components/schemas/LeaveFrame'
     ServerFrame:
       description: What the server sends over the WebSocket. Ignore a frame whose `op` you do not know, as new ones are added.
       oneOf:
-        - $ref: '#/components/schemas/HelloFrame'
-        - $ref: '#/components/schemas/JoinedFrame'
-        - $ref: '#/components/schemas/MessageCreateFrame'
-        - $ref: '#/components/schemas/MessageUpdateFrame'
-        - $ref: '#/components/schemas/MessageDeleteFrame'
-        - $ref: '#/components/schemas/MentionFrame'
-        - $ref: '#/components/schemas/ReadFrame'
-        - $ref: '#/components/schemas/MemberJoinFrame'
-        - $ref: '#/components/schemas/MemberLeaveFrame'
-        - $ref: '#/components/schemas/GuildDeleteFrame'
-        - $ref: '#/components/schemas/UserUpdateFrame'
-        - $ref: '#/components/schemas/GuildUpdateFrame'
-        - $ref: '#/components/schemas/GuildCreateFrame'
+      - $ref: '#/components/schemas/HelloFrame'
+      - $ref: '#/components/schemas/JoinedFrame'
+      - $ref: '#/components/schemas/MessageCreateFrame'
+      - $ref: '#/components/schemas/MessageUpdateFrame'
+      - $ref: '#/components/schemas/MessageDeleteFrame'
+      - $ref: '#/components/schemas/MentionFrame'
+      - $ref: '#/components/schemas/ReadFrame'
+      - $ref: '#/components/schemas/MemberJoinFrame'
+      - $ref: '#/components/schemas/MemberLeaveFrame'
+      - $ref: '#/components/schemas/GuildDeleteFrame'
+      - $ref: '#/components/schemas/UserUpdateFrame'
+      - $ref: '#/components/schemas/GuildUpdateFrame'
+      - $ref: '#/components/schemas/GuildCreateFrame'
     IdentifyFrame:
       type: object
       description: The first frame, within 10 seconds after connecting.
@@ -4680,14 +4653,14 @@ components:
             unreadMessages:
               description: Unread messages per channel, counted up to 150. `0` when nothing is unread.
               oneOf:
-                - type: object
-                  additionalProperties:
-                    type: integer
-                    minimum: 1
-                    maximum: 150
-                - const: 0
+              - type: object
+                additionalProperties:
+                  type: integer
+                  minimum: 1
+                  maximum: 150
+              - const: 0
               examples:
-                - c639530445046155: 3
+              - c639530445046155: 3
             unreadMentions:
               type: object
               description: How many of them mention you, per channel, counted up to 150. Missing when the server could not count.
@@ -4696,14 +4669,14 @@ components:
                 minimum: 1
                 maximum: 150
               examples:
-                - c639530445046155: 1
+              - c639530445046155: 1
             readPositions:
               type: object
               description: The last message you have read, per channel. Missing when the server could not count.
               additionalProperties:
                 type: string
               examples:
-                - c639530445046155: m747036286648913
+              - c639530445046155: m747036286648913
     JoinedFrame:
       type: object
       description: The answer to a JOIN that names at least one channel.
@@ -4730,8 +4703,8 @@ components:
           const: 3
         d:
           anyOf:
-            - $ref: '#/components/schemas/Message'
-            - $ref: '#/components/schemas/DirectMessage'
+          - $ref: '#/components/schemas/Message'
+          - $ref: '#/components/schemas/DirectMessage'
     MessageUpdateFrame:
       type: object
       description: A message as it is now. One that was `unverified` is proven.
@@ -4855,8 +4828,7 @@ components:
               examples: [g639530445048994]
     UserUpdateFrame:
       type: object
-      description:
-        Somebody you share a guild or a direct-message channel with has another name or avatar, or you have. A deleted
+      description: Somebody you share a guild or a direct-message channel with has another name or avatar, or you have. A deleted
         account comes as the `deleted` user with its own id.
       required: [op, d]
       properties:
@@ -4883,8 +4855,8 @@ components:
               examples: [My guild]
             icon:
               type:
-                - string
-                - 'null'
+              - string
+              - 'null'
               description: Image URL.
               examples: [null]
             federated:
@@ -4910,8 +4882,8 @@ components:
               examples: [My guild]
             icon:
               type:
-                - string
-                - 'null'
+              - string
+              - 'null'
               description: Image URL.
               examples: [null]
             memberCount:
@@ -4937,27 +4909,27 @@ components:
               type: string
               description: What people anywhere need to join it, like `g123@b.example`. Only there together with `domain`.
 x-tagGroups:
-  - name: Getting started
-    tags:
-      - Server
-      - Auth
-  - name: Chat
-    tags:
-      - Users
-      - Guilds
-      - Messages
-      - GIF
-      - Leaderboards
-      - Realtime
-  - name: Private messaging
-    tags:
-      - Direct messages
-      - Encryption
-      - Reports
-  - name: Other servers
-    tags:
-      - Federation
-  - name: Administration
-    tags:
-      - Moderation
-      - Admin
+- name: Getting started
+  tags:
+  - Server
+  - Auth
+- name: Chat
+  tags:
+  - Users
+  - Guilds
+  - Messages
+  - GIF
+  - Leaderboards
+  - Realtime
+- name: Private messaging
+  tags:
+  - Direct messages
+  - Encryption
+  - Reports
+- name: Other servers
+  tags:
+  - Federation
+- name: Administration
+  tags:
+  - Moderation
+  - Admin

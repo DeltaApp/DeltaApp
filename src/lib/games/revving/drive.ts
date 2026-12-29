@@ -204,10 +204,7 @@ export class Drive {
     const fill = Math.min(1, (1.35 * this.throttle ** 1.7) / Math.max(x, 0.1));
     const idle = e.idle * (1 + 0.6 * this.flare);
     this.flare *= 1 - STEP / 0.3;
-    const keep = Math.min(
-      0.6,
-      Math.max(0, drag(e.idle / e.red, 0) * (1 + (8 * (idle - this.rpm)) / idle)),
-    );
+    const keep = Math.min(0.6, Math.max(0, drag(e.idle / e.red, 0) * (1 + (8 * (idle - this.rpm)) / idle)));
     this.fire = fuel ? Math.max(fill, keep) : 0;
     const breath = e.turbo ? 0.72 + 0.28 * unit(this.boost) : 1;
     const push = fuel ? Math.max(fill * breath * torqueAt(e, this.rpm), keep * e.torque) : 0;
@@ -232,9 +229,7 @@ export class Drive {
     else if (open || this.locked) this.dumped = false;
     this.bite = open ? 0 : Math.min(1, this.bite + STEP * 12);
     const revs = Math.max(this.rpm, wheels);
-    const grab = this.dumped
-      ? 1.6
-      : 0.97 * unit((revs ** 2 - low ** 2) / (e.launch[1] ** 2 - low ** 2));
+    const grab = this.dumped ? 1.6 : 0.97 * unit((revs ** 2 - low ** 2) / (e.launch[1] ** 2 - low ** 2));
 
     // Engine to wheels through the clutch, wheels to rails through grip: `p` and `q` are the pushes that bring each pair to
     // the same speed, as far as the clutch and the rails can take it.
@@ -286,8 +281,7 @@ export class Drive {
     // not while the clutch slips or the wheels spin: those revs say nothing about the speed
     const steady = this.locked && this.rim < this.speed + 2;
     if (rpm > up && throttle > 0.05 && gear < e.gears.length && steady) this.engage(gear + 1, 0.3);
-    else if (rpm < down && gear > 1 && this.inGear(gear - 1) < 0.88 * e.red)
-      this.engage(gear - 1, 0.22);
+    else if (rpm < down && gear > 1 && this.inGear(gear - 1) < 0.88 * e.red) this.engage(gear - 1, 0.22);
   }
 
   private limit(on: boolean) {
@@ -313,8 +307,7 @@ export class Drive {
     const burnt = this.fire * x;
     this.rich += (burnt - this.rich) * (STEP / (burnt > this.rich ? 0.15 : 0.7));
     if (!on || this.throttle > 0.12 || x < 0.3) return;
-    if (this.random() < this.rich * this.engine.crackle * 40 * STEP)
-      this.spit(0.2 + 0.8 * this.random() ** 2);
+    if (this.random() < this.rich * this.engine.crackle * 40 * STEP) this.spit(0.2 + 0.8 * this.random() ** 2);
   }
 
   private spit(size: number) {

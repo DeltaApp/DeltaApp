@@ -15,10 +15,7 @@ export class Sound {
     try {
       await context.audioWorklet.addModule(url);
       if (this.closed) return;
-      this.node = new AudioWorkletNode(context, 'revving', {
-        numberOfInputs: 0,
-        outputChannelCount: [2],
-      });
+      this.node = new AudioWorkletNode(context, 'revving', { numberOfInputs: 0, outputChannelCount: [2] });
       this.node.connect(context.destination);
     } catch (e) {
       this.close();

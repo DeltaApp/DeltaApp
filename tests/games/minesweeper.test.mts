@@ -2,37 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  COVERED,
-  FLAG,
-  MAX_HEIGHT,
-  MAX_WIDTH,
-  MINE,
-  OPEN,
-  QUESTION,
-  SIZES,
-  around,
-  begin,
-  chord,
-  maxMines,
-  mark,
-  minesLeft,
-  newGame,
-  open,
-  pack,
-  scatter,
-  unpack,
-  type Game,
-  type Size,
+  COVERED, FLAG, MAX_HEIGHT, MAX_WIDTH, MINE, OPEN, QUESTION, SIZES,
+  around, begin, chord, maxMines, mark, minesLeft, newGame, open, pack, scatter, unpack,
+  type Game, type Size,
 } from '../../src/lib/games/minesweeper/rules.ts';
 import { maxSolvable, withoutGuessing } from '../../src/lib/games/minesweeper/solver.ts';
-import {
-  boardOf,
-  DEFAULTS,
-  readSave,
-  sizeOf,
-  validSize,
-  writeSave,
-} from '../../src/lib/games/minesweeper/save.ts';
+import { boardOf, DEFAULTS, readSave, sizeOf, validSize, writeSave } from '../../src/lib/games/minesweeper/save.ts';
 
 /** Random numbers that are the same in every run (mulberry32). */
 function seeded(seed: number) {
@@ -63,10 +38,7 @@ const seen = (g: Game) =>
 /** The neighbours the slow way, to check `around` with. */
 const touching = ({ width, height }: Size, i: number) =>
   Array.from({ length: width * height }, (_, j) => j).filter(
-    (j) =>
-      j !== i &&
-      Math.abs((j % width) - (i % width)) <= 1 &&
-      Math.abs(Math.floor(j / width) - Math.floor(i / width)) <= 1,
+    (j) => j !== i && Math.abs((j % width) - (i % width)) <= 1 && Math.abs(Math.floor(j / width) - Math.floor(i / width)) <= 1,
   );
 
 test('the classic sizes', () => {
@@ -78,12 +50,8 @@ test('the classic sizes', () => {
 });
 
 test('neighbours stop at the edges', () => {
-  for (const size of [
-    { width: 5, height: 7, mines: 1 },
-    { width: 9, height: 5, mines: 1 },
-  ])
-    for (let i = 0; i < size.width * size.height; i++)
-      assert.deepEqual(around(size, i), touching(size, i));
+  for (const size of [{ width: 5, height: 7, mines: 1 }, { width: 9, height: 5, mines: 1 }])
+    for (let i = 0; i < size.width * size.height; i++) assert.deepEqual(around(size, i), touching(size, i));
 });
 
 test('the numbers count the mines around a cell', () => {
@@ -111,13 +79,8 @@ test('mines end up everywhere equally often', () => {
   const random = seeded(1);
   const hits = new Array(30).fill(0);
   for (let n = 0; n < 6000; n++) for (const i of scatter(size, 0, random)) hits[i]++;
-  assert.deepEqual(
-    [0, 1, 6, 7].map((i) => hits[i]),
-    [0, 0, 0, 0],
-    'never on or around the first cell',
-  );
-  for (const n of hits.filter(Boolean))
-    assert.ok(Math.abs(n / 6000 - 7 / 26) < 0.03, `${n} of 6000`);
+  assert.deepEqual([0, 1, 6, 7].map((i) => hits[i]), [0, 0, 0, 0], 'never on or around the first cell');
+  for (const n of hits.filter(Boolean)) assert.ok(Math.abs(n / 6000 - 7 / 26) < 0.03, `${n} of 6000`);
 });
 
 test('an empty cell opens its surroundings up to the numbers', () => {
@@ -151,18 +114,13 @@ test('flags and question marks', () => {
   const start = newGame(SIZES.beginner);
   const cycle = (questions: boolean) => {
     const states = [];
-    for (let game = start, n = 0; n < 4; n++)
-      states.push((game = mark(game, 5, questions)).cover[5]);
+    for (let game = start, n = 0; n < 4; n++) states.push((game = mark(game, 5, questions)).cover[5]);
     return states;
   };
   assert.deepEqual(cycle(false), [FLAG, COVERED, FLAG, COVERED]);
   assert.deepEqual(cycle(true), [FLAG, QUESTION, COVERED, FLAG]);
   const asked = mark(mark(start, 5, true), 5, true);
-  assert.equal(
-    mark(asked, 5, false).cover[5],
-    COVERED,
-    'a question mark that is left when the option is switched off',
-  );
+  assert.equal(mark(asked, 5, false).cover[5], COVERED, 'a question mark that is left when the option is switched off');
   assert.equal(minesLeft(start), 10);
   assert.equal(minesLeft(mark(start, 5, false)), 9);
   assert.equal(minesLeft(asked), 10, 'only flags count');
@@ -229,8 +187,7 @@ test('a running game is saved and comes back as it was', () => {
   for (const size of [...Object.values(SIZES), { width: 60, height: 40, mines: 500 }]) {
     const first = 3;
     const big = open(begin(newGame(size), scatter(size, first, seeded(8))), first);
-    if (big.status === 'running')
-      assert.deepEqual(unpack(JSON.parse(JSON.stringify(pack(big)))), big);
+    if (big.status === 'running') assert.deepEqual(unpack(JSON.parse(JSON.stringify(pack(big)))), big);
   }
 });
 
@@ -238,73 +195,15 @@ test('a save that was edited gives no win and no crash', () => {
   const game = open(drawn('..*..', '..*..', '..*..', '..*..', '..*..'), 0);
   const good = JSON.parse(JSON.stringify(pack(game)));
   assert.ok(unpack(good));
-  for (const [what, won] of [
-    ['open', open(game, 4)],
-    ['lost', open(game, 2)],
-    ['new', newGame(SIZES.beginner)],
-  ] as const)
-    assert.equal(
-      unpack(JSON.parse(JSON.stringify(pack(won)))),
-      undefined,
-      `a game that is not running (${what})`,
-    );
+  for (const [what, won] of [['open', open(game, 4)], ['lost', open(game, 2)], ['new', newGame(SIZES.beginner)]] as const)
+    assert.equal(unpack(JSON.parse(JSON.stringify(pack(won)))), undefined, `a game that is not running (${what})`);
 
-  for (const bad of [
-    undefined,
-    null,
-    0,
-    7,
-    NaN,
-    '',
-    'x',
-    true,
-    [],
-    [1],
-    {},
-    () => {},
-    new Map(),
-    good.cells,
-  ])
-    assert.equal(unpack(bad), undefined);
-  for (const width of [
-    undefined,
-    null,
-    0,
-    -5,
-    4,
-    61,
-    5.5,
-    '5',
-    NaN,
-    Infinity,
-    1e9,
-    [5],
-    { valueOf: () => 5 },
-  ])
-    for (const edited of [
-      { ...good, width },
-      { ...good, width, height: 5 },
-      { width, height: width, cells: good.cells },
-    ])
+  for (const bad of [undefined, null, 0, 7, NaN, '', 'x', true, [], [1], {}, () => {}, new Map(), good.cells]) assert.equal(unpack(bad), undefined);
+  for (const width of [undefined, null, 0, -5, 4, 61, 5.5, '5', NaN, Infinity, 1e9, [5], { valueOf: () => 5 }])
+    for (const edited of [{ ...good, width }, { ...good, width, height: 5 }, { width, height: width, cells: good.cells }])
       if (width !== 5) assert.equal(unpack(edited), undefined, `width ${String(width)}`);
-  for (const cells of [
-    undefined,
-    null,
-    5,
-    [],
-    '',
-    good.cells.slice(1),
-    good.cells + '0',
-    good.cells.replace(/./, 'x'),
-    good.cells.replace(/./, '٣'),
-    good.cells.replace(/./, '9'),
-    '0'.repeat(25),
-    '1'.repeat(25),
-    '2'.repeat(25),
-    [...good.cells],
-    { length: 25 },
-    '0'.repeat(1e6),
-  ])
+  for (const cells of [undefined, null, 5, [], '', good.cells.slice(1), good.cells + '0', good.cells.replace(/./, 'x'), good.cells.replace(/./, '٣'),
+    good.cells.replace(/./, '9'), '0'.repeat(25), '1'.repeat(25), '2'.repeat(25), [...good.cells], { length: 25 }, '0'.repeat(1e6)])
     assert.equal(unpack({ ...good, cells }), undefined, `cells ${String(cells).slice(0, 30)}`);
   // a size other than the one it was saved with
   assert.equal(unpack({ ...good, width: 9, height: 9 }), undefined);
@@ -314,18 +213,13 @@ test('a save that was edited gives no win and no crash', () => {
   const letters = '0123456789ab';
   let taken = 0;
   for (let n = 0; n < 5000; n++) {
-    const cells = Array.from(
-      { length: 25 },
-      () => letters[Math.floor(random() * (n % 3 ? 8 : 12))],
-    ).join('');
+    const cells = Array.from({ length: 25 }, () => letters[Math.floor(random() * (n % 3 ? 8 : 12))]).join('');
     const back = unpack({ width: 5, height: 5, cells });
     if (!back) continue;
     taken++;
     assert.equal(back.status, 'running');
     assert.ok(back.mines > 0);
-    for (let i = 0; i < 25; i++)
-      for (const move of [open(back, i), chord(back, i), mark(back, i, true)])
-        assert.ok(seen(move).length);
+    for (let i = 0; i < 25; i++) for (const move of [open(back, i), chord(back, i), mark(back, i, true)]) assert.ok(seen(move).length);
   }
   assert.ok(taken > 0);
 });
@@ -339,10 +233,7 @@ function surelyFree(game: Game): number[] {
   const covered = [...game.cover.keys()].filter((i) => game.cover[i] !== OPEN);
   const numbers = [...game.cover.keys()]
     .filter((i) => game.cover[i] === OPEN)
-    .map((i) => ({
-      cells: around(game, i).filter((j) => game.cover[j] !== OPEN),
-      mines: game.ground![i],
-    }))
+    .map((i) => ({ cells: around(game, i).filter((j) => game.cover[j] !== OPEN), mines: game.ground![i] }))
     .filter((n) => n.cells.length);
   const beside = new Map<number, typeof numbers>();
   for (const n of numbers) for (const i of n.cells) beside.set(i, [...(beside.get(i) ?? []), n]);
@@ -361,9 +252,7 @@ function surelyFree(game: Game): number[] {
         }
     }
     // go on where something was decided; numbers nothing touched yet are fine as they really are
-    const next = numbers.find(
-      (n) => n.cells.some((j) => mines.has(j)) && n.cells.some((j) => !mines.has(j)),
-    );
+    const next = numbers.find((n) => n.cells.some((j) => mines.has(j)) && n.cells.some((j) => !mines.has(j)));
     if (!next) return true;
     const j = next.cells.find((c) => !mines.has(c))!;
     const really = game.ground![j] === MINE;
@@ -378,7 +267,7 @@ function surelyFree(game: Game): number[] {
 /** Clears a board without ever taking a chance, as far as that goes. */
 function clearedByLogic(size: Size, mines: number[], first: number) {
   let game = open(begin(newGame(size), mines), first);
-  for (let free = [-1]; game.status === 'running' && free.length;) {
+  for (let free = [-1]; game.status === 'running' && free.length; ) {
     free = surelyFree(game);
     for (const i of free) game = open(game, i);
   }
@@ -406,18 +295,12 @@ test('a board without guessing can be cleared by logic, a random one mostly not'
       assert.equal(new Set(mines).size, size.mines, 'all the mines are there');
       assert.ok(clearedByLogic(size, mines, first), `${size.width}x${size.height} board ${n}`);
     }
-  const lucky = Array.from({ length: 10 }, (_, n) =>
-    clearedByLogic(dense, scatter(dense, 100, seeded(n)), 100),
-  );
+  const lucky = Array.from({ length: 10 }, (_, n) => clearedByLogic(dense, scatter(dense, 100, seeded(n)), 100));
   assert.ok(lucky.filter(Boolean).length < 5, 'or this test would prove nothing');
 });
 
 test('a board without guessing is there in under 100 ms, whatever the size', () => {
-  const largest = {
-    width: MAX_WIDTH,
-    height: MAX_HEIGHT,
-    mines: maxSolvable(MAX_WIDTH, MAX_HEIGHT),
-  };
+  const largest = { width: MAX_WIDTH, height: MAX_HEIGHT, mines: maxSolvable(MAX_WIDTH, MAX_HEIGHT) };
   for (const size of [...Object.values(SIZES), largest]) {
     // the time of the middle one, and not every one has to be found: this machine may be busy with something else
     let found = 0;
@@ -426,10 +309,7 @@ test('a board without guessing is there in under 100 ms, whatever the size', () 
       if (withoutGuessing(size, n * 5, seeded(n))) found++;
       return performance.now() - start;
     }).sort((a, b) => a - b);
-    assert.ok(
-      found > 10 && times[7] < 50,
-      `${size.width}x${size.height}: ${found} of 15, ${times[7].toFixed(1)} ms`,
-    );
+    assert.ok(found > 10 && times[7] < 50, `${size.width}x${size.height}: ${found} of 15, ${times[7].toFixed(1)} ms`);
   }
   // a board that cannot be had: it gives up in time and says so (the best of a few tries, as other programs run too)
   const times = Array.from({ length: 4 }, () => {
@@ -441,66 +321,25 @@ test('a board without guessing is there in under 100 ms, whatever the size', () 
 });
 
 test('the settings and a running game come back from a save, a finished game does not', () => {
-  const settings = {
-    size: 'own',
-    own: { width: 5, height: 6, mines: 3 },
-    questions: true,
-    noGuess: false,
-  } as const;
+  const settings = { size: 'own', own: { width: 5, height: 6, mines: 3 }, questions: true, noGuess: false } as const;
   const game = open(drawn('*....', '.....', '.....', '..*..', '.....', '....*'), 4);
-  const text = (g: Game, lucky = false) =>
-    JSON.parse(JSON.stringify(writeSave(settings, 1234.5, g, lucky)));
+  const text = (g: Game, lucky = false) => JSON.parse(JSON.stringify(writeSave(settings, 1234.5, g, lucky)));
   assert.deepEqual(readSave(text(game)), { ...settings, ms: 1235, lucky: false, game });
-  assert.equal(
-    readSave(text(game, true)).lucky,
-    true,
-    'a board that may need a guess still says so',
-  );
-  assert.deepEqual(readSave(text({ ...game, status: 'won' }, true)), {
-    ...settings,
-    ms: 0,
-    lucky: false,
-    game: undefined,
-  });
-  assert.deepEqual(readSave(text(newGame(settings.own))), {
-    ...settings,
-    ms: 0,
-    lucky: false,
-    game: undefined,
-  });
+  assert.equal(readSave(text(game, true)).lucky, true, 'a board that may need a guess still says so');
+  assert.deepEqual(readSave(text({ ...game, status: 'won' }, true)), { ...settings, ms: 0, lucky: false, game: undefined });
+  assert.deepEqual(readSave(text(newGame(settings.own))), { ...settings, ms: 0, lucky: false, game: undefined });
 });
 
 test('a save is believed field by field', () => {
   const fresh = { ...DEFAULTS, ms: 0, lucky: false, game: undefined };
-  for (const bad of [
-    undefined,
-    null,
-    0,
-    'x',
-    [],
-    {},
-    { size: 'toString', own: 5, questions: 1, noGuess: 'no', ms: 1, game: 'x' },
-  ])
+  for (const bad of [undefined, null, 0, 'x', [], {}, { size: 'toString', own: 5, questions: 1, noGuess: 'no', ms: 1, game: 'x' }])
     assert.deepEqual(readSave(bad), fresh);
-  for (const size of [
-    { width: 4, height: 9, mines: 5 },
-    { width: 61, height: 9, mines: 5 },
-    { width: 9, height: 41, mines: 5 },
-    { width: 9, height: 9, mines: 0 },
-    { width: 9, height: 9, mines: 73 },
-    { width: 9.5, height: 9, mines: 5 },
-    { width: '9', height: 9, mines: 5 },
-    null,
-  ])
+  for (const size of [{ width: 4, height: 9, mines: 5 }, { width: 61, height: 9, mines: 5 }, { width: 9, height: 41, mines: 5 },
+    { width: 9, height: 9, mines: 0 }, { width: 9, height: 9, mines: 73 }, { width: 9.5, height: 9, mines: 5 }, { width: '9', height: 9, mines: 5 }, null])
     assert.equal(validSize(size), undefined, JSON.stringify(size));
-  assert.deepEqual(validSize({ width: 60, height: 40, mines: 2391, more: 1 }), {
-    width: 60,
-    height: 40,
-    mines: 2391,
-  });
+  assert.deepEqual(validSize({ width: 60, height: 40, mines: 2391, more: 1 }), { width: 60, height: 40, mines: 2391 });
   const game = pack(open(drawn('*....', '.....', '.....', '..*..', '.....'), 4));
-  for (const ms of [-1, NaN, Infinity, '5', 1.5, null, undefined])
-    assert.equal(readSave({ ms, game }).game, undefined, String(ms));
+  for (const ms of [-1, NaN, Infinity, '5', 1.5, null, undefined]) assert.equal(readSave({ ms, game }).game, undefined, String(ms));
 });
 
 test('best times belong to the board itself, whatever the settings say', () => {

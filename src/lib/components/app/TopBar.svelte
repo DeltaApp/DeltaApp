@@ -42,10 +42,7 @@
     aria-expanded={navShown}
     onclick={toggleNav}
   >
-    {#if navFits.current}<PanelLeft size={20} aria-hidden="true" />{:else}<Menu
-        size={20}
-        aria-hidden="true"
-      />{/if}
+    {#if navFits.current}<PanelLeft size={20} aria-hidden="true" />{:else}<Menu size={20} aria-hidden="true" />{/if}
   </button>
   <div class="open">{@render children?.()}</div>
   {#if $connected === false}
@@ -53,13 +50,7 @@
     <span class="offline">Offline</span>
   {/if}
   {#if updateAvailable}
-    <button
-      type="button"
-      class="update"
-      title="Download and install the update"
-      aria-disabled={updating}
-      onclick={updateAndDownload}
-    >
+    <button type="button" class="update" title="Download and install the update" aria-disabled={updating} onclick={updateAndDownload}>
       <Download size={16} aria-hidden="true" />
       <span aria-live="polite">{updating ? 'Updating…' : 'Update'}</span>
     </button>

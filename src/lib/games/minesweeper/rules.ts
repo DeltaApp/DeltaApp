@@ -68,11 +68,7 @@ export function draw(cells: number[], n: number, random: () => number): number[]
 export function scatter(size: Size, first: number, random = Math.random): number[] {
   const free = new Set([first, ...around(size, first)]);
   const cells = Array.from({ length: size.width * size.height }, (_, i) => i);
-  return draw(
-    cells.filter((i) => !free.has(i)),
-    size.mines,
-    random,
-  );
+  return draw(cells.filter((i) => !free.has(i)), size.mines, random);
 }
 
 /** Lays the mines and counts them around every other cell. */
@@ -141,14 +137,11 @@ export const pack = ({ width, height, ground, cover }: Game) => ({
 export function unpack(save: unknown): Game | undefined {
   const { width, height, cells } = (save ?? {}) as Record<string, unknown>;
   if (!within(width, MAX_WIDTH) || !within(height, MAX_HEIGHT)) return;
-  if (typeof cells !== 'string' || cells.length !== width * height || !/^[0-7]*$/.test(cells))
-    return;
+  if (typeof cells !== 'string' || cells.length !== width * height || !/^[0-7]*$/.test(cells)) return;
   const mines = [...cells].flatMap((c, i) => (+c > 3 ? i : []));
   const game = begin(newGame({ width, height, mines: mines.length }), mines);
   const cover = Uint8Array.from(cells, (c) => +c % 4);
-  if (mines.length && cover.includes(OPEN) && statusOf(game.ground!, cover) === 'running')
-    return { ...game, cover };
+  if (mines.length && cover.includes(OPEN) && statusOf(game.ground!, cover) === 'running') return { ...game, cover };
 }
 
-const within = (side: unknown, max: number): side is number =>
-  Number.isInteger(side) && (side as number) >= MIN_SIDE && (side as number) <= max;
+const within = (side: unknown, max: number): side is number => Number.isInteger(side) && (side as number) >= MIN_SIDE && (side as number) <= max;

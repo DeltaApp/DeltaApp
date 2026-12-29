@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  Position,
-  START,
-  fromOf,
-  nameOf,
-  promotionOf,
-  toOf,
-} from '../../src/lib/games/chess/rules.ts';
+import { Position, START, fromOf, nameOf, promotionOf, toOf } from '../../src/lib/games/chess/rules.ts';
 
 /** How many ways there are to play `depth` half moves: the numbers for these positions are known from many other programs. */
 function perft(position: Position, depth: number, moves = new Int32Array(256 * depth)): number {
@@ -26,31 +19,11 @@ const KIWIPETE = 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq
 for (const [name, fen, counts] of [
   ['start position', START, [20, 400, 8902, 197281, 4865609]],
   ['Kiwipete', KIWIPETE, [48, 2039, 97862, 4085603]],
-  [
-    'rook endgame with en passant pins',
-    '8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1',
-    [14, 191, 2812, 43238, 674624],
-  ],
-  [
-    'promotions and checks',
-    'r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1',
-    [6, 264, 9467, 422333],
-  ],
-  [
-    'promotions and checks, mirrored',
-    'r2q1rk1/pP1p2pp/Q4n2/bbp1p3/Np6/1B3NBn/pPPP1PPP/R3K2R b KQ - 0 1',
-    [6, 264, 9467, 422333],
-  ],
-  [
-    'pawn on the seventh',
-    'rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8',
-    [44, 1486, 62379, 2103487],
-  ],
-  [
-    'open middlegame',
-    'r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10',
-    [46, 2079, 89890, 3894594],
-  ],
+  ['rook endgame with en passant pins', '8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1', [14, 191, 2812, 43238, 674624]],
+  ['promotions and checks', 'r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1', [6, 264, 9467, 422333]],
+  ['promotions and checks, mirrored', 'r2q1rk1/pP1p2pp/Q4n2/bbp1p3/Np6/1B3NBn/pPPP1PPP/R3K2R b KQ - 0 1', [6, 264, 9467, 422333]],
+  ['pawn on the seventh', 'rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8', [44, 1486, 62379, 2103487]],
+  ['open middlegame', 'r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10', [46, 2079, 89890, 3894594]],
   ['en passant would open the king', '3k4/3p4/8/K1P4r/8/8/8/8 b - - 0 1', [, , , , , 1134888]],
   ['en passant would open a diagonal', '8/8/4k3/8/2p5/8/B2P2K1/8 w - - 0 1', [, , , , , 1015133]],
   ['en passant gives check', '8/8/1k6/2b5/2pP4/8/5K2/8 b - d3 0 1', [, , , , , 1440467]],
@@ -84,12 +57,7 @@ function play(position: Position, moves: string): Position {
 }
 
 const find = (position: Position, text: string) =>
-  position
-    .legal()
-    .find(
-      (move) =>
-        nameOf(fromOf(move)) + nameOf(toOf(move)) + '  nbrq'[promotionOf(move)].trim() === text,
-    );
+  position.legal().find((move) => nameOf(fromOf(move)) + nameOf(toOf(move)) + '  nbrq'[promotionOf(move)].trim() === text);
 
 test('taking back gives exactly the position before, key and piece lists included', () => {
   let seed = 7;
@@ -98,15 +66,7 @@ test('taking back gives exactly the position before, key and piece lists include
   for (let game = 0; game < 60; game++) {
     const position = new Position(game % 2 ? KIWIPETE : START);
     const before: string[] = [];
-    const state = () =>
-      JSON.stringify([
-        position.fen(),
-        position.lo,
-        position.hi,
-        [...position.squares],
-        [...position.counts],
-        [...position.kings],
-      ]);
+    const state = () => JSON.stringify([position.fen(), position.lo, position.hi, [...position.squares], [...position.counts], [...position.kings]]);
     for (let i = 0; i < 160; i++) {
       const moves = position.legal();
       if (!moves.length) break;
@@ -114,11 +74,7 @@ test('taking back gives exactly the position before, key and piece lists include
       assert.ok(position.make(moves[random(moves.length)]));
 
       const again = new Position(position.fen());
-      assert.deepEqual(
-        [position.lo, position.hi],
-        [again.lo, again.hi],
-        `the key grows with the moves: ${position.fen()}`,
-      );
+      assert.deepEqual([position.lo, position.hi], [again.lo, again.hi], `the key grows with the moves: ${position.fen()}`);
       const what = position.fen().split(' ').slice(0, 4).join(' ');
       const key = `${position.lo} ${position.hi}`;
       assert.equal(seen.get(key) ?? what, what, 'one key, one position');
@@ -136,11 +92,7 @@ test('checkmate and stalemate', () => {
   assert.equal(play(new Position(), 'f2f3 e7e5 g2g4 d8h4').ending(), 'checkmate');
   assert.equal(play(new Position(), 'e2e4 e7e5 f1c4 b8c6 d1h5 g8f6 h5f7').ending(), 'checkmate');
   assert.equal(new Position('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1').ending(), 'stalemate');
-  assert.equal(
-    new Position('7k/8/8/8/8/8/8/K6R b - - 0 1').ending(),
-    undefined,
-    'a check with a way out',
-  );
+  assert.equal(new Position('7k/8/8/8/8/8/8/K6R b - - 0 1').ending(), undefined, 'a check with a way out');
 });
 
 test('threefold repetition: the third time, with the same rights and captures', () => {
@@ -171,11 +123,7 @@ test('fifty moves, but a mate on the last one counts', () => {
   const position = new Position('4k3/8/8/8/8/8/8/R3K3 w - - 98 80');
   assert.equal(play(position, 'a1a2').ending(), undefined);
   assert.equal(play(position, 'e8d8').ending(), 'fifty');
-  assert.equal(
-    play(new Position('4k3/8/8/8/8/8/P7/R3K3 w - - 99 80'), 'a2a3').ending(),
-    undefined,
-    'a pawn move starts again',
-  );
+  assert.equal(play(new Position('4k3/8/8/8/8/8/P7/R3K3 w - - 99 80'), 'a2a3').ending(), undefined, 'a pawn move starts again');
   assert.equal(play(new Position('7k/8/6K1/8/8/8/8/R7 w - - 99 80'), 'a1a8').ending(), 'checkmate');
 });
 
@@ -203,27 +151,12 @@ test('castling needs its rights, an empty way and no attacked square on it', () 
   assert.ok(can('r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1', 'e8c8'));
   assert.ok(!can('r3k2r/8/8/8/8/8/8/R3K2R w kq - 0 1', 'e1g1'), 'the right is gone');
   assert.ok(!can('r3k2r/8/8/8/8/8/8/RN2K2R w KQkq - 0 1', 'e1c1'), 'a knight in the way');
-  assert.ok(
-    can('1r2k3/8/8/8/8/8/8/R3K3 w Q - 0 1', 'e1c1'),
-    'only the rook crosses an attacked square',
-  );
-  assert.ok(
-    !can('3rk3/8/8/8/8/8/8/R3K3 w Q - 0 1', 'e1c1'),
-    'the king would cross an attacked square',
-  );
+  assert.ok(can('1r2k3/8/8/8/8/8/8/R3K3 w Q - 0 1', 'e1c1'), 'only the rook crosses an attacked square');
+  assert.ok(!can('3rk3/8/8/8/8/8/8/R3K3 w Q - 0 1', 'e1c1'), 'the king would cross an attacked square');
   assert.ok(!can('4k3/8/8/8/8/8/4r3/R3K2R w KQ - 0 1', 'e1g1'), 'out of check');
   assert.ok(!can('4k3/8/8/8/8/8/8/4K3 w KQ - 0 1', 'e1g1'), 'rights without a rook are ignored');
-  assert.ok(
-    !find(
-      play(new Position('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1'), 'h1h2 a8a7 h2h1 a7a8'),
-      'e1g1',
-    ),
-    'the rook has moved',
-  );
-  assert.equal(
-    play(new Position('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1'), 'e1c1 e8g8').fen(),
-    'r4rk1/8/8/8/8/8/8/2KR3R w - - 2 2',
-  );
+  assert.ok(!find(play(new Position('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1'), 'h1h2 a8a7 h2h1 a7a8'), 'e1g1'), 'the rook has moved');
+  assert.equal(play(new Position('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1'), 'e1c1 e8g8').fen(), 'r4rk1/8/8/8/8/8/8/2KR3R w - - 2 2');
 });
 
 test('en passant only right after the two steps', () => {
@@ -237,23 +170,13 @@ test('en passant only right after the two steps', () => {
 });
 
 test('a promotion offers four pieces', () => {
-  const moves = new Position('3r4/4P1k1/8/8/8/8/8/4K3 w - - 0 1')
-    .legal()
-    .filter((move) => promotionOf(move));
+  const moves = new Position('3r4/4P1k1/8/8/8/8/8/4K3 w - - 0 1').legal().filter((move) => promotionOf(move));
   assert.equal(moves.length, 8, 'e8 and the capture on d8, four pieces each');
-  assert.equal(
-    play(new Position('3r4/4P1k1/8/8/8/8/8/4K3 w - - 0 1'), 'e7d8n').fen(),
-    '3N4/6k1/8/8/8/8/8/4K3 b - - 0 1',
-  );
+  assert.equal(play(new Position('3r4/4P1k1/8/8/8/8/8/4K3 w - - 0 1'), 'e7d8n').fen(), '3N4/6k1/8/8/8/8/8/4K3 b - - 0 1');
 });
 
 test('FEN: read and written back, nonsense refused', () => {
-  for (const fen of [
-    START,
-    KIWIPETE,
-    'rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R b - - 12 34',
-    '8/8/1k6/2b5/2pP4/8/5K2/8 b - d3 0 1',
-  ]) {
+  for (const fen of [START, KIWIPETE, 'rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R b - - 12 34', '8/8/1k6/2b5/2pP4/8/5K2/8 b - d3 0 1']) {
     assert.equal(new Position(fen).fen(), fen);
   }
   for (const fen of [

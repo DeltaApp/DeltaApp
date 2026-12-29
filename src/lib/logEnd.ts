@@ -40,11 +40,7 @@ export function logEnd() {
      * Fetch what is missing. True once that is all, false when there is more than ten pages of it, and nothing when it was
      * `stopped` in between.
      */
-    async fill(
-      channel: Pick<IMessage, 'guildId' | 'channelId'>,
-      add: (page: { messages: IMessage[]; pages: number; currentPage: number }) => void,
-      stopped: () => boolean,
-    ) {
+    async fill(channel: Pick<IMessage, 'guildId' | 'channelId'>, add: (page: { messages: IMessage[]; pages: number; currentPage: number }) => void, stopped: () => boolean) {
       end.caughtUp = false;
       for await (const page of messagesAfter({ ...channel, after: end.upTo })) {
         if (stopped()) return;
@@ -65,12 +61,7 @@ export function logEnd() {
  * newest first and up to `max` pages: what is further up stays as it is. `before`: the message in the log right after those, if any.
  * Returns what becomes of each message.
  */
-export async function lookAgain(
-  channel: Pick<IMessage, 'guildId' | 'channelId'>,
-  log: IMessage[],
-  before?: string,
-  max = 10,
-) {
+export async function lookAgain(channel: Pick<IMessage, 'guildId' | 'channelId'>, log: IMessage[], before?: string, max = 10) {
   const time = (m: IMessage) => new Date(m.createdAt).getTime();
   const now = new Map<string, IMessage>();
   /** when the oldest message was sent that the server named */

@@ -14,14 +14,8 @@
   <section>
     <h2>Status of this software</h2>
     <ul>
-      <li>
-        This client and the service behind it are a work in progress and are not ready for
-        production use.
-      </li>
-      <li>
-        Features, behaviour and data formats can change, break or disappear at any time, without
-        notice.
-      </li>
+      <li>This client and the service behind it are a work in progress and are not ready for production use.</li>
+      <li>Features, behaviour and data formats can change, break or disappear at any time, without notice.</li>
       <li>Testing is ongoing and incomplete. Expect bugs, outages and unfinished screens.</li>
     </ul>
   </section>
@@ -30,8 +24,8 @@
     <h2>Regulations</h2>
     <p>
       This software has not been reviewed for compliance with any law or regulation, including
-      data-protection, consumer-protection, content-moderation or age-related rules in any country.
-      Nothing here should be read as a statement that it complies with them.
+      data-protection, consumer-protection, content-moderation or age-related rules in any
+      country. Nothing here should be read as a statement that it complies with them.
     </p>
   </section>
 
@@ -39,9 +33,7 @@
     <h2>No promises</h2>
     <ul>
       <li>No guarantee of availability, security, privacy, accuracy or fitness for any purpose.</li>
-      <li>
-        No guarantee that accounts, messages or other data will be kept, backed up or recoverable.
-      </li>
+      <li>No guarantee that accounts, messages or other data will be kept, backed up or recoverable.</li>
       <li>Everything is provided as is, without warranty of any kind.</li>
       <li>Do not rely on it for anything important or sensitive.</li>
     </ul>

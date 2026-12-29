@@ -3,9 +3,7 @@ const ROUNDS = 5200;
 
 /** 30 digits for the devices of one person. */
 async function half(keys: string[]): Promise<string> {
-  const all = new TextEncoder().encode(
-    ['delta-safety-v1', ...[...new Set(keys)].sort()].join('\n'),
-  );
+  const all = new TextEncoder().encode(['delta-safety-v1', ...[...new Set(keys)].sort()].join('\n'));
   let hash = new Uint8Array();
   for (let i = 0; i < ROUNDS; i++) {
     const data = new Uint8Array(hash.length + all.length);
@@ -15,11 +13,7 @@ async function half(keys: string[]): Promise<string> {
   }
   let digits = '';
   // five bytes each: the remainder of so large a number is as good as even
-  for (let i = 0; i < 30; i += 5)
-    digits += String(hash.slice(i, i + 5).reduce((n, b) => n * 256 + b, 0) % 100_000).padStart(
-      5,
-      '0',
-    );
+  for (let i = 0; i < 30; i += 5) digits += String(hash.slice(i, i + 5).reduce((n, b) => n * 256 + b, 0) % 100_000).padStart(5, '0');
   return digits;
 }
 

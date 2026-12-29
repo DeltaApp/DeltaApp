@@ -46,31 +46,16 @@
   }
 
   // "Mozilla/5.0 (…) Chrome/120 Safari/537.36" names every browser there ever was: the first of these that is in it is the real one
-  const BROWSERS = {
-    Edg: 'Edge',
-    OPR: 'Opera',
-    Firefox: 'Firefox',
-    Chrome: 'Chrome',
-    Safari: 'Safari',
-  };
-  const SYSTEMS = {
-    Android: 'Android',
-    iPhone: 'iPhone',
-    iPad: 'iPad',
-    Windows: 'Windows',
-    'Mac OS': 'macOS',
-    Linux: 'Linux',
-  };
-  const pick = (names: Record<string, string>, ua: string) =>
-    Object.entries(names).find(([key]) => ua.includes(key))?.[1];
+  const BROWSERS = { Edg: 'Edge', OPR: 'Opera', Firefox: 'Firefox', Chrome: 'Chrome', Safari: 'Safari' };
+  const SYSTEMS = { Android: 'Android', iPhone: 'iPhone', iPad: 'iPad', Windows: 'Windows', 'Mac OS': 'macOS', Linux: 'Linux' };
+  const pick = (names: Record<string, string>, ua: string) => Object.entries(names).find(([key]) => ua.includes(key))?.[1];
   function label({ userAgent: ua }: SessionInfo) {
     if (!ua) return 'Unknown device';
     const browser = pick(BROWSERS, ua);
     const system = pick(SYSTEMS, ua);
     return browser ? browser + (system ? ` on ${system}` : '') : ua.slice(0, 60);
   }
-  const when = (s: SessionInfo) =>
-    s.lastUsedAt ? `Last used ${new Date(s.lastUsedAt).toLocaleString()}` : '';
+  const when = (s: SessionInfo) => (s.lastUsedAt ? `Last used ${new Date(s.lastUsedAt).toLocaleString()}` : '');
   const others = $derived(sessions?.filter((s) => !s.current) ?? []);
 </script>
 
@@ -87,19 +72,12 @@
             {#if s.current}<em>this device</em>{/if}
             <small>{when(s)}</small>
           </span>
-          <button
-            type="button"
-            disabled={!!busy}
-            onclick={() => (ending = s)}
-            aria-label={`Sign out ${label(s)}`}>Sign out</button
-          >
+          <button type="button" disabled={!!busy} onclick={() => (ending = s)} aria-label={`Sign out ${label(s)}`}>Sign out</button>
         </li>
       {/each}
     </ul>
     {#if others.length}
-      <button type="button" class="others" disabled={!!busy} onclick={() => (ending = 'others')}
-        >Sign out every other device</button
-      >
+      <button type="button" class="others" disabled={!!busy} onclick={() => (ending = 'others')}>Sign out every other device</button>
     {/if}
   {:else if error}
     <button type="button" onclick={refresh}>Try again</button>
@@ -110,11 +88,7 @@
 
 {#if ending}
   <Dialog
-    title={ending === 'others'
-      ? 'Sign out every other device?'
-      : ending.current
-        ? 'Sign out of this device?'
-        : `Sign out ${label(ending)}?`}
+    title={ending === 'others' ? 'Sign out every other device?' : ending.current ? 'Sign out of this device?' : `Sign out ${label(ending)}?`}
     onclose={() => (ending = undefined)}
   >
     {#snippet children(close)}

@@ -3,8 +3,7 @@
   import { badge } from '$lib/api/unread';
 
   /** Over the top of a log: how many messages are new, and the way up to the first of them. */
-  let { count, onjump, ondismiss }: { count: number; onjump: () => void; ondismiss: () => void } =
-    $props();
+  let { count, onjump, ondismiss }: { count: number; onjump: () => void; ondismiss: () => void } = $props();
 
   let bar = $state<HTMLDivElement>();
   /** The bar goes with the button that has the focus, which would send the keyboard back to the top of the page. */
@@ -22,13 +21,7 @@
       <ChevronsUp size={18} aria-hidden="true" />
     </span>
   </button>
-  <button
-    type="button"
-    class="shut"
-    title="Dismiss"
-    aria-label="Dismiss"
-    onclick={intoLog(ondismiss)}
-  >
+  <button type="button" class="shut" title="Dismiss" aria-label="Dismiss" onclick={intoLog(ondismiss)}>
     <X size={18} aria-hidden="true" />
   </button>
 </div>

@@ -89,14 +89,9 @@ export const gameOf = (id: string | null | undefined) => games.find((g) => g.id 
 export function scoreText(score: number, unit: string): string {
   if (unit === 'points') return score.toLocaleString();
   if (unit === '%') return `${score.toLocaleString()} %`;
-  if (unit !== 'time')
-    return `${score.toLocaleString()} ${score === 1 ? unit.replace(/s$/, '') : unit}`;
+  if (unit !== 'time') return `${score.toLocaleString()} ${score === 1 ? unit.replace(/s$/, '') : unit}`;
   const two = (n: number) => String(n).padStart(2, '0');
   const tenths = Math.floor(score / 100);
-  const [h, m, s] = [
-    Math.floor(tenths / 36_000),
-    Math.floor(tenths / 600) % 60,
-    Math.floor(tenths / 10) % 60,
-  ];
+  const [h, m, s] = [Math.floor(tenths / 36_000), Math.floor(tenths / 600) % 60, Math.floor(tenths / 10) % 60];
   return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}.${tenths % 10}`;
 }

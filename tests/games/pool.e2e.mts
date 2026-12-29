@@ -66,13 +66,7 @@ const game = (rival: string, balls: Balls, more?: object) => ({
 
 async function visit(
   data?: unknown,
-  {
-    width = 1280,
-    height = 752,
-    touch = false,
-    theme = 'dark',
-    rack = undefined as number | undefined,
-  } = {},
+  { width = 1280, height = 752, touch = false, theme = 'dark', rack = undefined as number | undefined } = {},
 ) {
   const context = await browser.newContext({
     viewport: { width, height: height + TOPBAR },
@@ -97,8 +91,7 @@ async function visit(
   if (rack !== undefined)
     await context.addInitScript((rack) => {
       const real = crypto.getRandomValues.bind(crypto);
-      crypto.getRandomValues = (to) =>
-        to instanceof Uint32Array && to.length === 1 ? to.fill(rack) : real(to);
+      crypto.getRandomValues = (to) => (to instanceof Uint32Array && to.length === 1 ? to.fill(rack) : real(to));
     }, rack);
   await page.goto(`${HERE}/games?play=pool`);
   await page.locator('.pool .g-card').waitFor();
@@ -270,16 +263,10 @@ test('the 8: a pocket is called, the game is won and counted once', async () => 
 
 test('review: a pocket called with the mouse leaves the keys to the game, and the cue is read out', async () => {
   const { page, save, end } = await visit(
-    game(
-      'friend',
-      { 0: [840, 600], 8: [840, 200], 9: [300, 300] },
-      { group: 'solids', call: true },
-    ),
+    game('friend', { 0: [840, 600], 8: [840, 200], 9: [300, 300] }, { group: 'solids', call: true }),
   );
   await page.getByRole('button', { name: 'Go on' }).click();
-  await page
-    .getByText('The cue points at the 8, which would go to the top middle pocket.')
-    .waitFor();
+  await page.getByText('The cue points at the 8, which would go to the top middle pocket.').waitFor();
   await page.keyboard.press('ArrowDown');
   await page.getByText('Power 45%.').waitFor();
   await page.getByRole('button', { name: 'Call the top middle pocket' }).click();
@@ -318,9 +305,7 @@ test('review: Escape opens the menu, which stops the balls, and closes it again'
   await page.waitForTimeout(400);
   await page.keyboard.press('Escape');
   const where = () =>
-    page
-      .locator('.still > g')
-      .evaluateAll((all) => all.map((g) => g.getAttribute('transform')).join());
+    page.locator('.still > g').evaluateAll((all) => all.map((g) => g.getAttribute('transform')).join());
   const at = await where();
   await page.waitForTimeout(300);
   assert.equal(await where(), at, 'nothing rolls behind the menu');
@@ -359,10 +344,7 @@ test('review: moved to picture-in-picture in the middle of a drag and of a shot'
     page.context().waitForEvent('page'),
     page.getByTitle('Play in a window that stays on top of all others').click(),
   ]);
-  await small
-    .locator('.said')
-    .getByText(/Player [12]/)
-    .waitFor({ timeout: 30_000 });
+  await small.locator('.said').getByText(/Player [12]/).waitFor({ timeout: 30_000 });
   await small.locator('.power input:enabled').waitFor();
   await small.keyboard.press('ArrowUp');
   await small.getByText('Power 55%.').waitFor();
@@ -380,10 +362,7 @@ test('review: a finger takes the cue ball on the smallest table', async () => {
   const start = { x: ball.x + 18, y: ball.y };
   const client = await page.context().newCDPSession(page);
   const touch = (type: string, points: object[]) =>
-    client.send('Input.dispatchTouchEvent', {
-      type: type as 'touchStart',
-      touchPoints: points as [],
-    });
+    client.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: points as [] });
   await touch('touchStart', [start]);
   for (let n = 1; n <= 8; n++)
     await touch('touchMove', [

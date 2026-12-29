@@ -28,8 +28,7 @@
 
   const TROUBLE = {
     full: 'Your progress is not being saved: there is no storage left on this device. Free some space and it goes on by itself.',
-    blocked:
-      'Your progress is not being saved: storage is switched off for this page. Allow it in the settings of your browser.',
+    blocked: 'Your progress is not being saved: storage is switched off for this page. Allow it in the settings of your browser.',
   };
 </script>
 
@@ -68,8 +67,7 @@
   <div class="game-fault" role="alert">
     <h2>{game.name} could not be loaded</h2>
     <p>Check your connection and try again.</p>
-    <button type="button" class="btn-primary" onclick={() => (code = game.load())}>Try again</button
-    >
+    <button type="button" class="btn-primary" onclick={() => (code = game.load())}>Try again</button>
   </div>
 {/await}
 

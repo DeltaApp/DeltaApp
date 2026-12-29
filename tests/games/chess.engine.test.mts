@@ -14,12 +14,7 @@ function numbers(seed: number) {
 
 /** A clock that counts positions, so that a busy machine changes nothing: 100 of them in a millisecond. */
 function think(position: Position, level: Level, seed = 1, slice = 1000) {
-  const search: Search = new Search(
-    position,
-    level,
-    numbers(seed),
-    () => (search?.nodes ?? 0) / 100,
-  );
+  const search: Search = new Search(position, level, numbers(seed), () => (search?.nodes ?? 0) / 100);
   let slices = 1;
   while (!search.step(slice)) slices++;
   return { ...search.answer(), slices };
@@ -44,9 +39,7 @@ function* positions(games: number, seed: number) {
 /** The same position with black and white swapped. */
 function mirrored(fen: string): string {
   const swap = (text: string) =>
-    text.replace(/[a-z]/gi, (letter) =>
-      letter === letter.toUpperCase() ? letter.toLowerCase() : letter.toUpperCase(),
-    );
+    text.replace(/[a-z]/gi, (letter) => (letter === letter.toUpperCase() ? letter.toLowerCase() : letter.toUpperCase()));
   const [rows, turn, rights, passant, ...clock] = fen.split(' ');
   const rank = { 3: '6', 6: '3' }[passant[1]];
   return [
@@ -61,11 +54,7 @@ function mirrored(fen: string): string {
 test('a position is worth the same to black as its mirror image to white', () => {
   let count = 0;
   for (const position of positions(120, 3)) {
-    assert.equal(
-      evaluate(position),
-      evaluate(new Position(mirrored(position.fen()))),
-      position.fen(),
-    );
+    assert.equal(evaluate(position), evaluate(new Position(mirrored(position.fen()))), position.fen());
     count++;
   }
   assert.ok(count > 10000);
@@ -94,11 +83,7 @@ test('takes what is free and leaves what is covered', () => {
 });
 
 test('mates a bare king with a queen, a rook and two bishops before fifty moves are over', () => {
-  for (const fen of [
-    '8/8/8/3k4/8/8/8/Q3K3 w - - 0 1',
-    '8/8/8/3k4/8/8/8/R3K3 w - - 0 1',
-    '8/8/8/3k4/8/8/8/2B1KB2 w - - 0 1',
-  ]) {
+  for (const fen of ['8/8/8/3k4/8/8/8/Q3K3 w - - 0 1', '8/8/8/3k4/8/8/8/R3K3 w - - 0 1', '8/8/8/3k4/8/8/8/2B1KB2 w - - 0 1']) {
     const position = new Position(fen);
     while (!position.ending()) position.make(think(position, { ...STRONGEST, limit: 60 }).move);
     assert.equal(position.ending(), 'checkmate', fen);
@@ -113,11 +98,7 @@ test('no level gives its last piece to a lone king, and from Medium on each of t
         const position = new Position(`8/8/8/3k4/8/8/8/${piece}3K3 w - - 0 1`);
         while (!position.ending()) {
           const moves = position.legal();
-          position.make(
-            position.turn
-              ? moves[Math.trunc(random() * moves.length)]
-              : think(position, { ...level, limit: 60 }, seed * 1000 + position.made).move,
-          );
+          position.make(position.turn ? moves[Math.trunc(random() * moves.length)] : think(position, { ...level, limit: 60 }, seed * 1000 + position.made).move);
         }
         const ending = position.ending();
         const game = `${level.name}, ${piece}, ${seed}: ${ending}, ${position.fen()}`;
@@ -142,15 +123,10 @@ test('goes for a draw when it is losing and avoids it when it is winning', () =>
   // the queen gives check for ever, everything else loses
   const lost = new Position('6k1/6p1/8/7Q/8/8/rq4PP/7K w - - 0 1');
   const check = think(lost, STRONGEST);
-  assert.deepEqual(
-    [longName(check.move), Math.abs(check.score) < 50],
-    ['h5e8', true],
-    `${check.score}`,
-  );
+  assert.deepEqual([longName(check.move), Math.abs(check.score) < 50], ['h5e8', true], `${check.score}`);
 
   const winning = new Position('7k/8/8/8/8/8/6R1/K5R1 w - - 0 1');
-  for (const move of ['g2g3', 'h8h7', 'g3g2', 'h7h8', 'g2g3', 'h8h7'])
-    assert.ok(winning.make(moveNamed(winning, move)!));
+  for (const move of ['g2g3', 'h8h7', 'g3g2', 'h7h8', 'g2g3', 'h8h7']) assert.ok(winning.make(moveNamed(winning, move)!));
   assert.notEqual(longName(think(winning, STRONGEST).move), 'g3g2', 'that would be the third time');
 });
 
@@ -181,10 +157,7 @@ test('can be left at any moment, and slices lose little', () => {
   const whole = think(new Position(fen), { ...STRONGEST, limit: 4000 }, 1, 1e9);
   const sliced = think(new Position(fen), { ...STRONGEST, limit: 4000 }, 1, 20);
   assert.ok(sliced.slices > 100);
-  assert.ok(
-    sliced.depth >= whole.depth - 1,
-    `depth ${sliced.depth} in slices, ${whole.depth} in one go`,
-  );
+  assert.ok(sliced.depth >= whole.depth - 1, `depth ${sliced.depth} in slices, ${whole.depth} in one go`);
 });
 
 test('every level plays legal moves, also with a single one or none', () => {
@@ -194,20 +167,12 @@ test('every level plays legal moves, also with a single one or none', () => {
     const moves = position.legal();
     for (const level of LEVELS) {
       const { move } = think(position, { ...level, limit: 20 }, i);
-      if (moves.length)
-        assert.ok(moves.includes(move), `${level.name}: ${longName(move)} in ${position.fen()}`);
+      if (moves.length) assert.ok(moves.includes(move), `${level.name}: ${longName(move)} in ${position.fen()}`);
       else assert.equal(move, 0);
     }
   }
-  assert.equal(
-    think(new Position('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'), STRONGEST).move,
-    0,
-    'stalemate',
-  );
-  assert.equal(
-    longName(think(new Position('k7/8/8/8/8/8/1r6/K7 w - - 0 1'), STRONGEST).move),
-    'a1b2',
-  );
+  assert.equal(think(new Position('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'), STRONGEST).move, 0, 'stalemate');
+  assert.equal(longName(think(new Position('k7/8/8/8/8/8/1r6/K7 w - - 0 1'), STRONGEST).move), 'a1b2');
 });
 
 test('the weak levels overlook things like a beginner does, the strong ones donâ€™t', () => {
@@ -215,26 +180,13 @@ test('the weak levels overlook things like a beginner does, the strong ones donâ
   const fen = '3k4/ppp2ppp/8/3q4/8/8/PPP2PPP/3RK3 w - - 0 1';
   const missed = LEVELS.map((level) => {
     let count = 0;
-    for (let seed = 0; seed < 60; seed++)
-      if (
-        toOf(think(new Position(fen), { ...level, limit: 20 }, seed).move) !==
-        toOf(moveNamed(new Position(fen), 'd1d5')!)
-      )
-        count++;
+    for (let seed = 0; seed < 60; seed++) if (toOf(think(new Position(fen), { ...level, limit: 20 }, seed).move) !== toOf(moveNamed(new Position(fen), 'd1d5')!)) count++;
     return count;
   });
   assert.ok(missed[0] > 20 && missed[0] < 55, `the first level misses it ${missed[0]} times in 60`);
   assert.ok(missed[1] < missed[0]);
-  assert.deepEqual(
-    missed.slice(3),
-    LEVELS.slice(3).map(() => 0),
-  );
+  assert.deepEqual(missed.slice(3), LEVELS.slice(3).map(() => 0));
   // and it doesn't always play the same
-  const first = new Set(
-    Array.from(
-      { length: 30 },
-      (_, seed) => think(new Position(START), { ...LEVELS[0], limit: 20 }, seed).move,
-    ),
-  );
+  const first = new Set(Array.from({ length: 30 }, (_, seed) => think(new Position(START), { ...LEVELS[0], limit: 20 }, seed).move));
   assert.ok(first.size > 5);
 });

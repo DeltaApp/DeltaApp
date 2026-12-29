@@ -27,20 +27,7 @@
   import { webAddress } from '$lib/api/host';
   import { markRead } from '$lib/api/unread';
   import { deleteUser } from '$lib/api/user';
-  import {
-    AtSign,
-    Ban,
-    CheckCheck,
-    ClipboardPen,
-    Eye,
-    LockKeyhole,
-    Moon,
-    PencilOff,
-    Sun,
-    Trash2,
-    UserMinus,
-    UserX,
-  } from '@lucide/svelte';
+  import { AtSign, Ban, CheckCheck, ClipboardPen, Eye, LockKeyhole, Moon, PencilOff, Sun, Trash2, UserMinus, UserX } from '@lucide/svelte';
   import { goto } from '$app/navigation';
   import { appApi } from '$lib/dm/client';
   import { getProvider } from '$lib/dm/crypto';
@@ -152,9 +139,7 @@
     // set the clicked message
     ClickedMessage.set(message);
 
-    const userId = (e.target as Element | null)
-      ?.closest('[data-user-target]')
-      ?.getAttribute('data-user-target');
+    const userId = (e.target as Element | null)?.closest('[data-user-target]')?.getAttribute('data-user-target');
     kind = userId ? 'user' : 'message';
     ClickedUser = userId ? $messages.find((m) => m.author.id === userId)?.author : undefined;
 
@@ -191,8 +176,7 @@
     $menu.style.top = posY + 'px';
 
     // show menu
-    if (!$menu.contains(document.activeElement))
-      before = document.activeElement as HTMLElement | null;
+    if (!$menu.contains(document.activeElement)) before = document.activeElement as HTMLElement | null;
     opened.set(true);
     await tick();
     $menu.querySelector<HTMLElement>('[role=menuitem]')?.focus({ preventScroll: true });
@@ -240,10 +224,10 @@
           e?.body?.code
             ? `The message was not deleted. ${e.body.message}`
             : e?.status === 403 || e?.status === 401
-              ? 'You are not allowed to delete this message.'
-              : e?.status === 429
-                ? 'Too many tries. Wait a moment, then delete the message again.'
-                : 'The message was not deleted. Check your connection and try again.',
+            ? 'You are not allowed to delete this message.'
+            : e?.status === 429
+              ? 'Too many tries. Wait a moment, then delete the message again.'
+              : 'The message was not deleted. Check your connection and try again.',
         );
     }
     markDeleted(message.id);
@@ -253,52 +237,32 @@
   }
 
   async function read(channel: MenuChannel) {
-    if (!(await markRead([channel])))
-      tell('Could not mark it as read. Check your connection and try again.');
+    if (!(await markRead([channel]))) tell('Could not mark it as read. Check your connection and try again.');
   }
 
   // ---- encrypted direct messages: only where the keys can be kept (the app), never with yourself or a bot ----
   const canMessage = $derived(
-    getProvider().available &&
-      !!ClickedUser &&
-      ClickedUser.id !== $currentUser.id &&
-      !ClickedUser.bot &&
-      !ClickedUser.system,
+    getProvider().available && !!ClickedUser && ClickedUser.id !== $currentUser.id && !ClickedUser.bot && !ClickedUser.system,
   );
   async function messageUser() {
     if (!ClickedUser) return;
     const { id, domain } = ClickedUser;
     try {
-      const channel = await openWith(
-        appApi(() => null),
-        id,
-      );
+      const channel = await openWith(appApi(() => null), id);
       goto(`/dm/${channel}?with=${encodeURIComponent(id)}`);
     } catch (e: any) {
       // 403: no server in common, which is the rule for starting a DM
       const together = domain
         ? `You can only message people from ${domain} you share a server with. A server that everyone on ${domain} is in does not count.`
         : 'You can only message people you share a server with.';
-      tell(
-        e?.status === 403
-          ? together
-          : (e?.message ?? 'Could not open the conversation. Try again.'),
-      );
+      tell(e?.status === 403 ? together : (e?.message ?? 'Could not open the conversation. Try again.'));
     }
   }
 
   // ---- for the owner of the server: remove someone, or keep them out. Also the author of an old message, who may have left ----
   let takingOut = $state<{ user: MenuUser; guild: IGuild; block: boolean; member: boolean }>();
-  const isMember = $derived(
-    !!ClickedUser &&
-      ($members[guild.id]?.map((u) => u.id) ?? guild.members).includes(ClickedUser.id),
-  );
-  const canTakeOut = $derived(
-    guild.ownerId === $currentUser.id &&
-      !!ClickedUser &&
-      ClickedUser.id !== $currentUser.id &&
-      !ClickedUser.system,
-  );
+  const isMember = $derived(!!ClickedUser && ($members[guild.id]?.map((u) => u.id) ?? guild.members).includes(ClickedUser.id));
+  const canTakeOut = $derived(guild.ownerId === $currentUser.id && !!ClickedUser && ClickedUser.id !== $currentUser.id && !ClickedUser.system);
 
   function askTakeOut(block: boolean) {
     if (!ClickedUser) return;
@@ -316,11 +280,7 @@
   const isStaff = $derived(!!($currentUser.roles & Roles.STAFF));
   // other staff accounts are not offered for deletion, only regular users. An account on another server is not ours to delete
   const canDeleteUser = $derived(
-    isStaff &&
-      !!ClickedUser &&
-      !ClickedUser.domain &&
-      ClickedUser.id !== $currentUser.id &&
-      !(ClickedUser.roles & Roles.STAFF),
+    isStaff && !!ClickedUser && !ClickedUser.domain && ClickedUser.id !== $currentUser.id && !(ClickedUser.roles & Roles.STAFF),
   );
   const matches = $derived(!!target && typed === target.username);
 
@@ -344,9 +304,7 @@
       return;
     }
     const gone = target.id;
-    messages.update((all) =>
-      all.map((m) => (m.author.id === gone ? { ...m, author: { ...m.author, deleted: true } } : m)),
-    );
+    messages.update((all) => all.map((m) => (m.author.id === gone ? { ...m, author: { ...m.author, deleted: true } } : m)));
     userDialog?.close();
   }
 
@@ -370,9 +328,7 @@
   }}
 >
   <p class="dialog-text">
-    <span id="context-dialog-text" class="dialog-message"
-      >{$dialog?.dataset.message || 'Are you sure?'}</span
-    >
+    <span id="context-dialog-text" class="dialog-message">{$dialog?.dataset.message || 'Are you sure?'}</span>
     {#if $dialog?.dataset.note}
       <span class="dialog-note">{$dialog?.dataset.note}</span>
     {/if}
@@ -449,12 +405,16 @@
   role="menu"
   tabindex="-1"
   class="context-menu animation"
-  {onkeydown}
+  onkeydown={onkeydown}
 >
   {#if kind === 'user' && ClickedUser}
     <p class="menu-title"><UserName user={ClickedUser} /></p>
     {#if ClickedUser.domain}<p class="menu-note">From the Delta server {ClickedUser.domain}</p>{/if}
-    <button role="menuitem" class="item" onclick={() => copy(ClickedUser?.username ?? '')}>
+    <button
+      role="menuitem"
+      class="item"
+      onclick={() => copy(ClickedUser?.username ?? '')}
+    >
       <AtSign size={16} />
       <span>Copy username</span>
     </button>
@@ -465,7 +425,11 @@
       </button>
     {/if}
     {#if isStaff}
-      <button role="menuitem" class="item" onclick={() => copy(ClickedUser?.id ?? '')}>
+      <button
+        role="menuitem"
+        class="item"
+        onclick={() => copy(ClickedUser?.id ?? '')}
+      >
         <ClipboardPen size={16} />
         <span>Copy user ID (staff)</span>
       </button>
@@ -495,85 +459,80 @@
       <span>Mark as read</span>
     </button>
   {:else}
-    <!-- TODO: Move this into settings -->
+  <!-- TODO: Move this into settings -->
+  <button role="menuitem" onclick={() => theme.set($theme === 'dark' ? 'light' : 'dark')} class="item">
+    {#if $theme == 'light'}
+      <Moon size={16} />
+      <span>Dark mode</span>
+    {:else}
+      <Sun size={16} />
+      <span>Light mode</span>
+    {/if}
+  </button>
+  <button
+    role="menuitem"
+    class="item"
+    onclick={() =>
+      copy(
+        `${webAddress()}/channels/${$ClickedMessage!.guildId || '@me'}/${$ClickedMessage!.channelId}/${$ClickedMessage!.id}`,
+        'Message link copied to the clipboard.',
+      )}
+  >
+    <ClipboardPen size={16} />
+    <span>Copy message link</span>
+  </button>
+  {#if canDeleteMessages || $currentUser.roles & Roles.STAFF}
     <button
       role="menuitem"
-      onclick={() => theme.set($theme === 'dark' ? 'light' : 'dark')}
-      class="item"
+      class="item danger"
+      data-dialog
+      onclick={(e) => {
+        if (e.shiftKey) return remove($ClickedMessage!);
+        if (!$dialog) return;
+        $dialog.dataset.toggle = 'delete';
+        $dialog.dataset.message = 'Delete this message?';
+        // staff only take it off their own Delta server when it was written on another one
+        $dialog.dataset.note =
+          canDeleteMessages || !guild.domain
+            ? 'It disappears for everyone. This cannot be undone.'
+            : `It disappears for everyone on this Delta server, but not on ${guild.domain}. This cannot be undone.`;
+        if (matchMedia('(hover: hover)').matches) $dialog.dataset.note += '\nHold Shift and choose Delete message to skip this question.';
+        $dialog.dataset.action = 'delete';
+        openDialog();
+      }}
     >
-      {#if $theme == 'light'}
-        <Moon size={16} />
-        <span>Dark mode</span>
-      {:else}
-        <Sun size={16} />
-        <span>Light mode</span>
-      {/if}
+      <Trash2 size={16} />
+      <span>
+        Delete message {!canDeleteMessages && $currentUser.roles & Roles.STAFF ? '(staff)' : ''}
+      </span>
     </button>
-    <button
-      role="menuitem"
-      class="item"
-      onclick={() =>
-        copy(
-          `${webAddress()}/channels/${$ClickedMessage!.guildId || '@me'}/${$ClickedMessage!.channelId}/${$ClickedMessage!.id}`,
-          'Message link copied to the clipboard.',
-        )}
-    >
-      <ClipboardPen size={16} />
-      <span>Copy message link</span>
-    </button>
-    {#if canDeleteMessages || $currentUser.roles & Roles.STAFF}
-      <button
-        role="menuitem"
-        class="item danger"
-        data-dialog
-        onclick={(e) => {
-          if (e.shiftKey) return remove($ClickedMessage!);
-          if (!$dialog) return;
-          $dialog.dataset.toggle = 'delete';
-          $dialog.dataset.message = 'Delete this message?';
-          // staff only take it off their own Delta server when it was written on another one
-          $dialog.dataset.note =
-            canDeleteMessages || !guild.domain
-              ? 'It disappears for everyone. This cannot be undone.'
-              : `It disappears for everyone on this Delta server, but not on ${guild.domain}. This cannot be undone.`;
-          if (matchMedia('(hover: hover)').matches)
-            $dialog.dataset.note += '\nHold Shift and choose Delete message to skip this question.';
-          $dialog.dataset.action = 'delete';
-          openDialog();
-        }}
-      >
-        <Trash2 size={16} />
-        <span>
-          Delete message {!canDeleteMessages && $currentUser.roles & Roles.STAFF ? '(staff)' : ''}
-        </span>
-      </button>
-    {/if}
-    {#if $currentUser.roles & Roles.STAFF}
-      <button
-        role="menuitem"
-        class="item"
-        onclick={() => {
-          if (!$dialog) return;
-          $dialog.dataset.toggle = 'view';
-          $dialog.dataset.message = $ClickedMessage?.content || 'This message has no text.';
-          $dialog.dataset.buttons = 'false';
-          openDialog();
-        }}
-      >
-        <Eye size={16} />
-        <span>See raw content</span>
-      </button>
-    {/if}
+  {/if}
+  {#if $currentUser.roles & Roles.STAFF}
     <button
       role="menuitem"
       class="item"
       onclick={() => {
-        canOpenNative.set(true);
+        if (!$dialog) return;
+        $dialog.dataset.toggle = 'view';
+        $dialog.dataset.message = $ClickedMessage?.content || 'This message has no text.';
+        $dialog.dataset.buttons = 'false';
+        openDialog();
       }}
     >
-      <PencilOff size={16} />
-      <span>Use the menu of the browser</span>
+      <Eye size={16} />
+      <span>See raw content</span>
     </button>
+  {/if}
+  <button
+    role="menuitem"
+    class="item"
+    onclick={() => {
+      canOpenNative.set(true);
+    }}
+  >
+    <PencilOff size={16} />
+    <span>Use the menu of the browser</span>
+  </button>
   {/if}
 </div>
 

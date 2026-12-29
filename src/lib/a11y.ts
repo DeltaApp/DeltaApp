@@ -18,8 +18,7 @@ export function announce(text: string) {
 }
 
 /** How a script scrolls: the rule for less motion in app.scss does not reach that. */
-export const smoothly = (): ScrollBehavior =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+export const smoothly = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
 
 /**
  * The text of a message where it is not drawn: nobody has asked for what is in a spoiler there. Which `||` belong together

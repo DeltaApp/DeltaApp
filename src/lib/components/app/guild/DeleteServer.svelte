@@ -28,25 +28,15 @@
   {#snippet children(close)}
     <form onsubmit={(e) => confirm(e, close)}>
       <p>
-        The server disappears for everyone in it, with all its channels and messages. This cannot be
-        undone. Its data is deleted for good after 90 days. Messages that were reported stay with
-        staff until the report is closed.
+        The server disappears for everyone in it, with all its channels and messages. This cannot be undone. Its data is deleted for good
+        after 90 days. Messages that were reported stay with staff until the report is closed.
       </p>
       <label for="delete-server-confirm">Type <strong>{guild.name}</strong> to confirm</label>
-      <input
-        id="delete-server-confirm"
-        type="text"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        bind:value={typed}
-      />
+      <input id="delete-server-confirm" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" bind:value={typed} />
       {#if error}<p class="form-error" role="alert">{error}</p>{/if}
       <div class="acts">
         <button type="button" class="plain" onclick={close}>Cancel</button>
-        <button type="submit" class="go" disabled={!matches} aria-disabled={deleting}
-          >{deleting ? 'Deleting…' : 'Delete server'}</button
-        >
+        <button type="submit" class="go" disabled={!matches} aria-disabled={deleting}>{deleting ? 'Deleting…' : 'Delete server'}</button>
       </div>
     </form>
   {/snippet}

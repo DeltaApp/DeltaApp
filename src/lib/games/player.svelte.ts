@@ -63,9 +63,7 @@ export function summary(id: GameId) {
 /** Every best score on this device that has a board, for the leaderboard. Reactive. */
 export const allBests = () =>
   games.flatMap(({ id, boards }) =>
-    Object.entries(summary(id).bests).flatMap(([board, score]) =>
-      Object.hasOwn(boards, board) ? { game: id, board, score } : [],
-    ),
+    Object.entries(summary(id).bests).flatMap(([board, score]) => (Object.hasOwn(boards, board) ? { game: id, board, score } : [])),
   );
 /** Another tab went on with this game or deleted it, so it was closed here. Reactive. */
 export const isElsewhere = (id: GameId) => status.elsewhere === id;
@@ -107,8 +105,7 @@ export function open(next: Game) {
   host = document.createElement('div');
   host.className = 'games game-host';
   // the chat jumps to its message box on any letter, and its lists follow swipes, wherever they happen
-  for (const type of ['keydown', 'touchstart'])
-    host.addEventListener(type, (e) => e.stopPropagation());
+  for (const type of ['keydown', 'touchstart']) host.addEventListener(type, (e) => e.stopPropagation());
   // Svelte listens on the element it mounts into, so this has to be one further in: it hears an event before that is stopped
   const target = host.appendChild(document.createElement('div'));
   target.style.display = 'contents';
@@ -182,8 +179,7 @@ export function seat(el: HTMLElement) {
 /** Gives the keys to the game. `take`: also when something else has the focus. */
 export function focusGame(take = true) {
   const doc = host?.ownerDocument;
-  if (!doc || (!take && doc.activeElement !== doc.body && !host!.contains(doc.activeElement)))
-    return;
+  if (!doc || (!take && doc.activeElement !== doc.body && !host!.contains(doc.activeElement))) return;
   const keys = host!.querySelector<HTMLElement>('[data-keys]');
   (keys?.querySelector<HTMLElement>('[data-first]') ?? keys)?.focus({ preventScroll: true });
 }
@@ -229,12 +225,7 @@ export function fromPip() {
   if (!pip) return;
   const win = pip;
   pip = undefined;
-  if (host)
-    moveTo(
-      page.route.id === '/games' && page.url.searchParams.get('play') === playing.id
-        ? 'page'
-        : 'window',
-    );
+  if (host) moveTo(page.route.id === '/games' && page.url.searchParams.get('play') === playing.id ? 'page' : 'window');
   win.close();
 }
 
@@ -242,11 +233,8 @@ export function fromPip() {
 
 const outside = (t: unknown) => !host?.contains(t as Node | null);
 const writes = (t: unknown) =>
-  t instanceof HTMLElement &&
-  outside(t) &&
-  (t.isContentEditable || t.matches('textarea, input:not([type=checkbox], [type=radio])'));
-const lookForDialogs = () =>
-  (status.modal = [...document.querySelectorAll('dialog:modal')].some(outside));
+  t instanceof HTMLElement && outside(t) && (t.isContentEditable || t.matches('textarea, input:not([type=checkbox], [type=radio])'));
+const lookForDialogs = () => (status.modal = [...document.querySelectorAll('dialog:modal')].some(outside));
 
 /**
  * Notices when the person turns to something else in this window, and when they come back to the game. With Svelte's own
@@ -280,11 +268,7 @@ function watch() {
     flushSync();
     store.flush();
   };
-  document.addEventListener(
-    'visibilitychange',
-    () => ((status.hidden = document.hidden), settle()),
-    { signal },
-  );
+  document.addEventListener('visibilitychange', () => ((status.hidden = document.hidden), settle()), { signal });
   window.addEventListener('pagehide', () => ((status.seated = false), settle()), { signal });
   window.addEventListener('pageshow', () => (status.seated = !!host?.isConnected), { signal });
   // two tabs with the same game would overwrite each other's save, and one of them would bring back what the other deleted

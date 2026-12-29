@@ -19,8 +19,7 @@ import { WebSocketOP } from '../types/values';
  * 'open': the server has joined our channels and pushes what is sent there. 'joining': connected as well, but it has not
  * answered yet for channels that were added; 'open' is said again when it has.
  */
-export type RealtimeState =
-  'connecting' | 'open' | 'joining' | 'closed' | 'unauthorized' | 'revoked';
+export type RealtimeState = 'connecting' | 'open' | 'joining' | 'closed' | 'unauthorized' | 'revoked';
 export type RealtimeMessage = { op: number; d: any };
 
 export interface RealtimeOptions {
@@ -104,11 +103,7 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
     socket.onopen = () => {
       const id = o.deviceId?.() ?? null;
       identifiedAs = id === refusedDevice ? null : id;
-      send(WebSocketOP.IDENTIFY, {
-        type: 'Bearer',
-        token,
-        ...(identifiedAs ? { deviceId: identifiedAs } : {}),
-      });
+      send(WebSocketOP.IDENTIFY, { type: 'Bearer', token, ...(identifiedAs ? { deviceId: identifiedAs } : {}) });
       told = true;
       joined.clear();
       unanswered = 0;
@@ -133,8 +128,7 @@ export function connectRealtime(o: RealtimeOptions): Realtime {
         return;
       }
       // we can have been out of it for a moment, which ended our JOINs there
-      if (msg.op === WebSocketOP.GUILD_CREATE)
-        for (const c of Array.isArray(msg.d?.channels) ? msg.d.channels : []) joined.delete(c?.id);
+      if (msg.op === WebSocketOP.GUILD_CREATE) for (const c of Array.isArray(msg.d?.channels) ? msg.d.channels : []) joined.delete(c?.id);
       if (ready) o.onEvent(msg);
       if (msg.op === WebSocketOP.GUILD_CREATE) sync(o.channels());
     };

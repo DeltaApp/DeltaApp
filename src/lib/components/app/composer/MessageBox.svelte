@@ -50,13 +50,7 @@
   async function updateSuggest() {
     const sel = window.getSelection();
     const node = sel?.anchorNode;
-    if (
-      !sel ||
-      !sel.isCollapsed ||
-      !node ||
-      node.nodeType !== Node.TEXT_NODE ||
-      !$chatBox?.contains(node)
-    ) {
+    if (!sel || !sel.isCollapsed || !node || node.nodeType !== Node.TEXT_NODE || !$chatBox?.contains(node)) {
       sug = undefined;
       return;
     }
@@ -71,13 +65,7 @@
     const items = suggestEmoji(catalog, m[2]);
     const start = upto.length - m[2].length - 1;
     sug = items.length
-      ? {
-          items,
-          index: Math.min(sug?.index ?? 0, items.length - 1),
-          node: node as Text,
-          start,
-          end: upto.length,
-        }
+      ? { items, index: Math.min(sug?.index ?? 0, items.length - 1), node: node as Text, start, end: upto.length }
       : undefined;
   }
 
@@ -104,9 +92,7 @@
     // remember the caret: opening the picker moves focus away from the input
     const sel = window.getSelection();
     saved =
-      sel && sel.rangeCount && $chatBox?.contains(sel.anchorNode)
-        ? sel.getRangeAt(0).cloneRange()
-        : null;
+      sel && sel.rangeCount && $chatBox?.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
     panel = which;
   }
 
@@ -165,17 +151,17 @@
     <Smile size={20} style="pointer-events: none" />
   </button>
   {#if $serverInfo.gif.enabled}
-    <button
-      type="button"
-      title="Search GIFs"
-      class={['tool', { on: panel === 'gif' }]}
-      aria-label="GIFs"
-      aria-haspopup="dialog"
-      aria-expanded={panel === 'gif'}
-      onclick={() => toggle('gif')}
-    >
-      <span class="gif-tag">GIF</span>
-    </button>
+  <button
+    type="button"
+    title="Search GIFs"
+    class={['tool', { on: panel === 'gif' }]}
+    aria-label="GIFs"
+    aria-haspopup="dialog"
+    aria-expanded={panel === 'gif'}
+    onclick={() => toggle('gif')}
+  >
+    <span class="gif-tag">GIF</span>
+  </button>
   {/if}
   <Outbox {channelId} />
   {#if sug}

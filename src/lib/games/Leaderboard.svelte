@@ -77,25 +77,15 @@
       <span>
         Show my best scores here
         <small>
-          Your name and the best of what you score from now on are then shown to everyone who is
-          signed in to {$serverInfo.name}. Switched off, nothing is sent, and your scores are
-          deleted there.
+          Your name and the best of what you score from now on are then shown to everyone who is signed in to {$serverInfo.name}.
+          Switched off, nothing is sent, and your scores are deleted there.
         </small>
       </span>
     </label>
     {#if on && bests().length}
       <div class="add">
-        <button
-          type="button"
-          class="g-btn"
-          disabled={busy}
-          aria-describedby="add-what"
-          onclick={add}>Add the best scores from this device</button
-        >
-        <p id="add-what">
-          Only if all of them are yours: a score that somebody else reached here would be shown
-          under your name.
-        </p>
+        <button type="button" class="g-btn" disabled={busy} aria-describedby="add-what" onclick={add}>Add the best scores from this device</button>
+        <p id="add-what">Only if all of them are yours: a score that somebody else reached here would be shown under your name.</p>
         <p role="status">{added ? 'Your best scores are added.' : ''}</p>
       </div>
     {/if}
@@ -130,9 +120,7 @@
       {/if}
       {#if list?.me}<p>You are number {list.me.rank} with {scoreText(list.me.score, unit)}.</p>{/if}
     {:catch e}
-      <p class="oops" role="alert">
-        {e.message} <button type="button" class="btn-link" onclick={load}>Try again</button>
-      </p>
+      <p class="oops" role="alert">{e.message} <button type="button" class="btn-link" onclick={load}>Try again</button></p>
     {/await}
     <p>The games run on everyone's own device, so nobody can check these scores.</p>
   </section>

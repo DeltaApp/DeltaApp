@@ -68,9 +68,7 @@
           aria-describedby="invite-hint"
           required
         />
-        <small id="invite-hint"
-          >From your invite. Without one, ask whoever runs {$serverInfo.name}.</small
-        >
+        <small id="invite-hint">From your invite. Without one, ask whoever runs {$serverInfo.name}.</small>
       </div>
     {/if}
     <div class="field">
@@ -92,8 +90,7 @@
         required
       />
       <small id="username-hint"
-        >Letters, numbers, dot, dash and underscore. 3 to 32 characters, starting with a letter or
-        number.</small
+        >Letters, numbers, dot, dash and underscore. 3 to 32 characters, starting with a letter or number.</small
       >
     </div>
     <div class="field">

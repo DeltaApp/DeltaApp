@@ -54,8 +54,7 @@ export const DEFAULTS: Record<ThemeName, Required<Colors>> =
         light: { background: '#eceef1', surface: '#ffffff', text: '#1a1c21', accent: '#c23d00' },
       };
 
-export const isHex = (v: unknown): v is string =>
-  typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+export const isHex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -90,22 +89,17 @@ export function varsFor(colors: Colors | undefined): Record<string, string> {
     out['--accent-text'] = accent;
     out['--link-color'] = accent;
     out['--link-hover'] = `color-mix(in oklab, ${accent} 70%, var(--text-color))`;
-    out['--accent-ink'] =
-      contrast(accent, '#ffffff') >= contrast(accent, '#160b04') ? '#ffffff' : '#160b04';
+    out['--accent-ink'] = contrast(accent, '#ffffff') >= contrast(accent, '#160b04') ? '#ffffff' : '#160b04';
   }
   return out;
 }
 
 /** Warnings worth showing next to the editor. */
 export function warnings(colors: Colors | undefined, theme: ThemeName): string[] {
-  const c = {
-    ...DEFAULTS[theme],
-    ...Object.fromEntries(Object.entries(colors ?? {}).filter(([, v]) => isHex(v))),
-  };
+  const c = { ...DEFAULTS[theme], ...Object.fromEntries(Object.entries(colors ?? {}).filter(([, v]) => isHex(v))) };
   const out: string[] = [];
   if (contrast(c.text, c.background) < 4.5) out.push('Text is hard to read on this background.');
-  if (contrast(c.accent, c.background) < 3)
-    out.push('The accent is hard to see on this background.');
+  if (contrast(c.accent, c.background) < 3) out.push('The accent is hard to see on this background.');
   return out;
 }
 
@@ -113,15 +107,13 @@ let applied: string[] = [];
 
 /** Put a theme's palette (and any legacy `css` overrides) on <body>, removing what it set before. */
 export function applyAppearance(
-  settings:
-    { colors?: Partial<Record<ThemeName, Colors>>; css?: Record<string, string> } | undefined,
+  settings: { colors?: Partial<Record<ThemeName, Colors>>; css?: Record<string, string> } | undefined,
   theme: ThemeName,
   el: HTMLElement = document.body,
 ) {
   for (const key of applied) el.style.removeProperty(key);
   // earlier builds wrote the legacy overrides on <html>
-  for (const key of Object.keys(settings?.css ?? {}))
-    document.documentElement.style.removeProperty(key);
+  for (const key of Object.keys(settings?.css ?? {})) document.documentElement.style.removeProperty(key);
   const vars = { ...(settings?.css ?? {}), ...varsFor(settings?.colors?.[theme]) };
   // pink has fixed colours here; `initial` makes them follow one's own background and panels, like in the other palette
   if (vars['--background-color']) vars['--servers-ground'] = 'initial';

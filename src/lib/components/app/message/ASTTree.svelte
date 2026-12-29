@@ -12,8 +12,7 @@
   const { parse }: { parse: { type: string } & Record<string, unknown> } = $props();
 
   const here = () => (typeof location === 'undefined' ? 'http://localhost/' : location.href);
-  const target = (raw: string) =>
-    linkTarget(raw, here(), getServer() === OFFICIAL_SERVER ? DELTA_SITES : []);
+  const target = (raw: string) => linkTarget(raw, here(), getServer() === OFFICIAL_SERVER ? DELTA_SITES : []);
   const link = $derived(
     parse.type === 'url' || parse.type === 'autolink' ? target(String(parse.target)) : undefined,
   );
@@ -28,8 +27,7 @@
     const link = target(event.currentTarget.href);
     if (!link) return;
     // What is no page of the app, such as a file next to it, opens beside the chat like any other site.
-    if (link.path)
-      goto(link.path).catch(() => window.open(link.href, '_blank', 'noopener,noreferrer'));
+    if (link.path) goto(link.path).catch(() => window.open(link.href, '_blank', 'noopener,noreferrer'));
     else if (isTauri()) openUrl(link.href);
     else window.open(link.href, '_blank', 'noopener,noreferrer');
   }
@@ -116,14 +114,7 @@
       {@render inner()}
     </span>
   {:else}
-    <span
-      class="spoiler"
-      role="button"
-      tabindex="0"
-      aria-label="Spoiler, press to reveal"
-      onclick={reveal}
-      onkeydown={reveal}
-    >
+    <span class="spoiler" role="button" tabindex="0" aria-label="Spoiler, press to reveal" onclick={reveal} onkeydown={reveal}>
       <!-- a tap that is meant to show it must not open a link in it, nor may the keyboard or a screen reader get there before -->
       <span inert>{@render inner()}</span>
     </span>

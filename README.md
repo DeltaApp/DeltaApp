@@ -61,31 +61,31 @@ pnpm tauri build    # the desktop app
 
 ## Where things are
 
-| Folder                  | What is in it                                                                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/routes/`           | the pages                                                                                                                                               |
-| `src/lib/`              | everything the pages use: `api/` (requests, session, socket), `dm/` (encrypted messages), `components/`, `games/`, `native/` (what only the app can do) |
-| `src-tauri/`            | the Rust side of the app                                                                                                                                |
-| `plugins/delta-signal/` | encryption with libsignal, and the encrypted store                                                                                                      |
-| `static/`               | files that are served as they are                                                                                                                       |
-| `tests/`                | unit tests, `e2e/` in a browser, `games/`, `escape/` in the real app                                                                                    |
-| `docs/`                 | see below                                                                                                                                               |
+| Folder | What is in it |
+| --- | --- |
+| `src/routes/` | the pages |
+| `src/lib/` | everything the pages use: `api/` (requests, session, socket), `dm/` (encrypted messages), `components/`, `games/`, `native/` (what only the app can do) |
+| `src-tauri/` | the Rust side of the app |
+| `plugins/delta-signal/` | encryption with libsignal, and the encrypted store |
+| `static/` | files that are served as they are |
+| `tests/` | unit tests, `e2e/` in a browser, `games/`, `escape/` in the real app |
+| `docs/` | see below |
 
 ## Read more
 
-|                                                                                      |                                                                                                        |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)                                         | sessions, unread messages, sending, servers and members, the API reference                             |
-| [docs/DIRECT_MESSAGES.md](docs/DIRECT_MESSAGES.md)                                   | how direct messages are encrypted, stored and tested                                                   |
-| [docs/SERVERS.md](docs/SERVERS.md)                                                   | choosing servers, hosting the web app, what a server can tell the app, servers that talk to each other |
-| [docs/BUILDING.md](docs/BUILDING.md)                                                 | building the apps, also as your own                                                                    |
-| [docs/RELEASING.md](docs/RELEASING.md)                                               | releases, updates and the keys for them                                                                |
-| [docs/GAMES.md](docs/GAMES.md)                                                       | the games                                                                                              |
-| [docs/METRICS.md](docs/METRICS.md)                                                   | Prometheus metrics of the app, off by default                                                          |
-| [docs/AUTH_CLIENTS.md](docs/AUTH_CLIENTS.md), [docs/openapi.yaml](docs/openapi.yaml) | the server's contract, copied from DeltaGO                                                             |
-| [SECURITY.md](SECURITY.md)                                                           | what is protected, how, and what isn't                                                                 |
-| [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md)                                     | who it is for, and how it looks                                                                        |
-| [AGENTS.md](AGENTS.md)                                                               | the handbook for coding agents                                                                         |
+| | |
+| --- | --- |
+| [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) | sessions, unread messages, sending, servers and members, the API reference |
+| [docs/DIRECT_MESSAGES.md](docs/DIRECT_MESSAGES.md) | how direct messages are encrypted, stored and tested |
+| [docs/SERVERS.md](docs/SERVERS.md) | choosing servers, hosting the web app, what a server can tell the app, servers that talk to each other |
+| [docs/BUILDING.md](docs/BUILDING.md) | building the apps, also as your own |
+| [docs/RELEASING.md](docs/RELEASING.md) | releases, updates and the keys for them |
+| [docs/GAMES.md](docs/GAMES.md) | the games |
+| [docs/METRICS.md](docs/METRICS.md) | Prometheus metrics of the app, off by default |
+| [docs/AUTH_CLIENTS.md](docs/AUTH_CLIENTS.md), [docs/openapi.yaml](docs/openapi.yaml) | the server's contract, copied from DeltaGO |
+| [SECURITY.md](SECURITY.md) | what is protected, how, and what isn't |
+| [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | who it is for, and how it looks |
+| [AGENTS.md](AGENTS.md) | the handbook for coding agents |
 
 ## Licence
 

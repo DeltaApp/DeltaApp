@@ -18,9 +18,7 @@
 {#if tooLong}
   <span class="count over tnum">{over} {over === 1 ? 'character' : 'characters'} too many</span>
 {:else if length >= MAX_MESSAGE * 0.9}
-  <span class="count tnum" aria-label={`${length} of ${MAX_MESSAGE} characters`}
-    >{length}/{MAX_MESSAGE}</span
-  >
+  <span class="count tnum" aria-label={`${length} of ${MAX_MESSAGE} characters`}>{length}/{MAX_MESSAGE}</span>
 {/if}
 
 <style>

@@ -4,25 +4,7 @@
   import { prefersReducedMotion } from 'svelte/motion';
   import type { GameApi } from '../types';
   import { berry, dots, head, moth, thorns, tongue } from './art';
-  import {
-    BONUS_POINTS,
-    BONUS_STEPS,
-    type Dir,
-    DOWN,
-    EDGES,
-    LEFT,
-    newGame,
-    next,
-    readSave,
-    RIGHT,
-    score,
-    SIZE,
-    SPEEDS,
-    step,
-    stepMs,
-    turn,
-    UP,
-  } from './rules';
+  import { BONUS_POINTS, BONUS_STEPS, type Dir, DOWN, EDGES, LEFT, newGame, next, readSave, RIGHT, score, SIZE, SPEEDS, step, stepMs, turn, UP } from './rules';
   import { trace } from './shape';
 
   let { api }: { api: GameApi } = $props();
@@ -30,14 +12,8 @@
   const SPEED_NAMES = { slow: 'Slow', normal: 'Normal', fast: 'Fast' };
   const EDGE_NAMES = { walls: 'Walls', open: 'Open' };
   const KEYS: Record<string, Dir> = {
-    ArrowUp: UP,
-    ArrowRight: RIGHT,
-    ArrowDown: DOWN,
-    ArrowLeft: LEFT,
-    KeyW: UP,
-    KeyD: RIGHT,
-    KeyS: DOWN,
-    KeyA: LEFT,
+    ArrowUp: UP, ArrowRight: RIGHT, ArrowDown: DOWN, ArrowLeft: LEFT,
+    KeyW: UP, KeyD: RIGHT, KeyS: DOWN, KeyA: LEFT,
   };
   const COUNT_MS = 600;
   /** pixels a finger moves before it is a turn */
@@ -60,9 +36,7 @@
    * menu: before the first game. count: 3, 2, 1. rest: paused by the person. away: paused because the game is out of sight
    * or has lost the focus, goes on when it is back. The snake only moves in `run`, and only with the focus, as no key would reach it.
    */
-  let phase = $state<'menu' | 'count' | 'run' | 'rest' | 'away' | 'over'>(
-    saved.game ? 'rest' : 'menu',
-  );
+  let phase = $state<'menu' | 'count' | 'run' | 'rest' | 'away' | 'over'>(saved.game ? 'rest' : 'menu');
   let count = $state(3);
   let fresh = $state(false); // the last game was a new best
   let said = $state('');
@@ -145,8 +119,7 @@
   function steer(dir: Dir) {
     game = turn(game, dir);
     // out of the last moment in front of a wall at once
-    if (phase === 'run' && game.state === 'held' && step(game).state === 'playing')
-      since = stepMs(game);
+    if (phase === 'run' && game.state === 'held' && step(game).state === 'playing') since = stepMs(game);
   }
 
   $effect(() => {
@@ -196,8 +169,7 @@
   }
   function focused(e: FocusEvent) {
     // the buttons of the card say themselves how it goes on
-    if (phase === 'away' && !api.paused && !(e.target as Element).closest('.g-veil'))
-      phase = 'count';
+    if (phase === 'away' && !api.paused && !(e.target as Element).closest('.g-veil')) phase = 'count';
   }
 
   function key(e: KeyboardEvent) {
@@ -228,11 +200,7 @@
   }
   function onPad(e: PointerEvent, pad: Element) {
     const r = pad.getBoundingClientRect();
-    const dir = way(
-      e.clientX - r.left - r.width / 2,
-      e.clientY - r.top - r.height / 2,
-      r.width / 12,
-    );
+    const dir = way(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, r.width / 12);
     if (dir === undefined || dir === thumb) return;
     thumb = dir;
     steer(dir);
@@ -259,41 +227,26 @@
     if (!live || e.pointerId !== from?.id) return;
     const pad = (e.target as Element).closest('.pad');
     if (pad) return onPad(e, pad);
-    const dir =
-      e.pointerType === 'mouse' ? undefined : way(e.clientX - from.x, e.clientY - from.y, SWIPE);
+    const dir = e.pointerType === 'mouse' ? undefined : way(e.clientX - from.x, e.clientY - from.y, SWIPE);
     if (dir === undefined) return;
     from = { id: e.pointerId, x: e.clientX, y: e.clientY, turned: true };
     steer(dir);
   }
   function up(e: PointerEvent) {
     if (e.pointerId !== from?.id) return;
-    const tap =
-      e.type === 'pointerup' && e.pointerType !== 'mouse' && !from.turned && thumb === undefined;
+    const tap = e.type === 'pointerup' && e.pointerType !== 'mouse' && !from.turned && thumb === undefined;
     from = undefined;
     thumb = undefined;
     if (tap && live) towards(e);
   }
 </script>
 
-{#snippet choice(
-  name: string,
-  label: string,
-  options: readonly string[],
-  names: Record<string, string>,
-  value: string,
-  set: (v: string) => void,
-)}
+{#snippet choice(name: string, label: string, options: readonly string[], names: Record<string, string>, value: string, set: (v: string) => void)}
   <fieldset class="choice">
     <legend>{label}</legend>
     {#each options as option (option)}
       <label class={{ chosen: value === option }}>
-        <input
-          type="radio"
-          {name}
-          value={option}
-          checked={value === option}
-          onchange={() => (set(option), keep())}
-        />
+        <input type="radio" {name} value={option} checked={value === option} onchange={() => (set(option), keep())} />
         {names[option]}
       </label>
     {/each}
@@ -303,13 +256,7 @@
 {#snippet lines(cls: string, less: number)}
   {#each TAIL as { from, width, dash } (from)}
     {#each shape.lines as line, i (i)}
-      <path
-        class={cls}
-        d={line.d}
-        stroke-width={(width - less) / PX}
-        stroke-dasharray={dash}
-        stroke-dashoffset={line.start - from}
-      />
+      <path class={cls} d={line.d} stroke-width={(width - less) / PX} stroke-dasharray={dash} stroke-dashoffset={line.start - from} />
     {/each}
   {/each}
 {/snippet}
@@ -332,35 +279,17 @@
 >
   <div class="hud">
     <p><small>Score</small><b class="tnum">{points}</b></p>
-    <p class={{ gold: points > best }}>
-      <small>Best</small><b class="tnum">{Math.max(best, points)}</b>
-    </p>
-    <button type="button" class="g-btn" aria-label="Pause" disabled={!live} onclick={pause}
-      ><Pause size={16} aria-hidden="true" /></button
-    >
+    <p class={{ gold: points > best }}><small>Best</small><b class="tnum">{Math.max(best, points)}</b></p>
+    <button type="button" class="g-btn" aria-label="Pause" disabled={!live} onclick={pause}><Pause size={16} aria-hidden="true" /></button>
   </div>
 
-  <div
-    class={['board', game.edges, game.state]}
-    style:--border={game.edges === 'open' ? dots : thorns.join()}
-    aria-hidden="true"
-  >
+  <div class={['board', game.edges, game.state]} style:--border={game.edges === 'open' ? dots : thorns.join()} aria-hidden="true">
     <div class="field" bind:this={field}>
-      <div
-        class="light"
-        style:left="{((x(game.snake[0]) + 0.5) / SIZE) * 100}%"
-        style:top="{((y(game.snake[0]) + 0.5) / SIZE) * 100}%"
-      ></div>
+      <div class="light" style:left="{((x(game.snake[0]) + 0.5) / SIZE) * 100}%" style:top="{((y(game.snake[0]) + 0.5) / SIZE) * 100}%"></div>
 
       {#if game.food >= 0}
         {#key game.food}
-          <div
-            class="berry"
-            style:left="{(x(game.food) / SIZE) * 100}%"
-            style:top="{(y(game.food) / SIZE) * 100}%"
-          >
-            <i style:background-image={berry}></i>
-          </div>
+          <div class="berry" style:left="{(x(game.food) / SIZE) * 100}%" style:top="{(y(game.food) / SIZE) * 100}%"><i style:background-image={berry}></i></div>
         {/key}
       {/if}
       {#if game.bonus}
@@ -397,11 +326,7 @@
 
       {#if burst && !prefersReducedMotion.current}
         {#key burst}
-          <div
-            class={['burst', { gold: burst.bonus }]}
-            style:left="{((x(burst.cell) + 0.5) / SIZE) * 100}%"
-            style:top="{((y(burst.cell) + 0.5) / SIZE) * 100}%"
-          >
+          <div class={['burst', { gold: burst.bonus }]} style:left="{((x(burst.cell) + 0.5) / SIZE) * 100}%" style:top="{((y(burst.cell) + 0.5) / SIZE) * 100}%">
             {#each { length: 8 } as _, i (i)}<i style:rotate="{i * 45}deg"></i>{/each}
             {#if burst.bonus}<b>+{BONUS_POINTS}</b>{/if}
           </div>
@@ -416,12 +341,7 @@
   <div class="pad">
     {#each PAD as { dir, name, Icon } (dir)}
       <!-- a click without a pointer comes from the keyboard or a screen reader -->
-      <button
-        type="button"
-        class={['g-btn', name.toLowerCase(), { pressed: thumb === dir }]}
-        aria-label={name}
-        onclick={(e) => live && !e.detail && steer(dir)}
-      >
+      <button type="button" class={['g-btn', name.toLowerCase(), { pressed: thumb === dir }]} aria-label={name} onclick={(e) => live && !e.detail && steer(dir)}>
         <Icon size={22} aria-hidden="true" />
       </button>
     {/each}
@@ -443,31 +363,12 @@
         {:else}
           <h2>{game.state === 'won' ? 'You filled the whole field' : 'Game over'}</h2>
           <p>
-            {#if game.state === 'lost'}{next(game.snake[0], game.turns[0] ?? game.dir, game.edges) <
-              0
-                ? 'You ran into the thorns.'
-                : 'You bit yourself.'}{/if}
-            <strong class={{ gold: fresh }}
-              >{points} {points === 1 ? 'point' : 'points'}{fresh ? ', a new best' : ''}</strong
-            >
+            {#if game.state === 'lost'}{next(game.snake[0], game.turns[0] ?? game.dir, game.edges) < 0 ? 'You ran into the thorns.' : 'You bit yourself.'}{/if}
+            <strong class={{ gold: fresh }}>{points} {points === 1 ? 'point' : 'points'}{fresh ? ', a new best' : ''}</strong>
           </p>
         {/if}
-        {@render choice(
-          'speed',
-          'Speed',
-          SPEEDS,
-          SPEED_NAMES,
-          speed,
-          (v) => (speed = v as typeof speed),
-        )}
-        {@render choice(
-          'edges',
-          'Edges',
-          EDGES,
-          EDGE_NAMES,
-          edges,
-          (v) => (edges = v as typeof edges),
-        )}
+        {@render choice('speed', 'Speed', SPEEDS, SPEED_NAMES, speed, (v) => (speed = v as typeof speed))}
+        {@render choice('edges', 'Edges', EDGES, EDGE_NAMES, edges, (v) => (edges = v as typeof edges))}
         <button class="btn-primary">{phase === 'menu' ? 'Play' : 'Play again'}</button>
         <p>Best here: {api.best(chosen) ?? 0}</p>
       </form>
@@ -573,15 +474,9 @@
   /* above, on the left, below, on the right */
   .walls {
     background-image: var(--border);
-    background-position:
-      top left,
-      top left,
-      bottom left,
-      top right;
+    background-position: top left, top left, bottom left, top right;
     background-repeat: repeat-x, repeat-y;
-    background-size:
-      var(--cell) calc(var(--cell) / 2),
-      calc(var(--cell) / 2) var(--cell);
+    background-size: var(--cell) calc(var(--cell) / 2), calc(var(--cell) / 2) var(--cell);
   }
   .open {
     background-image: var(--border);
@@ -593,8 +488,7 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: repeating-conic-gradient(var(--ground) 0 25%, var(--ground-2) 0 50%) 0 0 / 12.5%
-      12.5%;
+    background: repeating-conic-gradient(var(--ground) 0 25%, var(--ground-2) 0 50%) 0 0 / 12.5% 12.5%;
   }
 
   .light {
@@ -602,12 +496,7 @@
     width: calc(var(--cell) * 11);
     height: calc(var(--cell) * 11);
     margin: calc(var(--cell) * -5.5);
-    background: radial-gradient(
-      closest-side,
-      rgb(169 203 224 / 0.17),
-      rgb(169 203 224 / 0.06) 55%,
-      transparent
-    );
+    background: radial-gradient(closest-side, rgb(169 203 224 / 0.17), rgb(169 203 224 / 0.06) 55%, transparent);
   }
 
   .body {

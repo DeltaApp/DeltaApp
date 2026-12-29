@@ -8,17 +8,13 @@
   const items = $derived($outbox.filter((m) => m.channelId === channelId));
   /** pressed by keyboard, the button is gone now: go on in the message box */
   const refocus = (e: MouseEvent) => void (e.detail || $chatBox?.focus());
-  const label = (m: (typeof items)[number]) =>
-    m.content || (m.embeds?.length ? 'GIF or image' : '');
+  const label = (m: (typeof items)[number]) => m.content || (m.embeds?.length ? 'GIF or image' : '');
 </script>
 
 {#if items.length}
   <ul class="outbox" aria-label="Messages being sent">
     {#each items as item (item.id)}
-      <li
-        class={['item', { failed: item.status === 'failed' }]}
-        role={item.status === 'failed' ? 'alert' : undefined}
-      >
+      <li class={['item', { failed: item.status === 'failed' }]} role={item.status === 'failed' ? 'alert' : undefined}>
         {#if item.status === 'sending'}
           <LoaderCircle size={16} class="spin" aria-hidden="true" />
         {:else}
@@ -30,16 +26,9 @@
         {:else}
           <span class="state">{item.error}</span>
           <span class="actions">
-            {#if !item.gone}<button type="button" onclick={(e) => (retrySend(item.id), refocus(e))}
-                >Retry</button
-              >{/if}
-            {#if item.content}<button
-                type="button"
-                onclick={() => (editSend(item.id), $chatBox?.focus())}>Edit</button
-              >{/if}
-            <button type="button" onclick={(e) => (discardSend(item.id), refocus(e))}
-              >Discard</button
-            >
+            {#if !item.gone}<button type="button" onclick={(e) => (retrySend(item.id), refocus(e))}>Retry</button>{/if}
+            {#if item.content}<button type="button" onclick={() => (editSend(item.id), $chatBox?.focus())}>Edit</button>{/if}
+            <button type="button" onclick={(e) => (discardSend(item.id), refocus(e))}>Discard</button>
           </span>
         {/if}
       </li>

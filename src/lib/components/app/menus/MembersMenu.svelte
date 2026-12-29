@@ -18,9 +18,7 @@
 
   const visible = $derived(
     members
-      .filter(
-        (m) => channel.members.includes(m.id) || channel.permissions & ChannelPermissions.PUBLIC,
-      )
+      .filter((m) => channel.members.includes(m.id) || channel.permissions & ChannelPermissions.PUBLIC)
       .sort((a, b) => a.username.localeCompare(b.username)),
   );
 </script>
@@ -37,13 +35,7 @@
   <div class="members-head">
     <h2>Members <span class="tnum total">{visible.length}</span></h2>
     {#if !membersFit.current}
-      <button
-        type="button"
-        class="shut"
-        title="Close members"
-        aria-label="Close members"
-        onclick={() => (drawers.members = false)}
-      >
+      <button type="button" class="shut" title="Close members" aria-label="Close members" onclick={() => (drawers.members = false)}>
         <X size={20} aria-hidden="true" />
       </button>
     {/if}
@@ -51,13 +43,7 @@
   <ul>
     {#each visible as member (member.id)}
       <li>
-        <button
-          type="button"
-          class="member"
-          aria-haspopup="menu"
-          onclick={(e) => openUserMenu(e, member)}
-          oncontextmenu={(e) => openUserMenu(e, member)}
-        >
+        <button type="button" class="member" aria-haspopup="menu" onclick={(e) => openUserMenu(e, member)} oncontextmenu={(e) => openUserMenu(e, member)}>
           <UserAvatar author={member} size={32} />
           <span class="name"><UserName user={member} /></span>
           {#if member.id === ownerId}<Crown size={14} aria-label="Server owner" />{/if}
@@ -67,20 +53,13 @@
     {:else}
       <li class="none">
         The members could not be loaded.
-        <button type="button" class="btn-link" onclick={() => loadMembers(channel.guildId)}
-          >Try again</button
-        >
+        <button type="button" class="btn-link" onclick={() => loadMembers(channel.guildId)}>Try again</button>
       </li>
     {/each}
   </ul>
 </aside>
 {#if !membersFit.current && drawers.members}
-  <button
-    type="button"
-    class="scrim"
-    aria-label="Close members"
-    onclick={() => (drawers.members = false)}
-  ></button>
+  <button type="button" class="scrim" aria-label="Close members" onclick={() => (drawers.members = false)}></button>
 {/if}
 
 <style>

@@ -44,9 +44,7 @@
   function openMenu(e: MouseEvent & { currentTarget: HTMLElement }) {
     e.stopPropagation(); // a click closes the menu
     const { left: clientX, bottom: clientY } = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.dispatchEvent(
-      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY }),
-    );
+    e.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY }));
   }
 
   /** Of all these buttons Tab stops only at the one of the newest message. From there the arrow keys lead to the others. */
@@ -54,9 +52,7 @@
     const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
     if (!step) return;
     e.preventDefault();
-    const all = [...document.querySelectorAll<HTMLElement>('.entry > .more')].filter(
-      (el) => el.offsetParent,
-    );
+    const all = [...document.querySelectorAll<HTMLElement>('.entry > .more')].filter((el) => el.offsetParent);
     const next = all[all.indexOf(e.currentTarget) + step];
     next?.focus({ preventScroll: true });
     next?.parentElement?.scrollIntoView({ block: 'nearest' });
@@ -64,19 +60,13 @@
 </script>
 
 {#snippet time(place: 'stamp' | 'when')}
-  <time
-    class={place}
-    datetime={known ? date.toISOString() : undefined}
-    title={known ? date.toLocaleString() : undefined}>{clock}</time
-  >
+  <time class={place} datetime={known ? date.toISOString() : undefined} title={known ? date.toLocaleString() : undefined}>{clock}</time>
 {/snippet}
 
 <div {...rest} class={['entry', { lead }]}>
   <div class="lane">
     {#if lead}
-      <span class="avatar-target" data-user-target={author.id}
-        ><UserAvatar {author} size={36} /></span
-      >
+      <span class="avatar-target" data-user-target={author.id}><UserAvatar {author} size={36} /></span>
     {:else}
       {@render time('stamp')}
     {/if}
@@ -85,13 +75,7 @@
     {#if lead}
       <div class="author">
         {#if onname}
-          <button
-            type="button"
-            class="name"
-            data-user-target={author.id}
-            aria-haspopup="menu"
-            onclick={onname}><UserName user={author} /></button
-          >
+          <button type="button" class="name" data-user-target={author.id} aria-haspopup="menu" onclick={onname}><UserName user={author} /></button>
         {:else}
           <span class="name"><UserName user={author} /></span>
         {/if}
@@ -100,13 +84,7 @@
       </div>
     {/if}
     <!-- a message that cannot be drawn must not take the channel with it, for everybody who opens it -->
-    <div class="content">
-      {#key what}<svelte:boundary>
-          {@render children()}{#snippet failed()}<span class="unshown"
-              >This message could not be shown.</span
-            >{/snippet}
-        </svelte:boundary>{/key}
-    </div>
+    <div class="content">{#key what}<svelte:boundary>{@render children()}{#snippet failed()}<span class="unshown">This message could not be shown.</span>{/snippet}</svelte:boundary>{/key}</div>
   </div>
   {#if menu}
     <button

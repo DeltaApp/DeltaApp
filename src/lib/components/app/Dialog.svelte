@@ -2,11 +2,7 @@
   import { onMount, type Snippet } from 'svelte';
 
   /** A dialog, open as long as it is there. Escape closes it, and so does `close`: then `onclose` takes it away. */
-  let {
-    title,
-    onclose,
-    children,
-  }: { title: string; onclose: () => void; children: Snippet<[close: () => void]> } = $props();
+  let { title, onclose, children }: { title: string; onclose: () => void; children: Snippet<[close: () => void]> } = $props();
 
   const id = $props.id();
   let dialog = $state<HTMLDialogElement>();

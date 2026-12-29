@@ -9,7 +9,8 @@ const marked = new RegExp(`<@([\\w.-]+(?:@${DOMAIN})?)>`, 'g');
  * Marks every `@name` in a message as `<@name>`, the form the server resolves (it turns unknown names back into `@name`).
  * Names may contain `-` and `.` but a trailing one is punctuation. Addresses such as `a@b.c` and links are left alone.
  */
-export const markMentions = (text: string) => text.replace(typed, '<@$1>');
+export const markMentions = (text: string) =>
+  text.replace(typed, '<@$1>');
 
 /** Message text the way people see it: `<@name>` is shown as `@name`. */
 export const plainMentions = (text: string) => text.replace(marked, '@$1');

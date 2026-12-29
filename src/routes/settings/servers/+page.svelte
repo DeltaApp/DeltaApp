@@ -3,13 +3,7 @@
   import { onMount } from 'svelte';
   import { plainName } from '$lib/address';
   import { announce } from '$lib/a11y';
-  import {
-    loadServers,
-    setServer,
-    type OtherServer,
-    type Overview,
-    type ServerStatus,
-  } from '$lib/api/federation';
+  import { loadServers, setServer, type OtherServer, type Overview, type ServerStatus } from '$lib/api/federation';
   import Dialog from '$lib/components/app/Dialog.svelte';
   import LiveRegion from '$lib/components/app/LiveRegion.svelte';
 
@@ -39,13 +33,8 @@
     allowlist: 'This Delta server only connects to those that are allowed.',
     open: 'This Delta server connects to every other one that is not blocked.',
   };
-  const DONE: Record<ServerStatus, string> = {
-    allowed: 'is allowed',
-    blocked: 'is blocked',
-    default: 'follows the general setting again',
-  };
-  const when = (at: string) =>
-    new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const DONE: Record<ServerStatus, string> = { allowed: 'is allowed', blocked: 'is blocked', default: 'follows the general setting again' };
+  const when = (at: string) => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   const facts = (s: OtherServer) =>
     [
       s.connected ? 'Connected' : 'Not connected',
@@ -112,9 +101,7 @@
         {#if overview.check?.ok}
           <p class="fine">Other Delta servers can find it.</p>
         {:else if overview.check}
-          <p class="wrong" role="status">
-            Other Delta servers can't reach it. {overview.check.message}
-          </p>
+          <p class="wrong" role="status">Other Delta servers can't reach it. {overview.check.message}</p>
         {/if}
       </div>
     </section>
@@ -129,11 +116,7 @@
               <li>
                 <span class="what">
                   <strong>{q.domain}</strong>
-                  <small
-                    >{q.waiting === 1 ? '1 change' : `${q.waiting} changes`}{q.since
-                      ? ` since ${when(q.since)}`
-                      : ''}</small
-                  >
+                  <small>{q.waiting === 1 ? '1 change' : `${q.waiting} changes`}{q.since ? ` since ${when(q.since)}` : ''}</small>
                   {#if q.lastError}<small>{plainName(q.lastError, 300)}</small>{/if}
                 </span>
               </li>
@@ -146,33 +129,11 @@
         <h2 id="f-decide">Allow or block a Delta server</h2>
         <form class="box" onsubmit={allow}>
           <label for="f-domain">Domain</label>
-          <input
-            id="f-domain"
-            type="text"
-            bind:value={domain}
-            required
-            maxlength="222"
-            placeholder="example.org"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-          />
+          <input id="f-domain" type="text" bind:value={domain} required maxlength="222" placeholder="example.org" autocomplete="off" autocapitalize="off" spellcheck="false" />
           <label for="f-note">Note for other staff</label>
-          <input
-            id="f-note"
-            type="text"
-            bind:value={note}
-            maxlength="500"
-            placeholder="Optional"
-            autocomplete="off"
-          />
+          <input id="f-note" type="text" bind:value={note} maxlength="500" placeholder="Optional" autocomplete="off" />
           <div class="acts">
-            <button
-              type="button"
-              class="danger"
-              disabled={busy || !typed}
-              onclick={() => askBlock(typed, note.trim(), true)}>Block…</button
-            >
+            <button type="button" class="danger" disabled={busy || !typed} onclick={() => askBlock(typed, note.trim(), true)}>Block…</button>
             <button type="submit" disabled={busy || !typed}>Allow</button>
           </div>
         </form>
@@ -186,40 +147,20 @@
               <li>
                 <span class="what">
                   <strong>{s.domain}</strong>
-                  {#if s.status !== 'default'}<em class={{ no: s.status === 'blocked' }}
-                      >{s.status === 'blocked' ? 'Blocked' : 'Allowed'}</em
-                    >{/if}
-                  {#if s.name && s.name !== s.domain}<small
-                      >Calls itself “{plainName(s.name)}”</small
-                    >{/if}
+                  {#if s.status !== 'default'}<em class={{ no: s.status === 'blocked' }}>{s.status === 'blocked' ? 'Blocked' : 'Allowed'}</em>{/if}
+                  {#if s.name && s.name !== s.domain}<small>Calls itself “{plainName(s.name)}”</small>{/if}
                   <small>{facts(s)}</small>
                   {#if s.note}<small>Note: {s.note}</small>{/if}
                 </span>
                 <span class="acts">
                   {#if s.status !== 'default'}
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onclick={() => decide(s.domain, 'default')}
-                      aria-label={`Undo the decision about ${s.domain}`}>Undo</button
-                    >
+                    <button type="button" disabled={busy} onclick={() => decide(s.domain, 'default')} aria-label={`Undo the decision about ${s.domain}`}>Undo</button>
                   {/if}
                   {#if s.status !== 'allowed'}
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onclick={() => decide(s.domain, 'allowed', s.note)}
-                      aria-label={`Allow ${s.domain}`}>Allow</button
-                    >
+                    <button type="button" disabled={busy} onclick={() => decide(s.domain, 'allowed', s.note)} aria-label={`Allow ${s.domain}`}>Allow</button>
                   {/if}
                   {#if s.status !== 'blocked'}
-                    <button
-                      type="button"
-                      class="danger"
-                      disabled={busy}
-                      onclick={() => askBlock(s.domain, s.note)}
-                      aria-label={`Block ${s.domain}`}>Block…</button
-                    >
+                    <button type="button" class="danger" disabled={busy} onclick={() => askBlock(s.domain, s.note)} aria-label={`Block ${s.domain}`}>Block…</button>
                   {/if}
                 </span>
               </li>
@@ -243,9 +184,8 @@
     {#snippet children(close)}
       <form onsubmit={(e) => block(e, close)}>
         <p>
-          Everyone from {blocking?.domain} is removed from the servers here, and your people from the
-          servers there. The same goes for addresses that end in .{blocking?.domain}. Allowing it
-          later does not bring anyone back.
+          Everyone from {blocking?.domain} is removed from the servers here, and your people from the servers there. The same goes for
+          addresses that end in .{blocking?.domain}. Allowing it later does not bring anyone back.
         </p>
         {#if refusal}<p class="form-error" role="alert">{refusal}</p>{/if}
         <div class="acts">

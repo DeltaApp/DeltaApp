@@ -1,15 +1,5 @@
 <script lang="ts">
-  import {
-    Ban,
-    CheckCheck,
-    ChevronDown,
-    ClipboardPen,
-    Globe,
-    Link,
-    LogOut,
-    Pencil,
-    Trash2,
-  } from '@lucide/svelte';
+  import { Ban, CheckCheck, ChevronDown, ClipboardPen, Globe, Link, LogOut, Pencil, Trash2 } from '@lucide/svelte';
   import { addressOf, inviteLink } from '$lib/address';
   import { home } from '$lib/api/federation';
   import { leaveGuild } from '$lib/api/guilds';
@@ -72,11 +62,7 @@
   }
 
   /** what people on other servers need to join, when they can */
-  const address = $derived(
-    (guild.domain || guild.federated) && $home?.connected
-      ? addressOf(guild, $home.domain)
-      : undefined,
-  );
+  const address = $derived((guild.domain || guild.federated) && $home?.connected ? addressOf(guild, $home.domain) : undefined);
 
   async function copy(what: 'id' | 'link', text: string) {
     try {
@@ -119,21 +105,11 @@
 />
 
 <div bind:this={root} class="panel-head" role="presentation" {onkeydown}>
-  <button
-    bind:this={trigger}
-    type="button"
-    class="title"
-    aria-haspopup="menu"
-    aria-expanded={open}
-    onclick={() => (open ? shut() : (open = true))}
-  >
+  <button bind:this={trigger} type="button" class="title" aria-haspopup="menu" aria-expanded={open} onclick={() => (open ? shut() : (open = true))}>
     <span class="names">
       <h2>{guild.name}</h2>
       {#if guild.domain}
-        <span class="from" title={guild.domain}
-          ><Globe size={12} aria-hidden="true" /> <span class="sr-only">On</span>
-          <span class="domain"><bdi dir="ltr">{guild.domain}</bdi></span></span
-        >
+        <span class="from" title={guild.domain}><Globe size={12} aria-hidden="true" /> <span class="sr-only">On</span> <span class="domain"><bdi dir="ltr">{guild.domain}</bdi></span></span>
       {/if}
     </span>
     <ChevronDown size={18} aria-hidden="true" />
@@ -146,32 +122,14 @@
           <span aria-live="polite">{notMarked ? 'Not all marked. Try again' : 'Mark as read'}</span>
         </button>
       {/if}
-      <button
-        type="button"
-        role="menuitem"
-        class="item"
-        onclick={() => copy('id', address ?? guild.id)}
-      >
+      <button type="button" role="menuitem" class="item" onclick={() => copy('id', address ?? guild.id)}>
         <ClipboardPen size={16} aria-hidden="true" />
-        <span aria-live="polite"
-          >{copied?.what === 'id'
-            ? copied.text
-            : address
-              ? 'Copy server address'
-              : 'Copy server ID'}</span
-        >
+        <span aria-live="polite">{copied?.what === 'id' ? copied.text : address ? 'Copy server address' : 'Copy server ID'}</span>
       </button>
       {#if address}
-        <button
-          type="button"
-          role="menuitem"
-          class="item"
-          onclick={() => copy('link', inviteLink(webAddress(), address))}
-        >
+        <button type="button" role="menuitem" class="item" onclick={() => copy('link', inviteLink(webAddress(), address))}>
           <Link size={16} aria-hidden="true" />
-          <span aria-live="polite"
-            >{copied?.what === 'link' ? copied.text : 'Copy invite link'}</span
-          >
+          <span aria-live="polite">{copied?.what === 'link' ? copied.text : 'Copy invite link'}</span>
         </button>
       {/if}
       <!-- the server refuses to let its owner leave -->
@@ -210,17 +168,11 @@
 <dialog bind:this={dialog} aria-labelledby="leave-server">
   <form onsubmit={leave}>
     <h2 id="leave-server">Leave {guild.name}?</h2>
-    <p>
-      You stop getting its messages. To come back you need its {guild.domain
-        ? 'address'
-        : 'server ID'}.
-    </p>
+    <p>You stop getting its messages. To come back you need its {guild.domain ? 'address' : 'server ID'}.</p>
     {#if error}<p class="form-error" role="alert">{error}</p>{/if}
     <div class="acts">
       <button type="button" class="stay" onclick={() => dialog?.close()}>Stay</button>
-      <button type="submit" class="go" aria-disabled={leaving}
-        >{leaving ? 'Leaving…' : 'Leave server'}</button
-      >
+      <button type="submit" class="go" aria-disabled={leaving}>{leaving ? 'Leaving…' : 'Leave server'}</button>
     </div>
   </form>
 </dialog>

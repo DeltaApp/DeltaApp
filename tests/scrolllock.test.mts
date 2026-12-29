@@ -2,15 +2,7 @@
 import assert from 'node:assert/strict';
 
 const classes = new Set<string>();
-(globalThis as any).document = {
-  documentElement: {
-    classList: {
-      add: (c: string) => classes.add(c),
-      remove: (c: string) => classes.delete(c),
-      contains: (c: string) => classes.has(c),
-    },
-  },
-};
+(globalThis as any).document = { documentElement: { classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c), contains: (c: string) => classes.has(c) } } };
 const { lockPageScroll } = await import('../src/lib/scrollLock.ts');
 
 {

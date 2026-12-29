@@ -8,12 +8,12 @@ client: one SvelteKit 5 codebase (adapter-static SPA, `ssr` off) that ships both
 
 ## 1. What to build, in one table
 
-| Client                                                                               | `session` mode               | Refresh token lives in                | Access token lives in |
-| ------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------------- | --------------------- |
-| Tauri app, any server                                                                | `token`                      | OS keychain, **handled in Rust**      | memory                |
-| Web build served from the **same site** as the API                                   | `cookie`                     | `HttpOnly` cookie (JS never sees it)  | memory                |
-| Web build talking to a **different site** (login-server picker, self-hosted servers) | `token`                      | memory only (lost on reload, see 3.3) | memory                |
-| Web build behind your own backend-for-frontend (optional)                            | `token`, used by the backend | the backend                           | the backend or memory |
+| Client | `session` mode | Refresh token lives in | Access token lives in |
+| --- | --- | --- | --- |
+| Tauri app, any server | `token` | OS keychain, **handled in Rust** | memory |
+| Web build served from the **same site** as the API | `cookie` | `HttpOnly` cookie (JS never sees it) | memory |
+| Web build talking to a **different site** (login-server picker, self-hosted servers) | `token` | memory only (lost on reload, see 3.3) | memory |
+| Web build behind your own backend-for-frontend (optional) | `token`, used by the backend | the backend | the backend or memory |
 
 Never use `localStorage`, `sessionStorage`, IndexedDB or a URL for either token. The point of the change is that a
 script injected into the page (an XSS bug) can no longer carry a long-lived credential away.
@@ -53,12 +53,9 @@ export async function accessToken(): Promise<string | null> {
 }
 
 async function refresh(): Promise<string | null> {
-  const res = await transport.refresh(); // cookie or token mode, see sections 4 and 5
-  if (res.status === 401 || res.status === 403) {
-    await endSession();
-    return null;
-  }
-  if (!res.ok) throw new Error(`refresh failed: ${res.status}`); // network/5xx: keep the session, retry later
+  const res = await transport.refresh();            // cookie or token mode, see sections 4 and 5
+  if (res.status === 401 || res.status === 403) { await endSession(); return null; }
+  if (!res.ok) throw new Error(`refresh failed: ${res.status}`);   // network/5xx: keep the session, retry later
   const body = await res.json();
   access = { token: body.accessToken, expiresAt: Date.now() + body.expiresIn * 1000 };
   return access.token;
@@ -75,12 +72,12 @@ async function refresh(): Promise<string | null> {
 
 ### 3.3 Failure handling
 
-| Refresh result              | Meaning                                                         | Do                                                                                                                                                                                                           |
-| --------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `200`                       | new tokens                                                      | store them (token mode: persist the new refresh token **before** using the access token)                                                                                                                     |
-| `401`                       | session ended (expired, revoked, reuse detected, user disabled) | clear everything, show sign-in                                                                                                                                                                               |
-| `403`                       | cookie mode only: missing `X-Delta-CSRF` or origin not listed   | configuration bug, do not loop                                                                                                                                                                               |
-| `429`, `5xx`, network error | transient                                                       | keep the session, retry with backoff (1 s, 2 s, 4 s, ... up to 30 s). Retrying the same refresh token is safe for 10 s; after a longer outage the retry may find the session revoked, which is the `401` row |
+| Refresh result | Meaning | Do |
+| --- | --- | --- |
+| `200` | new tokens | store them (token mode: persist the new refresh token **before** using the access token) |
+| `401` | session ended (expired, revoked, reuse detected, user disabled) | clear everything, show sign-in |
+| `403` | cookie mode only: missing `X-Delta-CSRF` or origin not listed | configuration bug, do not loop |
+| `429`, `5xx`, network error | transient | keep the session, retry with backoff (1 s, 2 s, 4 s, ... up to 30 s). Retrying the same refresh token is safe for 10 s; after a longer outage the retry may find the session revoked, which is the `401` row |
 
 A web build in `token` mode with the refresh token in memory only signs the user out on every reload. That is the
 price of not exposing a refresh token to scripts when cookies are not available; say so in the UI ("keep me signed in
@@ -159,17 +156,14 @@ The cookie is host-only on the API host, `HttpOnly`, `Secure`, `Path=/v1/auth`, 
 Client side:
 
 ```ts
-const base = `${apiOrigin}/v1`; // always include /v1: the cookie is only sent to /v1/auth/*
+const base = `${apiOrigin}/v1`;                       // always include /v1: the cookie is only sent to /v1/auth/*
 const csrf = { 'X-Delta-CSRF': '1' };
 
-login: fetch(`${base}/auth/login`, {
-  method: 'POST',
-  credentials: 'include',
-  headers: { 'Content-Type': 'application/json', ...csrf },
-  body: JSON.stringify({ username, password, session: 'cookie' }),
-});
-refresh: fetch(`${base}/auth/refresh`, { method: 'POST', credentials: 'include', headers: csrf });
-logout: fetch(`${base}/auth/logout`, { method: 'POST', credentials: 'include', headers: csrf });
+login:    fetch(`${base}/auth/login`,   { method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json', ...csrf },
+            body: JSON.stringify({ username, password, session: 'cookie' }) });
+refresh:  fetch(`${base}/auth/refresh`, { method: 'POST', credentials: 'include', headers: csrf });
+logout:   fetch(`${base}/auth/logout`,  { method: 'POST', credentials: 'include', headers: csrf });
 ```
 
 - API calls use the Bearer header only; they do not need `credentials: 'include'`.

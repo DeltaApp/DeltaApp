@@ -65,15 +65,7 @@
   >
     <label for="server-name">Create a server</label>
     <div class="line">
-      <input
-        id="server-name"
-        type="text"
-        bind:value={name}
-        required
-        maxlength="40"
-        autocomplete="off"
-        placeholder="Name"
-      />
+      <input id="server-name" type="text" bind:value={name} required maxlength="40" autocomplete="off" placeholder="Name" />
       <button type="submit" class="btn-primary" disabled={busy || !name.trim()}>Create</button>
     </div>
     {#if error?.form === 'create'}<p class="form-error" role="alert">{error.text}</p>{/if}
@@ -86,23 +78,11 @@
   >
     <label for="server-id">Join a server</label>
     <div class="line">
-      <input
-        id="server-id"
-        type="text"
-        bind:value={id}
-        oninput={() => (found = undefined)}
-        required
-        autocomplete="off"
-        spellcheck="false"
-        placeholder={$home?.connected ? 'g123@example.org' : 'g123'}
-      />
-      <button type="submit" class="btn-primary" disabled={busy || !id.trim()}
-        >{$home?.connected ? 'Find' : 'Join'}</button
-      >
+      <input id="server-id" type="text" bind:value={id} oninput={() => (found = undefined)} required autocomplete="off" spellcheck="false" placeholder={$home?.connected ? 'g123@example.org' : 'g123'} />
+      <button type="submit" class="btn-primary" disabled={busy || !id.trim()}>{$home?.connected ? 'Find' : 'Join'}</button>
     </div>
     <small>
-      Someone in the server can copy its {$home?.connected ? 'address or invite link' : 'ID'} from the
-      menu behind the server's name.
+      Someone in the server can copy its {$home?.connected ? 'address or invite link' : 'ID'} from the menu behind the server's name.
       {#if $home?.connected}It can be on any Delta server that yours is connected to.{/if}
     </small>
     {#if found}<InviteCard target={found} bind:busy onjoined={onclose} />{/if}

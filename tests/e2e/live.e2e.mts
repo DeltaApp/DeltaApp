@@ -27,29 +27,18 @@ afterEach(async () => {
   const errors = world.tabs.flatMap((t) => t.errors);
   await world.close();
   assert.deepEqual(errors, []);
-  assert.deepEqual(
-    [...world.broken, ...contract.splice(0)],
-    [],
-    'the fake server follows docs/openapi.yaml',
-  );
+  assert.deepEqual([...world.broken, ...contract.splice(0)], [], 'the fake server follows docs/openapi.yaml');
 });
 
 const until = async (fn: () => boolean | Promise<boolean>, ms = 6000) => {
   const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await fn()) return;
-    await new Promise((r) => setTimeout(r, 50));
-  }
+  while (Date.now() < end) { if (await fn()) return; await new Promise((r) => setTimeout(r, 50)); }
   assert.fail('condition not met in time');
 };
 const rail = (page: Page) => page.getByRole('navigation', { name: 'Servers' });
-const servers = async (page: Page) =>
-  (await rail(page)
-    .getByRole('link')
-    .evaluateAll((all) => all.map((a) => a.getAttribute('title')))) as string[];
+const servers = async (page: Page) => (await rail(page).getByRole('link').evaluateAll((all) => all.map((a) => a.getAttribute('title')))) as string[];
 const members = (page: Page) => page.getByRole('complementary', { name: 'Members' });
-const people = async (page: Page) =>
-  (await members(page).locator('.name').allInnerTexts()) as string[];
+const people = async (page: Page) => (await members(page).locator('.name').allInnerTexts()) as string[];
 const notice = (page: Page) => page.locator('.notice-bar');
 const pick = async (page: Page, server: string, item: string) => {
   await page.getByRole('button', { name: server, exact: true }).click();
@@ -72,11 +61,7 @@ describe('servers in every open tab', () => {
       assert.deepEqual(await servers(page), ['Delta HQ']);
     }
     await notice(b.page).getByText('You are not in Night Shift any more.').waitFor();
-    await until(async () =>
-      (await b.page.locator('[role=status][aria-live=polite]').first().innerText()).includes(
-        'You are not in Night Shift any more.',
-      ),
-    );
+    await until(async () => (await b.page.locator('[role=status][aria-live=polite]').first().innerText()).includes('You are not in Night Shift any more.'));
     assert.equal(await notice(a.page).count(), 0, 'no news to the one who did it');
     assert.equal(await dialog(a.page).count(), 0);
     await until(() => b.sock.frames.some((f) => f.op === 2 && f.d.channels.includes('c21')));
@@ -138,20 +123,10 @@ describe('servers in every open tab', () => {
     world.silent = true;
     await rail(t.page).getByRole('button', { name: 'Add a server' }).click();
     await t.page.getByLabel('Join a server').fill('g7');
-    const down = (r: any) =>
-      r.fulfill({
-        status: 503,
-        headers: {
-          'access-control-allow-origin': BASE,
-          'access-control-allow-credentials': 'true',
-        },
-      });
+    const down = (r: any) => r.fulfill({ status: 503, headers: { 'access-control-allow-origin': BASE, 'access-control-allow-credentials': 'true' } });
     await t.ctx.route('**/v1/users/@me', down);
     await t.page.getByRole('button', { name: 'Join' }).click();
-    await dialog(t.page)
-      .getByRole('alert')
-      .getByText('You joined the server, but it could not be opened. Try again.')
-      .waitFor();
+    await dialog(t.page).getByRole('alert').getByText('You joined the server, but it could not be opened. Try again.').waitFor();
     await t.ctx.unroute('**/v1/users/@me', down);
     await t.page.getByRole('button', { name: 'Join' }).click();
     await t.page.waitForURL('**/channels/g7/c71');
@@ -167,8 +142,7 @@ describe('servers in every open tab', () => {
     await pick(a.page, 'First', 'Delete server');
     await dialog(a.page).getByLabel('Type First to confirm').fill('First');
     await dialog(a.page).getByRole('button', { name: 'Delete server' }).click();
-    for (const { page } of [a, b])
-      await page.getByRole('heading', { name: 'You are not in a server yet' }).waitFor();
+    for (const { page } of [a, b]) await page.getByRole('heading', { name: 'You are not in a server yet' }).waitFor();
     await notice(b.page).getByText('First was deleted.').waitFor();
     assert.equal(await notice(a.page).count(), 0);
   });
@@ -211,15 +185,8 @@ describe('servers in every open tab', () => {
     await text('while they are out').waitFor();
     say('m103', 'after it');
     await text('after it').waitFor();
-    assert.equal(
-      mira.sock.frames.filter((f) => f.op === 1).length,
-      2,
-      'joined once more, not twice',
-    );
-    assert.equal(
-      mira.sock.frames.some((f) => f.op === 2),
-      false,
-    );
+    assert.equal(mira.sock.frames.filter((f) => f.op === 1).length, 2, 'joined once more, not twice');
+    assert.equal(mira.sock.frames.some((f) => f.op === 2), false);
     assert.match(mira.page.url(), /g1\/c1$/);
     assert.equal(await notice(mira.page).count(), 0);
     await until(async () => (await people(mira.page)).join() === 'jules,mira,noro');
@@ -255,15 +222,7 @@ describe('servers in every open tab', () => {
 
   it('opcodes of newer servers and changes of unknown servers do no harm', async () => {
     const t = await world.open(browser, 'u1', '/channels/g1/c1');
-    for (const f of [
-      frame(8, { channelId: 'c1' }),
-      frame(77, null),
-      frame(9, { guildId: 'g404', user: { id: 'u8' }, memberCount: 1 }),
-      frame(10, { guildId: 'g404', userId: 'u1' }),
-      frame(11, { guildId: 'g404' }),
-      frame(13, { id: 'g404', name: 'x' }),
-      frame(12, { id: 'u404', username: 'x' }),
-    ])
+    for (const f of [frame(8, { channelId: 'c1' }), frame(77, null), frame(9, { guildId: 'g404', user: { id: 'u8' }, memberCount: 1 }), frame(10, { guildId: 'g404', userId: 'u1' }), frame(11, { guildId: 'g404' }), frame(13, { id: 'g404', name: 'x' }), frame(12, { id: 'u404', username: 'x' })])
       t.sock.conns.at(-1)!.send(f);
     world.edit(world.server('g1'), { name: 'Still here' });
     await until(async () => (await servers(t.page)).join() === 'Still here,Night Shift');
@@ -282,16 +241,9 @@ describe('members', () => {
 
     world.rename('u2', { username: 'zoe', avatar: 'https://cdn.test/avatars/new.png' });
     await until(async () => (await people(a.page)).join() === 'jules,noro,patchbot,zoe');
-    assert.equal(
-      await members(a.page).getByRole('button', { name: 'zoe' }).locator('img').getAttribute('src'),
-      'https://cdn.test/avatars/new.png',
-    );
+    assert.equal(await members(a.page).getByRole('button', { name: 'zoe' }).locator('img').getAttribute('src'), 'https://cdn.test/avatars/new.png');
     const log = a.page.locator('.log');
-    assert.equal(
-      await log.getByRole('button', { name: 'mira' }).count(),
-      0,
-      'also over the messages that are shown',
-    );
+    assert.equal(await log.getByRole('button', { name: 'mira' }).count(), 0, 'also over the messages that are shown');
     assert.ok((await log.getByRole('button', { name: 'zoe' }).count()) > 0);
     world.rename('u1', { username: 'noro2' });
     await a.page.locator('button.who').getByText('noro2').waitFor();
@@ -314,30 +266,18 @@ describe('members', () => {
     const owner = await world.open(browser, 'u1', '/channels/g1/c1');
     const mira = await world.open(browser, 'u2', '/channels/g1/c1');
     await members(mira.page).getByRole('button', { name: 'jules' }).click();
-    assert.equal(
-      await mira.page.getByRole('menuitem', { name: /from server/ }).count(),
-      0,
-      'only the owner is offered it',
-    );
+    assert.equal(await mira.page.getByRole('menuitem', { name: /from server/ }).count(), 0, 'only the owner is offered it');
     await mira.page.keyboard.press('Escape');
 
     await members(owner.page).getByRole('button', { name: 'noro' }).click();
-    assert.equal(
-      await owner.page.getByRole('menuitem', { name: /from server/ }).count(),
-      0,
-      'not for yourself',
-    );
+    assert.equal(await owner.page.getByRole('menuitem', { name: /from server/ }).count(), 0, 'not for yourself');
     await owner.page.keyboard.press('Escape');
     await members(owner.page).getByRole('button', { name: 'mira' }).click();
     await owner.page.getByRole('menuitem', { name: 'Remove from server' }).click();
     await dialog(owner.page).getByRole('heading', { name: 'Remove mira from Delta HQ?' }).waitFor();
     await owner.page.keyboard.press('Escape');
     await until(async () => (await dialog(owner.page).count()) === 0);
-    assert.equal(
-      await owner.page.evaluate(() => document.activeElement?.textContent?.includes('mira')),
-      true,
-      'the focus is back where it was',
-    );
+    assert.equal(await owner.page.evaluate(() => document.activeElement?.textContent?.includes('mira')), true, 'the focus is back where it was');
     assert.equal((await people(owner.page)).length, 4);
 
     world.edit(world.server('g1'), { name: 'Head Office' });
@@ -367,10 +307,7 @@ describe('members', () => {
       await mira.page.getByRole('button', { name: 'Join' }).click();
     };
     await join();
-    await dialog(mira.page)
-      .getByRole('alert')
-      .getByText('The owner of this server has blocked you, so you cannot join.')
-      .waitFor();
+    await dialog(mira.page).getByRole('alert').getByText('The owner of this server has blocked you, so you cannot join.').waitFor();
     await mira.page.keyboard.press('Escape');
 
     // someone who is not a member any more can still be blocked, but not removed
@@ -400,22 +337,14 @@ describe('the owner', () => {
     assert.equal(await name.inputValue(), 'Delta HQ');
     await picture.fill('http://cdn.test/avatars/hq.png');
     await save.click();
-    assert.equal(
-      await picture.evaluate((el: HTMLInputElement) => el.validity.valid),
-      false,
-      'the app could not show it',
-    );
+    assert.equal(await picture.evaluate((el: HTMLInputElement) => el.validity.valid), false, 'the app could not show it');
     await name.fill('Delta Head Office');
     await picture.fill('https://cdn.test/avatars/hq.png');
     await save.click();
     await until(async () => (await dialog(owner.page).count()) === 0);
     for (const { page } of [owner, mira]) {
       await until(async () => (await servers(page)).join() === 'Delta Head Office,Night Shift');
-      await until(
-        async () =>
-          (await rail(page).locator('img').getAttribute('src')) ===
-          'https://cdn.test/avatars/hq.png',
-      );
+      await until(async () => (await rail(page).locator('img').getAttribute('src')) === 'https://cdn.test/avatars/hq.png');
       await page.getByRole('button', { name: 'Delta Head Office' }).waitFor();
       await until(async () => (await page.title()).includes('Delta Head Office'));
     }
@@ -433,28 +362,16 @@ describe('the owner', () => {
     await t.ctx.route('https://cdn.test/broken.png', (r) => r.fulfill({ status: 404 }));
     const tile = rail(t.page).getByRole('link').first();
     world.edit(world.server('g1'), { icon: 'https://cdn.test/broken.png' });
-    await until(
-      async () => (await tile.locator('img').count()) === 0 && (await tile.innerText()) === 'DH',
-    );
+    await until(async () => (await tile.locator('img').count()) === 0 && (await tile.innerText()) === 'DH');
     world.edit(world.server('g1'), { icon: 'https://cdn.test/avatars/fine.png' });
-    await until(
-      async () =>
-        (await tile
-          .locator('img')
-          .getAttribute('src')
-          .catch(() => '')) === 'https://cdn.test/avatars/fine.png',
-    );
+    await until(async () => (await tile.locator('img').getAttribute('src').catch(() => '')) === 'https://cdn.test/avatars/fine.png');
   });
 
   it('deletes a server only after typing its name, and everyone in it is led away', async () => {
     const owner = await world.open(browser, 'u1', '/channels/g1/c1');
     const mira = await world.open(browser, 'u2', '/channels/g1/c2');
     await pick(owner.page, 'Delta HQ', 'Delete server');
-    await dialog(owner.page)
-      .getByText(
-        'Its data is deleted for good after 90 days. Messages that were reported stay with staff until the report is closed.',
-      )
-      .waitFor();
+    await dialog(owner.page).getByText('Its data is deleted for good after 90 days. Messages that were reported stay with staff until the report is closed.').waitFor();
     const field = dialog(owner.page).getByLabel('Type Delta HQ to confirm');
     const confirm = dialog(owner.page).getByRole('button', { name: 'Delete server' });
     assert.equal(await confirm.isDisabled(), true);
@@ -466,19 +383,13 @@ describe('the owner', () => {
     for (const { page } of [owner, mira]) await page.waitForURL('**/channels/g2/c21');
     await notice(mira.page).getByText('Delta HQ was deleted.').waitFor();
     assert.equal(await notice(owner.page).count(), 0);
-    assert.equal(
-      world.servers.some((s) => s.id === 'g1'),
-      false,
-    );
+    assert.equal(world.servers.some((s) => s.id === 'g1'), false);
   });
 
   it('others can leave a server, but not change it', async () => {
     const mira = await world.open(browser, 'u2', '/channels/g1/c1');
     await mira.page.getByRole('button', { name: 'Delta HQ' }).click();
-    assert.deepEqual(await mira.page.getByRole('menuitem').allInnerTexts(), [
-      'Copy server ID',
-      'Leave server',
-    ]);
+    assert.deepEqual(await mira.page.getByRole('menuitem').allInnerTexts(), ['Copy server ID', 'Leave server']);
   });
 
   it('is told when the server is too old for this, and nothing looks done', async () => {
@@ -519,16 +430,9 @@ describe('the owner', () => {
     const tools = page.getByRole('complementary', { name: 'Developer tools' });
     const names = () => tools.locator('li .name').allInnerTexts();
     await tools.getByText('What the server sends appears here.').waitFor();
-    push(
-      frame(77, null),
-      frame(13, { id: 'g404', name: '<b>x</b>', deep: { a: { b: 'far down' } } }),
-    );
+    push(frame(77, null), frame(13, { id: 'g404', name: '<b>x</b>', deep: { a: { b: 'far down' } } }));
     await until(async () => (await names()).length === 2);
-    assert.deepEqual(
-      await names(),
-      ['GUILD_UPDATE', 'OP 77'],
-      'the newest first, and nothing from before they were open',
-    );
+    assert.deepEqual(await names(), ['GUILD_UPDATE', 'OP 77'], 'the newest first, and nothing from before they were open');
     await tools.getByRole('searchbox').fill('guild up');
     assert.deepEqual(await names(), ['GUILD_UPDATE']);
     await tools.getByRole('button', { name: /^GUILD_UPDATE/ }).click();
@@ -536,18 +440,12 @@ describe('the owner', () => {
     assert.equal(await tools.getByText('"far down"').count(), 0, 'deep parts are folded');
     await tools.locator('summary', { hasText: 'a: {}' }).click();
     await tools.getByText('"far down"').waitFor();
-    if (process.env.SHOTS)
-      for (const [theme, width] of [
-        ['dark', 1280],
-        ['light', 1280],
-        ['dark', 800],
-        ['dark', 390],
-      ] as const) {
-        await page.setViewportSize({ width, height: 800 });
-        await page.evaluate((x) => document.body.classList.toggle('light', x === 'light'), theme);
-        await page.waitForTimeout(600); // the lists slide away
-        await page.screenshot({ path: `${process.env.SHOTS}/devtools-${theme}-${width}.png` });
-      }
+    if (process.env.SHOTS) for (const [theme, width] of [['dark', 1280], ['light', 1280], ['dark', 800], ['dark', 390]] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate((x) => (document.body.classList.toggle('light', x === 'light')), theme);
+      await page.waitForTimeout(600); // the lists slide away
+      await page.screenshot({ path: `${process.env.SHOTS}/devtools-${theme}-${width}.png` });
+    }
     await page.setViewportSize({ width: 1280, height: 800 });
     await tools.getByRole('searchbox').fill('');
     await tools.getByRole('button', { name: 'Pause the list of events' }).click();

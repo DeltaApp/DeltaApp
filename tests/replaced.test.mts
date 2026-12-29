@@ -7,17 +7,8 @@ const SERVER = 'https://chat.example.org';
 const g = globalThis as any;
 g.$state = <T,>(value: T) => value; // store.svelte.ts comes without Svelte's compiler
 // the server that was used before this one keeps the plain names, so the keys here end in the address
-const kept = new Map<string, string>([
-  ['server', SERVER],
-  ['delta:home', 'https://api.deltaapp.net'],
-  ['delta:unread', 'of the home server'],
-  ['delta.sign-out', `https://two.example.org ${SERVER}`],
-]);
-g.localStorage = {
-  getItem: (k: string) => kept.get(k) ?? null,
-  setItem: (k: string, v: string) => void kept.set(k, v),
-  removeItem: (k: string) => void kept.delete(k),
-};
+const kept = new Map<string, string>([['server', SERVER], ['delta:home', 'https://api.deltaapp.net'], ['delta:unread', 'of the home server'], ['delta.sign-out', `https://two.example.org ${SERVER}`]]);
+g.localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
 g.__DELTA_SERVERS__ = SERVER;
 g.location = { origin: 'https://app.example.org', hash: '', pathname: '/' };
 g.window = { addEventListener() {} };
@@ -25,14 +16,7 @@ console.error = () => {};
 
 let clock = Date.now();
 Date.now = () => clock;
-const grant = (who: string) =>
-  new Response(
-    JSON.stringify({
-      accessToken: `token of ${who}`,
-      expiresIn: 600,
-      sessionId: `session of ${who}`,
-    }),
-  );
+const grant = (who: string) => new Response(JSON.stringify({ accessToken: `token of ${who}`, expiresIn: 600, sessionId: `session of ${who}` }));
 let cookie = '';
 /** the session the server has ended */
 let over = '';
@@ -42,22 +26,11 @@ const told: string[] = [];
 g.fetch = async (url: string, init: RequestInit) => {
   if (url.endsWith('/auth/login')) return grant((cookie = JSON.parse(String(init.body)).username));
   if (url.endsWith('/auth/refresh')) return grant(cookie);
-  if (url.endsWith('/auth/logout')) return (told.push(url), new Response(null, { status: 204 }));
+  if (url.endsWith('/auth/logout')) return told.push(url), new Response(null, { status: 204 });
   const by = new Headers(init.headers).get('Authorization')!.replace('Bearer token of ', '');
   if (init.method === 'POST') sent.push(by);
   if (by === over) return new Response('{}', { status: 401 });
-  return new Response(
-    JSON.stringify(
-      init.method === 'POST'
-        ? {
-            id: `m${sent.length}`,
-            channelId: 'c1',
-            createdAt: new Date().toISOString(),
-            author: { id: by },
-          }
-        : { messages: [], pages: 1, currentPage: 1 },
-    ),
-  );
+  return new Response(JSON.stringify(init.method === 'POST' ? { id: `m${sent.length}`, channelId: 'c1', createdAt: new Date().toISOString(), author: { id: by } } : { messages: [], pages: 1, currentPage: 1 }));
 };
 
 const s = await import('../src/lib/api/session.ts');
@@ -68,28 +41,15 @@ const { currentUser, outbox } = await import('../src/lib/store.svelte.ts');
 const ends: string[] = [];
 s.onSessionEnd((why) => void ends.push(why));
 // the page was closed during that sign-out: what it had not got to is still there
-const left = [
-  `delta.session@${SERVER}`,
-  `delta:last-channel@${SERVER}`,
-  `delta:unread@${SERVER}`,
-  'delta:recent-emoji',
-];
+const left = [`delta.session@${SERVER}`, `delta:last-channel@${SERVER}`, `delta:unread@${SERVER}`, 'delta:recent-emoji'];
 for (const key of left) kept.set(key, SERVER);
 await s.initSession();
-assert.deepEqual(
-  [left.filter((key) => kept.has(key)), kept.get('delta:unread')],
-  [[], 'of the home server'],
-);
+assert.deepEqual([left.filter((key) => kept.has(key)), kept.get('delta:unread')], [[], 'of the home server']);
 assert.equal(await s.signOutOwed(), false);
-assert.deepEqual(
-  [told, kept.has('delta.sign-out')],
-  [['https://two.example.org', SERVER].map((to) => `${to}/v1/auth/logout`), false],
-  'a page about one server tells the others too',
-);
+assert.deepEqual([told, kept.has('delta.sign-out')], [['https://two.example.org', SERVER].map((to) => `${to}/v1/auth/logout`), false], 'a page about one server tells the others too');
 const send = async () => {
   await queueSend({ guildId: 'g1', channelId: 'c1', content: 'from the first account' });
-  for (let i = 0; i < 500 && get(outbox).some((m) => m.status === 'sending'); i++)
-    await new Promise((r) => setTimeout(r, 5));
+  for (let i = 0; i < 500 && get(outbox).some((m) => m.status === 'sending'); i++) await new Promise((r) => setTimeout(r, 5));
 };
 
 for (const how of ['the token runs out', 'the server ended the session']) {
@@ -123,17 +83,12 @@ for (const how of ['the token runs out', 'the server ended the session']) {
   s.endSession('expired');
   await s.signOut();
   assert.deepEqual(ends.splice(0), [], how);
-  assert.equal(
-    kept.get(`delta.session@${SERVER}`),
-    SERVER,
-    'after a reload this page is the second account, and the other tab goes on',
-  );
+  assert.equal(kept.get(`delta.session@${SERVER}`), SERVER, 'after a reload this page is the second account, and the other tab goes on');
 }
 
 // signing out takes along what is kept for this server, and nothing of another one
 assert.ok((await s.signIn('login', { username: 'second', password: 'x' })).ok);
 await s.signOut();
-for (const key of ['delta:unread', 'delta:unread-user', 'delta.session'])
-  assert.equal(kept.has(`${key}@${SERVER}`), false, key);
+for (const key of ['delta:unread', 'delta:unread-user', 'delta.session']) assert.equal(kept.has(`${key}@${SERVER}`), false, key);
 assert.equal(kept.get('delta:unread'), 'of the home server');
 console.log('replaced ok');

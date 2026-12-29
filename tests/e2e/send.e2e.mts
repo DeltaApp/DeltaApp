@@ -27,33 +27,16 @@ after(async () => {
 const FAST = `{ const t = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = (ms) => t(ms / 100); }`;
 /** Just enough of the Rust provider for a conversation that can be opened. dm.e2e.mts has a complete stand-in. */
 const CRYPTO = `window.__deltaTestCrypto = new Proxy({}, { get: (_, name) => name === 'available' || (async () => (name === 'register' ? { registrationId: 1, identityKey: 'ik', signedPreKey: { id: 1, publicKey: 'a', signature: 'b' }, oneTimePreKeys: [] } : undefined)) });`;
-const PHONE =
-  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const PHONE = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
-async function open(
-  path = '/channels/g1/c1',
-  o: {
-    width?: number;
-    height?: number;
-    init?: string;
-    signedIn?: boolean;
-    before?: () => void;
-    userAgent?: string;
-    dm?: boolean;
-  } = {},
-) {
-  const ctx = await browser.newContext({
-    viewport: { width: o.width ?? 1000, height: o.height ?? 700 },
-    userAgent: o.userAgent,
-  });
+async function open(path = '/channels/g1/c1', o: { width?: number; height?: number; init?: string; signedIn?: boolean; before?: () => void; userAgent?: string; dm?: boolean } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: o.width ?? 1000, height: o.height ?? 700 }, userAgent: o.userAgent });
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   const sock = await mockServer(ctx, page, { dm: o.dm });
   o.before?.();
-  await ctx.addInitScript(
-    `localStorage.setItem('theme','dark');localStorage.setItem('server','${API}');${o.dm ? CRYPTO : ''}${o.init ?? ''}`,
-  );
+  await ctx.addInitScript(`localStorage.setItem('theme','dark');localStorage.setItem('server','${API}');${o.dm ? CRYPTO : ''}${o.init ?? ''}`);
   if (o.signedIn !== false) {
     await signIn(page, BASE);
     await page.goto('about:blank');
@@ -64,10 +47,7 @@ async function open(
 }
 const until = async (fn: () => boolean | Promise<boolean>, ms = 6000) => {
   const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await fn()) return;
-    await new Promise((r) => setTimeout(r, 50));
-  }
+  while (Date.now() < end) { if (await fn()) return; await new Promise((r) => setTimeout(r, 50)); }
   assert.fail('condition not met in time');
 };
 const openChat = async (o: Parameters<typeof open>[1] = {}) => {
@@ -84,11 +64,7 @@ const focused = (at: Locator) => at.evaluate((el) => el === document.activeEleme
  * arrives; `hang`: it is stored, but no answer ever comes; `gone`: it was stored before and deleted since. Like the real one it
  * stores a nonce once; an `old` one does not know it.
  */
-async function posts(
-  page: Page,
-  turns: ('ok' | 'lose' | 'drop' | 'hang' | 'gone')[],
-  { old = false } = {},
-) {
+async function posts(page: Page, turns: ('ok' | 'lose' | 'drop' | 'hang' | 'gone')[], { old = false } = {}) {
   const got: { content?: string; nonce?: unknown }[] = [];
   const stored = new Map<unknown, ReturnType<typeof message>>();
   await page.route(/\/c1\/messages$/, async (r) => {
@@ -96,13 +72,7 @@ async function posts(
     const body = JSON.parse(r.request().postData()!);
     const turn = turns[got.push(body) - 1] ?? 'ok';
     if (turn === 'drop') return r.abort();
-    if (turn === 'gone')
-      return r.fulfill({
-        status: 410,
-        headers: cors,
-        contentType: 'application/json',
-        body: '{"message":"This message was already sent, and was deleted since."}',
-      });
+    if (turn === 'gone') return r.fulfill({ status: 410, headers: cors, contentType: 'application/json', body: '{"message":"This message was already sent, and was deleted since."}' });
     let m = old ? undefined : stored.get(body.nonce);
     if (!m) {
       m = message(`m98${got.length}`, 'u1', 0, body.content);
@@ -111,12 +81,7 @@ async function posts(
     }
     if (turn === 'lose') return r.abort();
     if (turn === 'hang') return;
-    return r.fulfill({
-      status: 200,
-      headers: cors,
-      contentType: 'application/json',
-      body: JSON.stringify(old ? m : { ...m, nonce: body.nonce }),
-    });
+    return r.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify(old ? m : { ...m, nonce: body.nonce }) });
   });
   return got;
 }
@@ -125,8 +90,7 @@ const write = async (page: Page, text: string) => {
   await page.keyboard.type(text);
   await page.keyboard.press('Enter');
 };
-const inLog = (page: Page, text: string) =>
-  page.locator('.log .entry').getByText(text, { exact: true });
+const inLog = (page: Page, text: string) => page.locator('.log .entry').getByText(text, { exact: true });
 
 describe('sending again after a lost answer', () => {
   for (const old of [false, true])
@@ -138,11 +102,7 @@ describe('sending again after a lost answer', () => {
       await failed.getByRole('button', { name: 'Retry' }).click();
       await until(async () => (await failed.count()) === 0);
       await inLog(page, 'only once, @NORO').waitFor();
-      assert.equal(
-        logs.of('c1').filter((m) => m.content.startsWith('only once')).length,
-        1,
-        'stored once',
-      );
+      assert.equal(logs.of('c1').filter((m) => m.content.startsWith('only once')).length, 1, 'stored once');
       assert.equal(await inLog(page, 'only once, @NORO').count(), 1, 'shown once');
       assert.equal(got.length, 1, 'there was no need to send it again');
       assert.match(String(got[0].nonce), /^.{1,64}$/);
@@ -177,11 +137,7 @@ describe('sending again after a lost answer', () => {
     await until(async () => (await page.locator('.outbox .failed').count()) === 2);
     sock.refuse = false;
     await until(async () => (await page.locator('.outbox .failed').count()) === 1, 15000);
-    assert.match(
-      await page.locator('.outbox .failed').innerText(),
-      /this one did not/,
-      'one that did not arrive waits for the reader',
-    );
+    assert.match(await page.locator('.outbox .failed').innerText(), /this one did not/, 'one that did not arrive waits for the reader');
     await inLog(page, 'did it arrive?').waitFor();
     assert.equal(await inLog(page, 'did it arrive?').count(), 1);
     assert.equal(got.length, 2, 'nothing is sent by itself');
@@ -219,10 +175,7 @@ describe('sending again after a lost answer', () => {
     await write(page, 'into the void');
     await write(page, 'after it');
     await inLog(page, 'after it').waitFor();
-    assert.match(
-      await page.locator('.outbox .failed').innerText(),
-      /into the void[\s\S]*Could not connect/,
-    );
+    assert.match(await page.locator('.outbox .failed').innerText(), /into the void[\s\S]*Could not connect/);
     assert.equal(got.length, 2);
     await ctx.close();
   });
@@ -263,17 +216,9 @@ describe('sending again after a lost answer', () => {
   /** an old part of a long channel is on screen; long ago somebody (me) said "ok" */
   const old = (length: number) => ({
     before: () =>
-      (logs.set.c1 = Array.from({ length }, (_, i) =>
-        message(
-          `m1${10000 + i}`,
-          i === length - 100 ? 'u1' : 'u2',
-          length - i,
-          i === length - 100 ? 'ok' : `line ${i}`,
-        ),
-      )),
+      (logs.set.c1 = Array.from({ length }, (_, i) => message(`m1${10000 + i}`, i === length - 100 ? 'u1' : 'u2', length - i, i === length - 100 ? 'ok' : `line ${i}`))),
   });
-  const mine = (text: string) =>
-    logs.of('c1').filter((m) => m.author.id === 'u1' && m.content === text).length;
+  const mine = (text: string) => logs.of('c1').filter((m) => m.author.id === 'u1' && m.content === text).length;
 
   it('Retry does not take a message of long ago for the lost one', async () => {
     const { ctx, page } = await open('/channels/g1/c1/m110010', old(300));
@@ -287,8 +232,7 @@ describe('sending again after a lost answer', () => {
   });
 
   it('does not take the same words from just before for the lost message', async () => {
-    const before = () =>
-      void (logs.set.c1 = [message('m1', 'u2', 3, 'coming?'), message('m2', 'u1', 1, 'yes')]);
+    const before = () => void (logs.set.c1 = [message('m1', 'u2', 3, 'coming?'), message('m2', 'u1', 1, 'yes')]);
     const { ctx, page, sock } = await openChat({ before });
     const got = await posts(page, ['drop']);
     sock.refuse = true;
@@ -296,10 +240,7 @@ describe('sending again after a lost answer', () => {
     await write(page, 'yes');
     const retry = page.locator('.outbox .failed').getByRole('button', { name: 'Retry' });
     await retry.waitFor();
-    const looked = page.waitForResponse(
-      (r) => r.request().method() === 'GET' && /\/c1\/messages\?/.test(r.url()),
-      { timeout: 15000 },
-    );
+    const looked = page.waitForResponse((r) => r.request().method() === 'GET' && /\/c1\/messages\?/.test(r.url()), { timeout: 15000 });
     sock.refuse = false;
     await looked;
     await page.waitForTimeout(500);
@@ -330,10 +271,7 @@ describe('sending again after a lost answer', () => {
     const retry = page.locator('.outbox .failed').getByRole('button', { name: 'Retry' });
     await retry.waitFor();
     let looked = 0;
-    await page.route(
-      /\/c1\/messages\?/,
-      async (r) => (looked++, await new Promise((go) => setTimeout(go, 1000)), r.fallback()),
-    );
+    await page.route(/\/c1\/messages\?/, async (r) => (looked++, await new Promise((go) => setTimeout(go, 1000)), r.fallback()));
     sock.refuse = false;
     await until(() => looked > 0, 15000);
     await retry.click();
@@ -371,10 +309,7 @@ describe('sending again after a lost answer', () => {
     await page.waitForSelector('.log .entry');
     await page.waitForTimeout(500);
     assert.equal(await page.locator('.outbox li').count(), 0);
-    assert.deepEqual(
-      got.map((b) => b.content),
-      ['not sent', 'on its way'],
-    );
+    assert.deepEqual(got.map((b) => b.content), ['not sent', 'on its way']);
     await ctx.close();
   });
 
@@ -391,10 +326,7 @@ describe('sending again after a lost answer', () => {
     assert.equal(await page.locator('.outbox li').count(), 1, 'it is in sight meanwhile');
     await write(page, 'second');
     await until(() => got.length === 2);
-    assert.deepEqual(
-      got.map((b) => b.content),
-      ['first 😂', 'second'],
-    );
+    assert.deepEqual(got.map((b) => b.content), ['first 😂', 'second']);
     await ctx.close();
   });
 });
@@ -435,20 +367,12 @@ describe('without a mouse', () => {
     const { ctx, page, box, errors } = await openChat();
     // the newest message is one stop before the message box
     await more(page, 'm5').focus();
-    assert.equal(
-      await page.locator('.log .more:not([tabindex="-1"])').count(),
-      1,
-      'the buttons are one tab stop',
-    );
+    assert.equal(await page.locator('.log .more:not([tabindex="-1"])').count(), 1, 'the buttons are one tab stop');
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => !!document.activeElement?.closest('.composer')), true);
     await page.keyboard.press('Shift+Tab');
     assert.ok(await focused(more(page, 'm5')));
-    assert.match(
-      (await more(page, 'm5').getAttribute('aria-label'))!,
-      /mira: ship it/,
-      'says which message',
-    );
+    assert.match((await more(page, 'm5').getAttribute('aria-label'))!, /mira: ship it/, 'says which message');
 
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowUp');
@@ -459,14 +383,8 @@ describe('without a mouse', () => {
     const link = page.getByRole('menuitem', { name: 'Copy message link' });
     await link.waitFor();
     const at = (await link.boundingBox())!;
-    assert.ok(
-      at.x >= 0 && at.x + at.width <= 1000 && at.y >= 0 && at.y + at.height <= 700,
-      'inside the window',
-    );
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.getAttribute('role')),
-      'menuitem',
-    );
+    assert.ok(at.x >= 0 && at.x + at.width <= 1000 && at.y >= 0 && at.y + at.height <= 700, 'inside the window');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'menuitem');
     await page.keyboard.press('Escape');
     assert.ok(await focused(more(page, 'm4')), 'the focus is back');
     // typing still goes to the message box
@@ -520,9 +438,7 @@ describe('without a mouse', () => {
 
   it('keeps the focus on the server or channel that is opened', async () => {
     const { ctx, page } = await openChat();
-    const server = page
-      .getByRole('navigation', { name: 'Servers' })
-      .getByRole('link', { name: 'Night Shift' });
+    const server = page.getByRole('navigation', { name: 'Servers' }).getByRole('link', { name: 'Night Shift' });
     await server.focus();
     await page.keyboard.press('Enter');
     await page.waitForURL('**/channels/g2/c21');
@@ -540,10 +456,7 @@ describe('without a mouse', () => {
 
   it('a list that slides in takes the focus, and gives it back', async () => {
     const { ctx, page } = await openChat({ width: 390, height: 800 });
-    const inside = (name: string) =>
-      page
-        .getByRole('complementary', { name })
-        .evaluate((el) => el.contains(document.activeElement));
+    const inside = (name: string) => page.getByRole('complementary', { name }).evaluate((el) => el.contains(document.activeElement));
     const channels = page.getByRole('button', { name: 'Show channels' });
     await channels.focus();
     await page.keyboard.press('Enter');
@@ -586,19 +499,9 @@ describe('writing', () => {
     await page.keyboard.press('Control+b'); // a shortcut of the browser
     assert.equal(await focused(box), false);
     // @ on a German keyboard: Windows reports AltGr as Ctrl and Alt
-    await page
-      .locator('#m5 .more')
-      .evaluate((el) =>
-        el.dispatchEvent(
-          new KeyboardEvent('keydown', {
-            key: '@',
-            ctrlKey: true,
-            altKey: true,
-            modifierAltGraph: true,
-            bubbles: true,
-          }),
-        ),
-      );
+    await page.locator('#m5 .more').evaluate((el) =>
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: '@', ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true })),
+    );
     assert.equal(await focused(box), true);
     // not where a menu listens
     await page.locator('.who').click();
@@ -639,9 +542,7 @@ describe('a direct message that was not sent', () => {
     await page.keyboard.press('Enter');
     await page.locator('a.conv').getByLabel('A message was not sent').waitFor();
     await page.getByRole('button', { name: 'Discard' }).click();
-    await until(
-      async () => (await page.locator('a.conv').getByLabel('A message was not sent').count()) === 0,
-    );
+    await until(async () => (await page.locator('a.conv').getByLabel('A message was not sent').count()) === 0);
     await ctx.close();
   });
 });
@@ -654,15 +555,8 @@ describe('the menus of the account and the server', () => {
       await page.keyboard.press('Enter');
       await page.locator('[role=menuitem]').first().waitFor();
       await page.keyboard.press('Tab');
-      await until(
-        async () =>
-          (await page.locator('.account-menu [role=menu], .panel-head [role=menu]').count()) === 0,
-      );
-      assert.equal(
-        await page.evaluate(() => document.activeElement?.tagName !== 'BODY'),
-        true,
-        button,
-      );
+      await until(async () => (await page.locator('.account-menu [role=menu], .panel-head [role=menu]').count()) === 0);
+      assert.equal(await page.evaluate(() => document.activeElement?.tagName !== 'BODY'), true, button);
     }
     await ctx.close();
   });
@@ -704,11 +598,7 @@ describe('the log', () => {
   });
 
   it('"Today" becomes "Yesterday" at midnight, also in an app that stays open', async () => {
-    const { ctx, page } = await openChat({
-      init: CLOCK,
-      before: () =>
-        (logs.set.c1 = [{ ...message('m70', 'u2', 0, 'hello'), createdAt: at(0, '11:59') }]),
-    });
+    const { ctx, page } = await openChat({ init: CLOCK, before: () => (logs.set.c1 = [{ ...message('m70', 'u2', 0, 'hello'), createdAt: at(0, '11:59') }]) });
     assert.deepEqual(await separators(page), ['Today']);
     await page.evaluate(`window.__ahead(24 * 3600_000)`);
     await until(async () => (await separators(page))[0] === 'Yesterday');
@@ -716,12 +606,7 @@ describe('the log', () => {
   });
 
   it('shows where a channel begins, also when there are messages', async () => {
-    const { ctx, page } = await openChat({
-      before: () =>
-        (logs.set.c1 = Array.from({ length: 150 }, (_, i) =>
-          message(`m1${1000 + i}`, 'u2', 150 - i, `line ${i}`),
-        )),
-    });
+    const { ctx, page } = await openChat({ before: () => (logs.set.c1 = Array.from({ length: 150 }, (_, i) => message(`m1${1000 + i}`, 'u2', 150 - i, `line ${i}`))) });
     const start = page.getByText('This is the start of #general');
     assert.equal(await start.count(), 0, 'there is more above');
     await page.locator('.log').evaluate((el) => void (el.scrollTop = 0));
@@ -734,12 +619,7 @@ describe('the log', () => {
   });
 
   it('says when earlier messages could not be loaded, and tries again when asked', async () => {
-    const { ctx, page } = await openChat({
-      before: () =>
-        (logs.set.c1 = Array.from({ length: 150 }, (_, i) =>
-          message(`m1${1000 + i}`, 'u2', 150 - i, `line ${i}`),
-        )),
-    });
+    const { ctx, page } = await openChat({ before: () => (logs.set.c1 = Array.from({ length: 150 }, (_, i) => message(`m1${1000 + i}`, 'u2', 150 - i, `line ${i}`))) });
     let asked = 0;
     let down = true;
     await page.route(/before=/, (r) => (asked++, down ? r.abort() : r.fallback()));
@@ -756,12 +636,7 @@ describe('the log', () => {
   });
 
   it('says when the newest messages could not be loaded', async () => {
-    const { ctx, page } = await openChat({
-      before: () =>
-        (logs.set.c1 = Array.from({ length: 300 }, (_, i) =>
-          message(`m1${1000 + i}`, 'u2', 300 - i, `line ${i}`),
-        )),
-    });
+    const { ctx, page } = await openChat({ before: () => (logs.set.c1 = Array.from({ length: 300 }, (_, i) => message(`m1${1000 + i}`, 'u2', 300 - i, `line ${i}`))) });
     await page.goto(BASE + '/channels/g1/c1/m11010');
     const present = page.getByRole('button', { name: /Jump to the newest/ });
     await present.waitFor();
@@ -773,41 +648,19 @@ describe('the log', () => {
 
   it('calls people without an account the same as direct messages do', async () => {
     const { ctx, page } = await openChat({
-      before: () =>
-        (logs.set.c1 = [
-          {
-            ...message('m70', 'u2', 1, 'bye'),
-            author: {
-              ...message('x', 'u2', 0).author,
-              id: 'u1',
-              username: 'deleted',
-              deleted: true,
-              system: true,
-            },
-          },
-        ]),
+      before: () => (logs.set.c1 = [{ ...message('m70', 'u2', 1, 'bye'), author: { ...message('x', 'u2', 0).author, id: 'u1', username: 'deleted', deleted: true, system: true } }]),
     });
     assert.equal(await page.locator('#m70 .name').innerText(), 'Deleted user');
-    assert.equal(
-      await page.locator('#m70 button.name').count(),
-      0,
-      'there is nothing to do with them',
-    );
+    assert.equal(await page.locator('#m70 button.name').count(), 0, 'there is nothing to do with them');
     await ctx.close();
   });
 
   it('shows what the server does when staff delete an account: the messages stay, without the name', async () => {
     const { ctx, page } = await openChat();
-    await page.route(/\/users\/u2$/, (r) =>
-      r.request().method() === 'DELETE' ? r.fulfill({ status: 204, headers: cors }) : r.fallback(),
-    );
+    await page.route(/\/users\/u2$/, (r) => (r.request().method() === 'DELETE' ? r.fulfill({ status: 204, headers: cors }) : r.fallback()));
     await page.locator('#m1 button.name').click();
     await page.getByRole('menuitem', { name: 'Delete user' }).click();
-    await page
-      .getByText(
-        'Their messages stay, without their name. Their name and picture are deleted for good after 90 days.',
-      )
-      .waitFor();
+    await page.getByText('Their messages stay, without their name. Their name and picture are deleted for good after 90 days.').waitFor();
     await page.fill('#delete-user-confirm', 'mira');
     await page.locator('dialog[open] button[type=submit]').click();
     await until(async () => (await page.locator('#m1 .name').innerText()) === 'Deleted user');
@@ -822,9 +675,7 @@ describe('the log', () => {
     await page.locator('.outbox .failed').waitFor();
     await page.locator('a[href="/channels/g1/c2"].channel').click();
     await page.waitForURL('**/channels/g1/c2');
-    const mark = page
-      .locator('a[href="/channels/g1/c1"].channel')
-      .getByLabel('A message was not sent');
+    const mark = page.locator('a[href="/channels/g1/c1"].channel').getByLabel('A message was not sent');
     await mark.waitFor();
     await page.locator('a[href="/channels/g1/c1"].channel').click();
     await page.getByRole('button', { name: 'Discard' }).click();
@@ -834,14 +685,9 @@ describe('the log', () => {
 
   it('has even gaps in a run of messages', async () => {
     const { ctx, page } = await openChat({
-      before: () =>
-        (logs.set.c1 = Array.from({ length: 5 }, (_, i) =>
-          message(`m7${i}`, 'u2', 5 - i, `line ${i}`),
-        )),
+      before: () => (logs.set.c1 = Array.from({ length: 5 }, (_, i) => message(`m7${i}`, 'u2', 5 - i, `line ${i}`))),
     });
-    const tops = await page
-      .locator('.log .content')
-      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
+    const tops = await page.locator('.log .content').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
     const gaps = tops.slice(1).map((y, i) => Math.round((y - tops[i]) * 10) / 10);
     assert.equal(new Set(gaps).size, 1, `gaps of ${gaps.join(', ')} px`);
     await ctx.close();
@@ -861,14 +707,7 @@ describe('signing in', () => {
   });
 
   it('does not lead anywhere else, whoever wrote the address', async () => {
-    for (const to of [
-      '/auth/logout',
-      'https://evil.example/channels/x',
-      '//evil.example/channels/x',
-      '/channels/../auth/logout',
-      'javascript:alert(1)',
-      '/\\evil.example/channels',
-    ]) {
+    for (const to of ['/auth/logout', 'https://evil.example/channels/x', '//evil.example/channels/x', '/channels/../auth/logout', 'javascript:alert(1)', '/\\evil.example/channels']) {
       const { ctx, page } = await open('/?to=' + encodeURIComponent(to), { signedIn: false });
       await page.fill('#login', 'noro');
       await page.fill('#password', 'hunter22');
@@ -896,22 +735,10 @@ describe('settings', () => {
   it('keeps the list of sessions when one could not be ended, and says why in plain words', async () => {
     const { ctx, page } = await open('/settings');
     await page.getByText('Delta on a phone').waitFor();
-    await page.route(/\/auth\/sessions\/s2$/, (r) =>
-      r.request().method() === 'DELETE'
-        ? r.fulfill({
-            status: 429,
-            headers: cors,
-            contentType: 'application/json',
-            body: '{"message":"Too Many Requests"}',
-          })
-        : r.fallback(),
-    );
+    await page.route(/\/auth\/sessions\/s2$/, (r) => (r.request().method() === 'DELETE' ? r.fulfill({ status: 429, headers: cors, contentType: 'application/json', body: '{"message":"Too Many Requests"}' }) : r.fallback()));
     await page.locator('.sessions li', { hasText: 'Delta on a phone' }).getByRole('button').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
-    await page
-      .getByRole('alert')
-      .getByText('Too many tries. Wait a minute and try again.')
-      .waitFor();
+    await page.getByRole('alert').getByText('Too many tries. Wait a minute and try again.').waitFor();
     assert.equal(await page.getByText('Delta on a phone').count(), 1);
     await ctx.close();
   });
@@ -921,16 +748,7 @@ describe('settings', () => {
     const { ctx, page } = await open('/settings');
     // left while its refresh is on its way, the page would lose the new cookie, and the fake server refuses the old one
     await page.getByText('Delta on a phone').waitFor();
-    await page.route(/\/auth\/sessions$/, (r) =>
-      down && r.request().method() === 'GET'
-        ? r.fulfill({
-            status: 500,
-            headers: cors,
-            contentType: 'application/json',
-            body: '{"message":"Internal Server Error"}',
-          })
-        : r.fallback(),
-    );
+    await page.route(/\/auth\/sessions$/, (r) => (down && r.request().method() === 'GET' ? r.fulfill({ status: 500, headers: cors, contentType: 'application/json', body: '{"message":"Internal Server Error"}' }) : r.fallback()));
     await page.reload();
     await page.getByRole('alert').getByText('The server had a problem').waitFor();
     down = false;
@@ -942,18 +760,11 @@ describe('settings', () => {
 });
 
 describe('the image scanner', () => {
-  const PNG = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-    'base64',
-  );
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
   it('says so when a file is no picture, and checks the next one', async () => {
     const { ctx, page, errors } = await open('/imgscan');
-    await page.setInputFiles('#file', {
-      name: 'notes.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from('not a picture'),
-    });
+    await page.setInputFiles('#file', { name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
     await page.getByRole('alert').getByText('could not be read as an image').waitFor();
     assert.equal(page.workers().length, 0, 'the model is loaded when there is something to check');
     await page.setInputFiles('#file', { name: 'dot.png', mimeType: 'image/png', buffer: PNG });
@@ -964,9 +775,7 @@ describe('the image scanner', () => {
   });
 
   it('gives up on a model that does not load, and starts anew with the next image', async () => {
-    const { ctx, page } = await open('/imgscan', {
-      init: `{ const now = performance.now.bind(performance); performance.now = () => now() * (window.__faster ?? 100); }`,
-    });
+    const { ctx, page } = await open('/imgscan', { init: `{ const now = performance.now.bind(performance); performance.now = () => now() * (window.__faster ?? 100); }` });
     let down = true;
     await ctx.route('**/models/**', (r) => (down ? r.abort() : r.continue()));
     await page.setInputFiles('#file', { name: 'dot.png', mimeType: 'image/png', buffer: PNG });
@@ -983,19 +792,9 @@ describe('GIF search', () => {
   it('says when it was asked too often', async () => {
     const { ctx, page } = await openChat();
     await page.getByRole('button', { name: 'GIFs' }).click();
-    await page.route(/\/gif$/, (r) =>
-      r.fulfill({
-        status: 429,
-        headers: cors,
-        contentType: 'application/json',
-        body: '{"message":"Too Many Requests"}',
-      }),
-    );
+    await page.route(/\/gif$/, (r) => r.fulfill({ status: 429, headers: cors, contentType: 'application/json', body: '{"message":"Too Many Requests"}' }));
     await page.getByRole('searchbox').fill('cats');
-    await page
-      .getByRole('alert')
-      .getByText('Too many searches. Wait a minute and try again.')
-      .waitFor();
+    await page.getByRole('alert').getByText('Too many searches. Wait a minute and try again.').waitFor();
     await ctx.close();
   });
 });
@@ -1016,10 +815,7 @@ describe('the message overlay', () => {
     assert.equal(new URL(page.url()).pathname, '/');
     assert.deepEqual(errors, []);
     // its see-through background must not stay behind
-    assert.equal(
-      await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
-      'rgb(20, 21, 26)',
-    );
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(20, 21, 26)');
     await ctx.close();
   });
 });

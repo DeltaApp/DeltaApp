@@ -253,26 +253,12 @@ describe('The Long Ebb', () => {
         [...root.querySelectorAll('button')].find((b) => b.textContent === 'Go on')!.click();
         for (let i = 0; i < 100 && document.activeElement !== root; i++) await Promise.resolve();
         if (how === 'mouse')
-          root
-            .querySelector('.scene')!
-            .dispatchEvent(
-              new PointerEvent('pointermove', {
-                clientX: 820,
-                clientY: 420,
-                movementX: 9,
-                pointerType: 'mouse',
-                bubbles: true,
-              }),
-            );
+          root.querySelector('.scene')!.dispatchEvent(
+            new PointerEvent('pointermove', { clientX: 820, clientY: 420, movementX: 9, pointerType: 'mouse', bubbles: true }),
+          );
         else
           root.dispatchEvent(
-            new KeyboardEvent('keydown', {
-              code: 'ArrowRight',
-              key: 'ArrowRight',
-              repeat: how === 'held key',
-              bubbles: true,
-              cancelable: true,
-            }),
+            new KeyboardEvent('keydown', { code: 'ArrowRight', key: 'ArrowRight', repeat: how === 'held key', bubbles: true, cancelable: true }),
           );
         return document.activeElement === root;
       }, how);
@@ -369,10 +355,7 @@ describe('The Long Ebb', () => {
     assert.deepEqual((await kept(page)).runs[0], (await kept(page)).runs[1]);
     await page.getByRole('button', { name: 'More for slot 1' }).click();
     await page.getByRole('button', { name: 'Delete' }).click();
-    await page
-      .getByRole('dialog', { name: 'Delete slot 1?' })
-      .getByRole('button', { name: 'Delete' })
-      .click();
+    await page.getByRole('dialog', { name: 'Delete slot 1?' }).getByRole('button', { name: 'Delete' }).click();
     await until('deleted, and only that one', async () => {
       const { runs } = await kept(page);
       return runs[0] === null && runs[1]?.played === 61_000;

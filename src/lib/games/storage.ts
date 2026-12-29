@@ -43,8 +43,7 @@ export function createStore(
     if (raw === null) return { data: undefined, running: false, lost: false };
     try {
       const entry = JSON.parse(raw);
-      if (entry?.v === VERSION && 'data' in entry)
-        return { data: entry.data, running: entry.running === true, lost: false };
+      if (entry?.v === VERSION && 'data' in entry) return { data: entry.data, running: entry.running === true, lost: false };
     } catch {
       /* not JSON */
     }
@@ -66,8 +65,7 @@ export function createStore(
     for (const [key, value] of waiting) {
       try {
         if (value === null) disk().removeItem(PREFIX + key);
-        else if (value.length > LIMIT)
-          throw new DOMException(`${key} is longer than ${LIMIT}`, 'QuotaExceededError');
+        else if (value.length > LIMIT) throw new DOMException(`${key} is longer than ${LIMIT}`, 'QuotaExceededError');
         else disk().setItem(PREFIX + key, value);
         waiting.delete(key);
       } catch (e) {
@@ -93,11 +91,7 @@ export function createStore(
     record(id: GameId, board: string, score: number, better: 'high' | 'low'): boolean {
       if (!Number.isFinite(score)) return false;
       const all = bests(id); // read again: another tab may have been better
-      if (
-        Object.hasOwn(all, board) &&
-        (better === 'high' ? score <= all[board] : score >= all[board])
-      )
-        return false;
+      if (Object.hasOwn(all, board) && (better === 'high' ? score <= all[board] : score >= all[board])) return false;
       put(`${id}:best`, { ...all, [board]: score });
       flush();
       return true;

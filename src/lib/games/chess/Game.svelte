@@ -34,9 +34,7 @@
   let version = $state(0);
   /** false before the first game */
   let begun = $state(!!kept.match);
-  let dialog = $state<'new' | 'resign' | 'end' | undefined>(
-    kept.match && !kept.match.result ? undefined : 'new',
-  );
+  let dialog = $state<'new' | 'resign' | 'end' | undefined>(kept.match && !kept.match.result ? undefined : 'new');
   /** the four moves to choose from when a pawn has come to the last rank */
   let promoting = $state.raw<number[]>();
   let figures = $state.raw<Figure[]>(untrack(() => follow([], match.position)));
@@ -71,8 +69,7 @@
   const status = $derived.by(() => {
     const { result, yours, check, you } = table;
     if (!begun) return '';
-    if (result)
-      return result.winner === undefined ? 'Draw' : result.winner === you ? 'You won' : 'You lost';
+    if (result) return result.winner === undefined ? 'Draw' : result.winner === you ? 'You won' : 'You lost';
     if (offering) return `${botLevel.name} thinks about a draw…`;
     if (!yours) return `${botLevel.name} is thinking…`;
     if (refused) return 'No draw. Your turn';
@@ -177,9 +174,7 @@
     const { winner } = match.result!;
     const result = winner === undefined ? '1/2-1/2' : winner ? '0-1' : '1-0';
     try {
-      await root.ownerDocument.defaultView!.navigator.clipboard.writeText(
-        pgn(match.names, { white, black, started: match.started, result }),
-      );
+      await root.ownerDocument.defaultView!.navigator.clipboard.writeText(pgn(match.names, { white, black, started: match.started, result }));
       copied = 'Copied';
     } catch {
       copied = 'Copying is not allowed here';
@@ -194,15 +189,9 @@
     const offered = match.yours;
     const since = performance.now();
     let timer: number | undefined;
-    bot.ask(
-      { moves: match.moves.slice(), level: offered ? JUDGE : botLevel },
-      ({ move, score }) => {
-        timer = view.setTimeout(
-          () => (offered ? judge(score) : play(move)),
-          PAUSE - (performance.now() - since),
-        );
-      },
-    );
+    bot.ask({ moves: match.moves.slice(), level: offered ? JUDGE : botLevel }, ({ move, score }) => {
+      timer = view.setTimeout(() => (offered ? judge(score) : play(move)), PAUSE - (performance.now() - since));
+    });
     return () => {
       bot.cancel();
       view.clearTimeout(timer);
@@ -212,8 +201,7 @@
   /** A dialog takes the focus, but not from something outside of the game. */
   function opened(el: HTMLElement) {
     const doc = el.ownerDocument;
-    if (doc.activeElement === doc.body || root.contains(doc.activeElement))
-      el.focus({ preventScroll: true });
+    if (doc.activeElement === doc.body || root.contains(doc.activeElement)) el.focus({ preventScroll: true });
   }
   function key(e: KeyboardEvent) {
     if (e.key !== 'Escape' || (dialog === 'new' && !begun)) return;
@@ -226,24 +214,12 @@
   }
 </script>
 
-{#snippet choice(
-  name: string,
-  label: string,
-  options: [string, string][],
-  value: string,
-  set: (value: string) => void,
-)}
+{#snippet choice(name: string, label: string, options: [string, string][], value: string, set: (value: string) => void)}
   <fieldset>
     <legend>{label}</legend>
     {#each options as [option, text] (option)}
       <label class={{ picked: value === option }}>
-        <input
-          type="radio"
-          {name}
-          value={option}
-          checked={value === option}
-          onchange={() => (set(option), keep())}
-        />
+        <input type="radio" {name} value={option} checked={value === option} onchange={() => (set(option), keep())} />
         {text}
       </label>
     {/each}
@@ -257,15 +233,7 @@
       {#if begun}<small>{botLevel.name}</small>{/if}
     </p>
 
-    <Board
-      {figures}
-      flip={table.you === 1}
-      moves={begun ? table.moves : []}
-      last={table.last}
-      check={table.check}
-      {covered}
-      onmove={take}
-    />
+    <Board {figures} flip={table.you === 1} moves={begun ? table.moves : []} last={table.last} check={table.check} {covered} onmove={take} />
 
     <ol class="moves" aria-label="Moves" {@attach toEnd}>
       {#each table.rows as [white, black], i (i)}
@@ -277,12 +245,7 @@
       <button type="button" class="g-btn" disabled={!table.canTakeBack} onclick={takeBack}>
         <Undo2 size={16} aria-hidden="true" />Take back
       </button>
-      <button
-        type="button"
-        class="g-btn"
-        disabled={!table.yours || !table.last || offering || refused}
-        onclick={offer}
-      >
+      <button type="button" class="g-btn" disabled={!table.yours || !table.last || offering || refused} onclick={offer}>
         <Handshake size={16} aria-hidden="true" />Offer draw
       </button>
       <button type="button" class="g-btn" disabled={!begun} onclick={giveUp}>
@@ -296,16 +259,7 @@
 
   {#if promoting}
     <div class="g-veil">
-      <div
-        class="g-card"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Your pawn becomes"
-        tabindex="-1"
-        data-keys
-        onkeydown={key}
-        {@attach opened}
-      >
+      <div class="g-card" role="dialog" aria-modal="true" aria-label="Your pawn becomes" tabindex="-1" data-keys onkeydown={key} {@attach opened}>
         <h2>Your pawn becomes a…</h2>
         <div class="crowns">
           {#each promoting as move (move)}
@@ -321,38 +275,13 @@
   {:else if dialog}
     <div class={['g-veil', { after: dialog === 'end' && late }]}>
       {#key dialog}
-        <div
-          class="g-card"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="chess-title"
-          tabindex="-1"
-          data-keys
-          onkeydown={key}
-          {@attach opened}
-        >
+        <div class="g-card" role="dialog" aria-modal="true" aria-labelledby="chess-title" tabindex="-1" data-keys onkeydown={key} {@attach opened}>
           {#if dialog === 'new'}
             <h2 id="chess-title">{begun ? 'New game' : 'Chess'}</h2>
             <form onsubmit={start}>
-              {@render choice(
-                'level',
-                'The bot',
-                LEVELS.map(({ id, name }) => [id, name]),
-                level,
-                (id) => (level = id),
-              )}
-              <p>
-                {LEVELS.find(({ id }) => id === level)!.about}{best
-                  ? ` Your fastest win: ${best} moves.`
-                  : ''}
-              </p>
-              {@render choice(
-                'side',
-                'You play',
-                SIDES.map((each) => [each, SIDE_NAMES[each]]),
-                side,
-                (each) => (side = each as typeof side),
-              )}
+              {@render choice('level', 'The bot', LEVELS.map(({ id, name }) => [id, name]), level, (id) => (level = id))}
+              <p>{LEVELS.find(({ id }) => id === level)!.about}{best ? ` Your fastest win: ${best} moves.` : ''}</p>
+              {@render choice('side', 'You play', SIDES.map((each) => [each, SIDE_NAMES[each]]), side, (each) => (side = each as typeof side))}
               {#if begun && !table.result}<p>This ends the game you are in.</p>{/if}
               <div class="two">
                 <button class="btn-primary">Play</button>
@@ -367,23 +296,14 @@
             </div>
           {:else}
             <h2 id="chess-title">{status}</h2>
-            <p>
-              {HOW[table.result!.how]} You made {table.count}
-              {table.count === 1 ? 'move' : 'moves'}.
-            </p>
+            <p>{HOW[table.result!.how]} You made {table.count} {table.count === 1 ? 'move' : 'moves'}.</p>
             {#if fresh}<p class="gold">Your fastest win against {botLevel.name}.</p>{/if}
-            <button type="button" class="btn-primary" onclick={() => (dialog = 'new')}
-              >New game</button
-            >
+            <button type="button" class="btn-primary" onclick={() => (dialog = 'new')}>New game</button>
             <div class="two">
               <button type="button" class="g-btn" onclick={shut}>See the board</button>
-              <button type="button" class="g-btn" disabled={!table.canTakeBack} onclick={takeBack}
-                >Take back</button
-              >
+              <button type="button" class="g-btn" disabled={!table.canTakeBack} onclick={takeBack}>Take back</button>
             </div>
-            <button type="button" class="btn-link" onclick={copy}
-              ><span aria-live="polite">{copied || 'Copy the moves (PGN)'}</span></button
-            >
+            <button type="button" class="btn-link" onclick={copy}><span aria-live="polite">{copied || 'Copy the moves (PGN)'}</span></button>
           {/if}
         </div>
       {/key}
@@ -493,9 +413,7 @@
   /* room below the board: the moves go there */
   @container game (max-aspect-ratio: 2/3) {
     .table {
-      grid-template: 'status' 20px 'board' auto 'moves' minmax(0, 220px) 'actions' auto / var(
-          --side
-        );
+      grid-template: 'status' 20px 'board' auto 'moves' minmax(0, 220px) 'actions' auto / var(--side);
     }
     .moves {
       display: block;

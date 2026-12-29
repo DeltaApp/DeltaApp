@@ -21,11 +21,7 @@ const start = performance.now();
 markMentions(long);
 assert.ok(performance.now() - start < 200, 'no backtracking blow-up');
 
-assert.equal(
-  UserMentionRegex.exec('<@a.b-c_d> hi')?.[1],
-  'a.b-c_d',
-  'and it is shown as a mention',
-);
+assert.equal(UserMentionRegex.exec('<@a.b-c_d> hi')?.[1], 'a.b-c_d', 'and it is shown as a mention');
 
 // people see the name, so that is what counts, and what is read out. The server counts the same (internal/mentions in DeltaGO)
 assert.equal(plainMentions('<@a.b-c_d> and <@bob>, <@> < @bob>'), '@a.b-c_d and @bob, <@> < @bob>');

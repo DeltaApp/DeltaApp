@@ -9,9 +9,7 @@ const scss = readFileSync('src/app.scss', 'utf8');
 const block = (selector: string) => {
   const body = scss.split(`\n${selector} {\n`)[1]?.split('\n}')[0];
   assert.ok(body, selector);
-  return Object.fromEntries(
-    [...body.matchAll(/^\s*(--[\w-]+): ([^;]+);/gm)].map(([, k, v]) => [k, v]),
-  );
+  return Object.fromEntries([...body.matchAll(/^\s*(--[\w-]+): ([^;]+);/gm)].map(([, k, v]) => [k, v]));
 };
 
 // ---- the host decides, and nothing else ----
@@ -49,14 +47,7 @@ function run(hostname: string, saved: string | null, prefersDark = true) {
 }
 assert.deepEqual(run('s.ily.cat', 'light'), [['pink'], ['light']]);
 assert.deepEqual(run('s.ily.cat', null), [['pink'], ['dark']]);
-for (const host of [
-  'deltaapp.net',
-  'tauri.localhost',
-  'localhost',
-  'ily.cat',
-  'xs.ily.cat',
-  's.ily.cat.evil.example',
-])
+for (const host of ['deltaapp.net', 'tauri.localhost', 'localhost', 'ily.cat', 'xs.ily.cat', 's.ily.cat.evil.example'])
   assert.deepEqual(run(host, null, false), [[], ['light']], host);
 
 // ---- complete: every colour of the shipped themes has its pink one ----
@@ -64,8 +55,7 @@ const isColour = (k: string) => !/^--(font|fs|radius|ease|bar|lane|rail)|-w$/.te
 const dark = block('.pink body');
 const light = { ...dark, ...block('.pink body.light') };
 for (const k of Object.keys(block(':root')).filter(isColour)) assert.ok(dark[k], `dark ${k}`);
-for (const k of Object.keys(block(':root .light')).filter(isColour))
-  assert.ok(block('.pink body.light')[k], `light ${k}`);
+for (const k of Object.keys(block(':root .light')).filter(isColour)) assert.ok(block('.pink body.light')[k], `light ${k}`);
 
 // ---- readable: every pair the components put together ----
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -93,29 +83,11 @@ function mix(a: string, share: number, b: string) {
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
-  return (
-    '#' +
-    rgb
-      .map((c) =>
-        Math.round(gam(Math.min(1, Math.max(0, c))) * 255)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-  );
+  return '#' + rgb.map((c) => Math.round(gam(Math.min(1, Math.max(0, c))) * 255).toString(16).padStart(2, '0')).join('');
 }
 /** a on b with this opacity, as the browser lays them over each other */
 const over = (a: string, alpha: number, b: string) =>
-  '#' +
-  [1, 3, 5]
-    .map((i) =>
-      Math.round(
-        parseInt(a.slice(i, i + 2), 16) * alpha + parseInt(b.slice(i, i + 2), 16) * (1 - alpha),
-      )
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('');
+  '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * alpha + parseInt(b.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, '0')).join('');
 
 const failed: string[] = [];
 for (const [theme, vars] of Object.entries({ dark, light })) {
@@ -123,52 +95,19 @@ for (const [theme, vars] of Object.entries({ dark, light })) {
     const ref = vars[`--${name}`].match(/^var\(--(.+)\)$/);
     return ref ? c(ref[1]) : vars[`--${name}`];
   };
-  const [page, panel, hover, code] = [
-    c('background-color'),
-    c('higher-color'),
-    c('background-hover'),
-    c('code-ground'),
-  ];
+  const [page, panel, hover, code] = [c('background-color'), c('higher-color'), c('background-hover'), c('code-ground')];
   const row = over(hover, 0.7, page); // a message under the pointer
-  const servers =
-    vars['--servers-ground'] ?? mix(page, parseInt(vars['--servers-shade']) / 100, '#000000');
+  const servers = vars['--servers-ground'] ?? mix(page, parseInt(vars['--servers-shade']) / 100, '#000000');
   const grounds = { page, panel, hover, row, servers, code };
   const pairs: [string, string, Record<string, string>, number][] = [
-    [
-      'text',
-      c('text-color'),
-      {
-        ...grounds,
-        soft: c('accent-soft'),
-        spoiler: c('spoiler-ground'),
-        pulse: mix(c('accent'), 0.3, page),
-      },
-      4.5,
-    ],
-    [
-      'muted',
-      c('muted'),
-      { page, panel, hover, row, code, soft: c('accent-soft'), spoiler: c('spoiler-ground') },
-      4.5,
-    ],
+    ['text', c('text-color'), { ...grounds, soft: c('accent-soft'), spoiler: c('spoiler-ground'), pulse: mix(c('accent'), 0.3, page) }, 4.5],
+    ['muted', c('muted'), { page, panel, hover, row, code, soft: c('accent-soft'), spoiler: c('spoiler-ground') }, 4.5],
     ['placeholder', over(c('muted'), 0.8, page), { page }, 4.5],
     ['link', c('link-color'), { page, panel, hover, row }, 4.5],
     ['link hover', c('link-hover'), { page, panel, hover, row }, 4.5],
     ['accent text', c('accent-text'), { page, panel, hover, row, soft: c('accent-soft') }, 4.5],
     ['ink', c('accent-ink'), { accent: c('accent') }, 4.5],
-    [
-      'danger',
-      c('danger'),
-      {
-        page,
-        panel,
-        hover,
-        row,
-        item: mix(c('danger'), 0.16, panel),
-        outbox: mix(c('danger'), 0.12, panel),
-      },
-      4.5,
-    ],
+    ['danger', c('danger'), { page, panel, hover, row, item: mix(c('danger'), 0.16, panel), outbox: mix(c('danger'), 0.12, panel) }, 4.5],
     ['white', '#ffffff', { 'danger fill': c('danger-fill') }, 4.5],
     ['ok', c('ok'), { page }, 4.5],
     // marks, focus rings and the edges of fields and buttons
@@ -177,80 +116,40 @@ for (const [theme, vars] of Object.entries({ dark, light })) {
     ['muted edge', c('muted'), { page, panel, servers }, 3],
   ];
   // highlight.js: github's colours, with the ones app.scss replaces
-  const own = Object.fromEntries(
-    [
-      ...scss.matchAll(
-        theme === 'dark'
-          ? /^\.pink body (\.hljs-\w+) \{\s*color: (#\w+)/gm
-          : /^\.pink body\.light (?::is\()?(\.hljs-[^{]+?)\)? \{\s*color: (#\w+)/gm,
-      ),
-    ].flatMap(([, s, v]) => s.split(', ').map((x) => [x, v])),
-  );
+  const own = Object.fromEntries([...scss.matchAll(theme === 'dark' ? /^\.pink body (\.hljs-\w+) \{\s*color: (#\w+)/gm : /^\.pink body\.light (?::is\()?(\.hljs-[^{]+?)\)? \{\s*color: (#\w+)/gm)].flatMap(([, s, v]) => s.split(', ').map((x) => [x, v])));
   assert.equal(Object.keys(own).length, theme === 'dark' ? 1 : 3);
-  const css = readFileSync(
-    `node_modules/highlight.js/styles/github${theme === 'dark' ? '-dark' : ''}.css`,
-    'utf8',
-  ).replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = readFileSync(`node_modules/highlight.js/styles/github${theme === 'dark' ? '-dark' : ''}.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   let colours = 0;
   for (const [, selectors, rules] of css.matchAll(/([^{}]+)\{([^}]+)\}/g)) {
     const colour = rules.match(/(?:^|[;\s])color:\s*(#\w{6})/)?.[1];
     if (!colour || /background/.test(rules)) continue; // added and removed lines bring their own ground
-    for (const s of selectors.split(',').map((x) => x.trim()))
-      (pairs.push([s, own[s] ?? colour, { code }, 4.5]), colours++);
+    for (const s of selectors.split(',').map((x) => x.trim())) pairs.push([s, own[s] ?? colour, { code }, 4.5]), colours++;
   }
   assert.ok(colours > 20, 'the code colours were read');
   for (const [name, colour, on, least] of pairs)
     for (const [ground, value] of Object.entries(on)) {
       const got = contrast(colour, value);
-      if (!(got >= least))
-        failed.push(
-          `${theme}: ${name} ${colour} on ${ground} ${value} is ${got.toFixed(2)}, not ${least}`,
-        );
+      if (!(got >= least)) failed.push(`${theme}: ${name} ${colour} on ${ground} ${value} is ${got.toFixed(2)}, not ${least}`);
     }
 }
 assert.deepEqual(failed, []);
 
 // ---- the editor starts from pink there, and people's own colours win ----
 const style = new Map<string, string>();
-const el = {
-  style: {
-    setProperty: (k: string, v: string) => void style.set(k, v),
-    removeProperty: (k: string) => void style.delete(k),
-  },
-} as any;
-(globalThis as any).document = {
-  documentElement: {
-    classList: { contains: (k: string) => k === 'pink' },
-    style: { removeProperty() {} },
-  },
-};
+const el = { style: { setProperty: (k: string, v: string) => void style.set(k, v), removeProperty: (k: string) => void style.delete(k) } } as any;
+(globalThis as any).document = { documentElement: { classList: { contains: (k: string) => k === 'pink' }, style: { removeProperty() {} } } };
 // another address, so that it is loaded again: the palette is chosen once per page
-const pink: typeof import('../src/lib/appearance.ts') = await import(
-  '../src/lib/appearance.ts?pink' as string
-);
-for (const [t, vars] of Object.entries({ dark, light }) as [
-  'dark' | 'light',
-  Record<string, string>,
-][]) {
+const pink: typeof import('../src/lib/appearance.ts') = await import('../src/lib/appearance.ts?pink' as string);
+for (const [t, vars] of Object.entries({ dark, light }) as ['dark' | 'light', Record<string, string>][]) {
   const { background, surface, text, accent } = pink.DEFAULTS[t];
-  assert.deepEqual(
-    [background, surface, text, accent],
-    ['background-color', 'higher-color', 'text-color', 'accent'].map((k) => vars[`--${k}`]),
-    t,
-  );
+  assert.deepEqual([background, surface, text, accent], ['background-color', 'higher-color', 'text-color', 'accent'].map((k) => vars[`--${k}`]), t);
   assert.deepEqual(pink.warnings(undefined, t), [], t);
 }
 pink.applyAppearance({ colors: { light: { background: '#eeffee' } } }, 'light', el);
 assert.equal(style.get('--servers-ground'), 'initial', 'the server rail follows an own background');
 assert.equal(style.has('--code-ground'), false);
 pink.applyAppearance({ css: { '--higher-color': '#ddffdd' } }, 'light', el);
-assert.deepEqual(
-  [...style],
-  [
-    ['--higher-color', '#ddffdd'],
-    ['--code-ground', 'initial'],
-  ],
-);
+assert.deepEqual([...style], [['--higher-color', '#ddffdd'], ['--code-ground', 'initial']]);
 pink.applyAppearance(undefined, 'light', el);
 assert.equal(style.size, 0);
 console.log('pink ok');

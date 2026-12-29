@@ -12,9 +12,7 @@
 
   const dmAvailable = getProvider().available;
   const inDm = $derived(!!page.route.id?.startsWith('/(chat)/dm'));
-  const servers = $derived(
-    ($currentUser?.guilds ?? []).map((guild) => ({ guild, ...news(guild) })),
-  );
+  const servers = $derived(($currentUser?.guilds ?? []).map((guild) => ({ guild, ...news(guild) })));
 
   let adding = $state(false);
 
@@ -27,31 +25,13 @@
     }
     return { count, mentions };
   }
-  const titled = (o: { name: string; domain?: string }) =>
-    o.domain ? `${o.name}, on ${o.domain}` : o.name;
-  const label = (name: string, marks: { count: number; mentions: number }) =>
-    marks.count ? `${name}, ${spoken(marks)}` : name;
+  const titled = (o: { name: string; domain?: string }) => (o.domain ? `${o.name}, on ${o.domain}` : o.name);
+  const label = (name: string, marks: { count: number; mentions: number }) => (marks.count ? `${name}, ${spoken(marks)}` : name);
 </script>
 
-{#snippet spot(o: {
-  href: string;
-  name: string;
-  here: boolean;
-  count: number;
-  mentions: number;
-  badge?: number;
-  icon?: string | null;
-  id?: string;
-  domain?: string;
-})}
+{#snippet spot(o: { href: string; name: string; here: boolean; count: number; mentions: number; badge?: number; icon?: string | null; id?: string; domain?: string })}
   <li class={['spot', { here: o.here, fresh: o.count > 0 }]}>
-    <a
-      class="tile"
-      href={o.href}
-      title={titled(o)}
-      aria-label={label(titled(o), o)}
-      aria-current={o.here ? 'true' : undefined}
-    >
+    <a class="tile" href={o.href} title={titled(o)} aria-label={label(titled(o), o)} aria-current={o.here ? 'true' : undefined}>
       {#if !o.id}
         <MessageCircle size={20} aria-hidden="true" />
       {:else}
@@ -66,14 +46,7 @@
 <nav class="servers" aria-label="Servers">
   <ul>
     {#if dmAvailable}
-      {@render spot({
-        href: '/dm',
-        name: 'Direct messages',
-        here: inDm,
-        count: $dmUnreadTotal,
-        mentions: 0,
-        badge: $dmUnreadTotal,
-      })}
+      {@render spot({ href: '/dm', name: 'Direct messages', here: inDm, count: $dmUnreadTotal, mentions: 0, badge: $dmUnreadTotal })}
       <li class="line" role="separator"></li>
     {/if}
     {#each servers as { guild, count, mentions } (guild.id)}
@@ -90,13 +63,7 @@
       })}
     {/each}
     <li class="spot">
-      <button
-        type="button"
-        class="tile add"
-        title="Add a server"
-        aria-label="Add a server"
-        onclick={() => (adding = true)}
-      >
+      <button type="button" class="tile add" title="Add a server" aria-label="Add a server" onclick={() => (adding = true)}>
         <Plus size={20} aria-hidden="true" />
       </button>
     </li>
@@ -108,10 +75,7 @@
   .servers {
     flex: none;
     width: var(--servers-w);
-    background: var(
-      --servers-ground,
-      color-mix(in oklab, var(--background-color) var(--servers-shade), black)
-    );
+    background: var(--servers-ground, color-mix(in oklab, var(--background-color) var(--servers-shade), black));
     overflow-y: auto;
     scrollbar-width: none;
     user-select: none;
@@ -194,11 +158,7 @@
     min-width: 20px;
     padding: 0 5px;
     background: var(--accent);
-    border: 2px solid
-      var(
-        --servers-ground,
-        color-mix(in oklab, var(--background-color) var(--servers-shade), black)
-      );
+    border: 2px solid var(--servers-ground, color-mix(in oklab, var(--background-color) var(--servers-shade), black));
     border-radius: 11px;
     color: var(--accent-ink);
     font-size: var(--fs-label);
@@ -216,11 +176,7 @@
     width: 20px;
     height: 20px;
     background: var(--higher-color);
-    border: 2px solid
-      var(
-        --servers-ground,
-        color-mix(in oklab, var(--background-color) var(--servers-shade), black)
-      );
+    border: 2px solid var(--servers-ground, color-mix(in oklab, var(--background-color) var(--servers-shade), black));
     border-radius: var(--radius);
     color: var(--muted);
     pointer-events: none;

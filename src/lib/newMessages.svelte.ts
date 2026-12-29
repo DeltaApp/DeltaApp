@@ -5,11 +5,7 @@ import { firstNew, leftOff, type Left } from '$lib/api/unread';
  * unread when the chat was opened, or when it went on without the reader, and stays there until the chat is left.
  * `theirs`: what I wrote is never new. `whole`: the log goes back to the first message there is.
  */
-export function newMessages<T extends { id: string }>(
-  log: () => T[],
-  theirs: (m: T) => boolean,
-  whole: () => boolean,
-) {
+export function newMessages<T extends { id: string }>(log: () => T[], theirs: (m: T) => boolean, whole: () => boolean) {
   let left = $state.raw<Left>();
   /** the reader has been at the line, or does not want to go there */
   let passed = $state(false);
@@ -29,11 +25,7 @@ export function newMessages<T extends { id: string }>(
     get ahead(): number {
       if (!left || !first || passed) return 0;
       if (first === 'earlier') return left.count;
-      return above
-        ? log()
-            .slice(log().findIndex((m) => m.id === first.id))
-            .filter(theirs).length
-        : 0;
+      return above ? log().slice(log().findIndex((m) => m.id === first.id)).filter(theirs).length : 0;
     },
     /**
      * Something can be unread here. Call it before any of that counts as read. A line that stands already stays. While the unread

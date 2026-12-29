@@ -50,28 +50,13 @@ export function unpad(data: Uint8Array): Uint8Array {
 }
 
 export async function hmac(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
-  const k = await crypto.subtle.importKey(
-    'raw',
-    key as BufferSource,
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
+  const k = await crypto.subtle.importKey('raw', key as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, data as BufferSource));
 }
 
-export async function seal(
-  p: Payload,
-  frankingKey = crypto.getRandomValues(new Uint8Array(32)),
-): Promise<Sealed> {
+export async function seal(p: Payload, frankingKey = crypto.getRandomValues(new Uint8Array(32))): Promise<Sealed> {
   if (messageLength(p.text) > MAX_MESSAGE) throw new Error('message too long');
-  const json = JSON.stringify({
-    v: 1,
-    text: p.text,
-    ...(p.replyTo ? { replyTo: p.replyTo } : {}),
-    ...(p.to ? { to: p.to } : {}),
-    frankingKey: b64enc(frankingKey),
-  });
+  const json = JSON.stringify({ v: 1, text: p.text, ...(p.replyTo ? { replyTo: p.replyTo } : {}), ...(p.to ? { to: p.to } : {}), frankingKey: b64enc(frankingKey) });
   const bytes = pad(te.encode(json));
   return { bytes, frankingKey, commitment: await hmac(frankingKey, bytes) };
 }
@@ -83,19 +68,8 @@ export interface Opened extends Payload {
 /** Parse decrypted bytes. Throws on anything that is not a version-1 payload. */
 export function open(bytes: Uint8Array): Opened {
   const body = JSON.parse(td.decode(unpad(bytes)));
-  if (
-    body?.v !== 1 ||
-    typeof body.text !== 'string' ||
-    typeof body.frankingKey !== 'string' ||
-    b64dec(body.frankingKey).length !== 32
-  )
-    throw new Error('unknown payload');
-  return {
-    text: body.text,
-    ...(typeof body.replyTo === 'string' ? { replyTo: body.replyTo } : {}),
-    ...(typeof body.to === 'string' ? { to: body.to } : {}),
-    frankingKey: body.frankingKey,
-  };
+  if (body?.v !== 1 || typeof body.text !== 'string' || typeof body.frankingKey !== 'string' || b64dec(body.frankingKey).length !== 32) throw new Error('unknown payload');
+  return { text: body.text, ...(typeof body.replyTo === 'string' ? { replyTo: body.replyTo } : {}), ...(typeof body.to === 'string' ? { to: body.to } : {}), frankingKey: body.frankingKey };
 }
 
 export function wrapBody(senderDeviceId: string, signalMessage: Uint8Array): string {
@@ -111,10 +85,6 @@ export function wrapBody(senderDeviceId: string, signalMessage: Uint8Array): str
 
 export function unwrapBody(body: string): { senderDeviceId: string; signalMessage: Uint8Array } {
   const raw = b64dec(body);
-  if (raw[0] !== 1 || raw.length < 3 || raw.length < 2 + raw[1])
-    throw new Error('unknown envelope');
-  return {
-    senderDeviceId: td.decode(raw.subarray(2, 2 + raw[1])),
-    signalMessage: raw.subarray(2 + raw[1]),
-  };
+  if (raw[0] !== 1 || raw.length < 3 || raw.length < 2 + raw[1]) throw new Error('unknown envelope');
+  return { senderDeviceId: td.decode(raw.subarray(2, 2 + raw[1])), signalMessage: raw.subarray(2 + raw[1]) };
 }

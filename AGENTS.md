@@ -24,74 +24,73 @@ Delta is a chat client: servers with text channels, plus end-to-end encrypted di
 
 ## 2. Where things are
 
-| Short name                          | Path                                                                                                                                                                                                                          | What it does                                                                                                                                  |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hooks`                             | `src/hooks.client.ts`                                                                                                                                                                                                         | restores the session before the first route, reports unknown errors                                                                           |
-| `app.html`, `theme-init`            | `src/app.html`, `static/theme-init.js`                                                                                                                                                                                        | page frame; theme before first paint                                                                                                          |
-| `app.scss`                          | `src/app.scss`                                                                                                                                                                                                                | all design tokens, light theme, shared classes                                                                                                |
-| `root layout`                       | `src/routes/+layout.svelte`                                                                                                                                                                                                   | theme, deep links, what happens when a session ends                                                                                           |
-| `chat load`                         | `src/routes/(chat)/+layout.ts`                                                                                                                                                                                                | loads the signed-in user (`delta:me`)                                                                                                         |
-| `chat layout`                       | `src/routes/(chat)/+layout.svelte`                                                                                                                                                                                            | the one socket, notifications, the shell                                                                                                      |
-| `channel load`                      | `src/routes/(chat)/channels/[guildId]/[channelId]/+layout.ts`                                                                                                                                                                 | first page of messages                                                                                                                        |
-| `channel page`                      | `src/routes/(chat)/channels/[guildId]/[channelId]/+page.svelte`                                                                                                                                                               | the message log                                                                                                                               |
-| `dm page`                           | `src/routes/(chat)/dm/[channelId]/+page.svelte`                                                                                                                                                                               | one encrypted conversation                                                                                                                    |
-| `docs page`                         | `src/routes/docs/`                                                                                                                                                                                                            | API reference; `reference.ts` makes its HTML from `openapi` while building                                                                    |
-| `join page`, `staff page`           | `src/routes/(chat)/join/[address]/`, `src/routes/settings/servers/`                                                                                                                                                           | invite links; which servers this one talks to                                                                                                 |
-| `games`                             | `src/lib/games/`, `src/routes/games/`                                                                                                                                                                                         | small games, one folder each, listed in `registry.ts`                                                                                         |
-| other pages                         | `src/routes/`                                                                                                                                                                                                                 | sign-in (`+page.svelte`), `settings`, `donate`, `terms`, `imgscan`, `app/overlay`                                                             |
-| `sessionCore`                       | `src/lib/api/sessionCore.ts`                                                                                                                                                                                                  | all session rules, pure and testable                                                                                                          |
-| `session`                           | `src/lib/api/session.ts`                                                                                                                                                                                                      | connects the core to the app: `signIn`, `authFetch`, `accessToken`, …                                                                         |
-| `transports`                        | `src/lib/api/transports.ts`                                                                                                                                                                                                   | the ways to sign in and refresh: cookie, token, Tauri                                                                                         |
-| `host`                              | `src/lib/api/host.ts`                                                                                                                                                                                                         | known servers, `apiUrl()`, `wsUrl()`, `scoped()`, `switchServer()`, `/info`                                                                   |
-| `realtime`                          | `src/lib/api/realtime.ts`                                                                                                                                                                                                     | socket client                                                                                                                                 |
-| `shape`                             | `src/lib/api/shape.ts`                                                                                                                                                                                                        | checks what servers answer and push: `frame()`, `message()`, `list()`, …                                                                      |
-| `live`, `changes`                   | `src/lib/api/live.ts`, `src/lib/changes.ts`                                                                                                                                                                                   | events: `liveFrames`, `reconnected`, `sent`, `pushing`; what a change does to the lists                                                       |
-| `outbox`, `message`                 | `src/lib/api/outbox.ts`, `message.ts`                                                                                                                                                                                         | send queue per channel; the send request                                                                                                      |
-| `logEnd`                            | `src/lib/logEnd.ts`                                                                                                                                                                                                           | up to where the log of a channel has no gaps                                                                                                  |
-| `unread`, `guild api`               | `src/lib/api/unread.ts`, `guilds.ts`                                                                                                                                                                                          | unread counts; create, join and leave a server                                                                                                |
-| `federation`, `address`             | `src/lib/api/federation.ts`, `src/lib/address.ts`                                                                                                                                                                             | people and guilds of other servers: requests; names like `g12@example.org`                                                                    |
-| `native`                            | `src/lib/native/`                                                                                                                                                                                                             | the app's Rust side: updater, notifications, metrics                                                                                          |
-| `highlight`                         | `src/lib/highlight.ts`, `highlight.worker.ts`                                                                                                                                                                                 | colours of code, in a worker with a time limit                                                                                                |
-| `scanner`                           | `src/lib/nsfw/`                                                                                                                                                                                                               | image check on the device, in a worker                                                                                                        |
-| `stores`, `events`                  | `src/lib/store.svelte.ts`, `events.ts`                                                                                                                                                                                        | app-wide stores; `emitter()`                                                                                                                  |
-| `links`                             | `src/lib/links.ts`                                                                                                                                                                                                            | `linkTarget()`, `linkText()`, `deepLinkPath()`, `pagePath()`, `deepLinkServer()`                                                              |
-| `a11y`, `guild helpers`             | `src/lib/a11y.ts`, `guilds.ts`                                                                                                                                                                                                | `announce()`, `plainText()`; readable channels, last visited channel                                                                          |
-| `appearance`                        | `src/lib/appearance.ts`                                                                                                                                                                                                       | custom colours                                                                                                                                |
-| `drawers`, `scrollLock`, `viewport` | `src/lib/drawers.svelte.ts`, `scrollLock.ts`, `viewport.ts`                                                                                                                                                                   | narrow screens, keyboard on phones                                                                                                            |
-| `donate`                            | `src/lib/donate.ts`                                                                                                                                                                                                           | donation links                                                                                                                                |
-| `devtools`                          | `src/lib/devtools.svelte.ts`, `src/lib/components/app/devtools/`                                                                                                                                                              | developer tools (Settings, Advanced): the socket events as they come, only kept while the panel is open                                       |
-| `opcodes`                           | `src/lib/types/values.ts`                                                                                                                                                                                                     | socket opcodes, roles; the API types are next to it, in `delta.ts`                                                                            |
-| `dm service`                        | `src/lib/dm/service.ts`                                                                                                                                                                                                       | all DM logic: devices, send, receive, upkeep                                                                                                  |
-| `dm store`                          | `src/lib/dm/store.ts`                                                                                                                                                                                                         | `startDm()`, `handleDmFrame()`, what the screens read                                                                                         |
-| `dm crypto`                         | `src/lib/dm/crypto.ts`                                                                                                                                                                                                        | the provider interface; Tauri or "unavailable"                                                                                                |
-| `dm api`, `dm payload`, `dm peers`  | `src/lib/dm/api.ts`, `payload.ts`, `peers.ts`                                                                                                                                                                                 | routes; sealed content; conversations                                                                                                         |
-| components                          | `src/lib/components/`                                                                                                                                                                                                         | sign-in forms, `ServerPicker`, `ErrorPane`, `ScanSeal`                                                                                        |
-| chat parts, menus                   | `src/lib/components/app/`, `app/menus/`                                                                                                                                                                                       | rail, panels, `UserAvatar`, `UserName`; `ContextMenu`                                                                                         |
-| dialogs, writing, DMs               | `app/guild/`, `app/composer/`, `app/dm/` in the same folder                                                                                                                                                                   | dialogs about a guild; `MessageBox`, `Outbox`, pickers; DM parts, safety number                                                               |
-| `message parts`                     | `src/lib/components/app/message/`                                                                                                                                                                                             | `Message`, `MessageRow`, `ASTTree`, `MessageImage`, `content/Code`                                                                            |
-| `parser`                            | `src/lib/components/app/message/parser/`                                                                                                                                                                                      | markdown parser, one file per rule in `rules/`                                                                                                |
-| `lib.rs`                            | `src-tauri/src/lib.rs`                                                                                                                                                                                                        | plugins, navigation guard, `generate_handler!`                                                                                                |
-| `servers.rs`                        | `src-tauri/src/servers.rs`                                                                                                                                                                                                    | which servers the app may talk to; writes the policy into every page                                                                          |
-| `auth.rs`, `secrets.rs`             | `src-tauri/src/`                                                                                                                                                                                                              | sign-in and refresh; keyring                                                                                                                  |
-| `signal.rs`                         | `src-tauri/src/signal.rs`                                                                                                                                                                                                     | the `signal_*` commands                                                                                                                       |
-| `commands.rs`, `metrics.rs`         | `src-tauri/src/`                                                                                                                                                                                                              | overlay window, updater; metrics                                                                                                              |
-| `build.rs`                          | `src-tauri/build.rs`                                                                                                                                                                                                          | list of commands that need a permission                                                                                                       |
-| `capabilities`                      | `src-tauri/capabilities/`                                                                                                                                                                                                     | `default.json` (main window), `desktop.json`, `overlay.json`                                                                                  |
-| `tauri.conf.json`                   | `src-tauri/tauri.conf.json`                                                                                                                                                                                                   | app window, bundle, updater key and address                                                                                                   |
-| `signal crate`                      | `plugins/delta-signal/`                                                                                                                                                                                                       | libsignal, encrypted store on disk, conversation tests                                                                                        |
-| `kit config`                        | `sveltekit.config.js`                                                                                                                                                                                                         | SvelteKit options and the Content-Security-Policy                                                                                             |
-| `vite config`                       | `vite.config.ts`                                                                                                                                                                                                              | build constants `__DELTA_*__`, port, `$lib`                                                                                                   |
-| `openapi`                           | `docs/openapi.yaml`                                                                                                                                                                                                           | the server's contract                                                                                                                         |
-| `container`                         | `Dockerfile`, `nginx.conf`, `.dockerignore`                                                                                                                                                                                   | the web app as an image; `.dockerignore` names every file that gets in                                                                        |
-| `pages headers`                     | `static/_headers`                                                                                                                                                                                                             | the security headers of `nginx.conf` for Cloudflare Pages; `tests/headers.test.mts` compares them                                             |
-| `unit tests`                        | `tests/*.test.mts`, `tests/games/*.test.mts`                                                                                                                                                                                  | `tests/spec.mts` checks bodies against `openapi`                                                                                              |
-| `e2e tests`                         | `tests/e2e/*.e2e.mts`, `tests/games/*.e2e.mts`                                                                                                                                                                                | `run.mts` builds and runs, `mock.mts` is the fake server; `launchBrowser()` in `browser.mts` starts a browser that reaches only this computer |
-| `escape test`                       | `tests/escape/`                                                                                                                                                                                                               | the real app with a hostile script in its page; Linux, only in CI or a container                                                              |
-| `workflows`                         | `.github/workflows/`                                                                                                                                                                                                          | `ci-web.yml`, `ci-app.yml`; `tauri-dev.yaml` and `tauri-release.yaml` start `tauri-build.yaml`; `web-image.yaml`                              |
-| docs                                | `docs/`: `HOW_IT_WORKS.md`, `DIRECT_MESSAGES.md`, `SERVERS.md`, `GAMES.md`, `BUILDING.md`, `RELEASING.md`, `METRICS.md`, `LICENSING.md`, `AUTH_CLIENTS.md`; in the root `README.md`, `SECURITY.md`, `DESIGN.md`, `PRODUCT.md` | one subject each; the README only leads to them                                                                                               |
+| Short name | Path | What it does |
+| --- | --- | --- |
+| `hooks` | `src/hooks.client.ts` | restores the session before the first route, reports unknown errors |
+| `app.html`, `theme-init` | `src/app.html`, `static/theme-init.js` | page frame; theme before first paint |
+| `app.scss` | `src/app.scss` | all design tokens, light theme, shared classes |
+| `root layout` | `src/routes/+layout.svelte` | theme, deep links, what happens when a session ends |
+| `chat load` | `src/routes/(chat)/+layout.ts` | loads the signed-in user (`delta:me`) |
+| `chat layout` | `src/routes/(chat)/+layout.svelte` | the one socket, notifications, the shell |
+| `channel load` | `src/routes/(chat)/channels/[guildId]/[channelId]/+layout.ts` | first page of messages |
+| `channel page` | `src/routes/(chat)/channels/[guildId]/[channelId]/+page.svelte` | the message log |
+| `dm page` | `src/routes/(chat)/dm/[channelId]/+page.svelte` | one encrypted conversation |
+| `docs page` | `src/routes/docs/` | API reference; `reference.ts` makes its HTML from `openapi` while building |
+| `join page`, `staff page` | `src/routes/(chat)/join/[address]/`, `src/routes/settings/servers/` | invite links; which servers this one talks to |
+| `games` | `src/lib/games/`, `src/routes/games/` | small games, one folder each, listed in `registry.ts` |
+| other pages | `src/routes/` | sign-in (`+page.svelte`), `settings`, `donate`, `terms`, `imgscan`, `app/overlay` |
+| `sessionCore` | `src/lib/api/sessionCore.ts` | all session rules, pure and testable |
+| `session` | `src/lib/api/session.ts` | connects the core to the app: `signIn`, `authFetch`, `accessToken`, … |
+| `transports` | `src/lib/api/transports.ts` | the ways to sign in and refresh: cookie, token, Tauri |
+| `host` | `src/lib/api/host.ts` | known servers, `apiUrl()`, `wsUrl()`, `scoped()`, `switchServer()`, `/info` |
+| `realtime` | `src/lib/api/realtime.ts` | socket client |
+| `shape` | `src/lib/api/shape.ts` | checks what servers answer and push: `frame()`, `message()`, `list()`, … |
+| `live`, `changes` | `src/lib/api/live.ts`, `src/lib/changes.ts` | events: `liveFrames`, `reconnected`, `sent`, `pushing`; what a change does to the lists |
+| `outbox`, `message` | `src/lib/api/outbox.ts`, `message.ts` | send queue per channel; the send request |
+| `logEnd` | `src/lib/logEnd.ts` | up to where the log of a channel has no gaps |
+| `unread`, `guild api` | `src/lib/api/unread.ts`, `guilds.ts` | unread counts; create, join and leave a server |
+| `federation`, `address` | `src/lib/api/federation.ts`, `src/lib/address.ts` | people and guilds of other servers: requests; names like `g12@example.org` |
+| `native` | `src/lib/native/` | the app's Rust side: updater, notifications, metrics |
+| `highlight` | `src/lib/highlight.ts`, `highlight.worker.ts` | colours of code, in a worker with a time limit |
+| `scanner` | `src/lib/nsfw/` | image check on the device, in a worker |
+| `stores`, `events` | `src/lib/store.svelte.ts`, `events.ts` | app-wide stores; `emitter()` |
+| `links` | `src/lib/links.ts` | `linkTarget()`, `linkText()`, `deepLinkPath()`, `pagePath()`, `deepLinkServer()` |
+| `a11y`, `guild helpers` | `src/lib/a11y.ts`, `guilds.ts` | `announce()`, `plainText()`; readable channels, last visited channel |
+| `appearance` | `src/lib/appearance.ts` | custom colours |
+| `drawers`, `scrollLock`, `viewport` | `src/lib/drawers.svelte.ts`, `scrollLock.ts`, `viewport.ts` | narrow screens, keyboard on phones |
+| `donate` | `src/lib/donate.ts` | donation links |
+| `devtools` | `src/lib/devtools.svelte.ts`, `src/lib/components/app/devtools/` | developer tools (Settings, Advanced): the socket events as they come, only kept while the panel is open |
+| `opcodes` | `src/lib/types/values.ts` | socket opcodes, roles; the API types are next to it, in `delta.ts` |
+| `dm service` | `src/lib/dm/service.ts` | all DM logic: devices, send, receive, upkeep |
+| `dm store` | `src/lib/dm/store.ts` | `startDm()`, `handleDmFrame()`, what the screens read |
+| `dm crypto` | `src/lib/dm/crypto.ts` | the provider interface; Tauri or "unavailable" |
+| `dm api`, `dm payload`, `dm peers` | `src/lib/dm/api.ts`, `payload.ts`, `peers.ts` | routes; sealed content; conversations |
+| components | `src/lib/components/` | sign-in forms, `ServerPicker`, `ErrorPane`, `ScanSeal` |
+| chat parts, menus | `src/lib/components/app/`, `app/menus/` | rail, panels, `UserAvatar`, `UserName`; `ContextMenu` |
+| dialogs, writing, DMs | `app/guild/`, `app/composer/`, `app/dm/` in the same folder | dialogs about a guild; `MessageBox`, `Outbox`, pickers; DM parts, safety number |
+| `message parts` | `src/lib/components/app/message/` | `Message`, `MessageRow`, `ASTTree`, `MessageImage`, `content/Code` |
+| `parser` | `src/lib/components/app/message/parser/` | markdown parser, one file per rule in `rules/` |
+| `lib.rs` | `src-tauri/src/lib.rs` | plugins, navigation guard, `generate_handler!` |
+| `servers.rs` | `src-tauri/src/servers.rs` | which servers the app may talk to; writes the policy into every page |
+| `auth.rs`, `secrets.rs` | `src-tauri/src/` | sign-in and refresh; keyring |
+| `signal.rs` | `src-tauri/src/signal.rs` | the `signal_*` commands |
+| `commands.rs`, `metrics.rs` | `src-tauri/src/` | overlay window, updater; metrics |
+| `build.rs` | `src-tauri/build.rs` | list of commands that need a permission |
+| `capabilities` | `src-tauri/capabilities/` | `default.json` (main window), `desktop.json`, `overlay.json` |
+| `tauri.conf.json` | `src-tauri/tauri.conf.json` | app window, bundle, updater key and address |
+| `signal crate` | `plugins/delta-signal/` | libsignal, encrypted store on disk, conversation tests |
+| `kit config` | `sveltekit.config.js` | SvelteKit options and the Content-Security-Policy |
+| `vite config` | `vite.config.ts` | build constants `__DELTA_*__`, port, `$lib` |
+| `openapi` | `docs/openapi.yaml` | the server's contract |
+| `container` | `Dockerfile`, `nginx.conf`, `.dockerignore` | the web app as an image; `.dockerignore` names every file that gets in |
+| `pages headers` | `static/_headers` | the security headers of `nginx.conf` for Cloudflare Pages; `tests/headers.test.mts` compares them |
+| `unit tests` | `tests/*.test.mts`, `tests/games/*.test.mts` | `tests/spec.mts` checks bodies against `openapi` |
+| `e2e tests` | `tests/e2e/*.e2e.mts`, `tests/games/*.e2e.mts` | `run.mts` builds and runs, `mock.mts` is the fake server; `launchBrowser()` in `browser.mts` starts a browser that reaches only this computer |
+| `escape test` | `tests/escape/` | the real app with a hostile script in its page; Linux, only in CI or a container |
+| `workflows` | `.github/workflows/` | `ci-web.yml`, `ci-app.yml`; `tauri-dev.yaml` and `tauri-release.yaml` start `tauri-build.yaml`; `web-image.yaml` |
+| docs | `docs/`: `HOW_IT_WORKS.md`, `DIRECT_MESSAGES.md`, `SERVERS.md`, `GAMES.md`, `BUILDING.md`, `RELEASING.md`, `METRICS.md`, `LICENSING.md`, `AUTH_CLIENTS.md`; in the root `README.md`, `SECURITY.md`, `DESIGN.md`, `PRODUCT.md` | one subject each; the README only leads to them |
 
 **Where new things go**
-
 - A page with the chat shell: under `src/routes/(chat)/`. Any other page: next to `settings`.
 - A call to the API: next to `guild api`, with `authFetch(apiUrl('/path'), …)`. DM routes go into `dm api`.
 - A rule that can be tested without a browser: a plain `.ts` file in `src/lib/`, with a unit test.
@@ -133,12 +132,12 @@ Against a server on your own machine: `DELTA_SERVERS="http://localhost:7831" pnp
 `http://localhost:1420` (not `127.0.0.1`, which is another site for the cookie). The server needs
 `AUTH_ALLOWED_ORIGINS=http://localhost:1420 API_ORIGIN=localhost:7831`.
 
-| Variable                   | Read when | Meaning                                                                                   |
-| -------------------------- | --------- | ----------------------------------------------------------------------------------------- |
-| `DELTA_SERVERS`            | build     | servers this build knows, separated by spaces; `self` = only the domain it is served from |
-| `DELTA_E2E=1`              | build     | lets tests supply fake crypto; set by `pnpm test:e2e`, never for a release                |
-| `PLAYWRIGHT_BROWSERS_PATH` | e2e tests | folder with another Chromium (`chromium-*`) to use                                        |
-| `DELTA_METRICS_ADDR`       | app start | metrics endpoint on this machine, see `docs/METRICS.md`                                   |
+| Variable | Read when | Meaning |
+| --- | --- | --- |
+| `DELTA_SERVERS` | build | servers this build knows, separated by spaces; `self` = only the domain it is served from |
+| `DELTA_E2E=1` | build | lets tests supply fake crypto; set by `pnpm test:e2e`, never for a release |
+| `PLAYWRIGHT_BROWSERS_PATH` | e2e tests | folder with another Chromium (`chromium-*`) to use |
+| `DELTA_METRICS_ADDR` | app start | metrics endpoint on this machine, see `docs/METRICS.md` |
 
 **Lint and format:** there is no lint script and no ESLint. A Prettier config exists (single quotes, trailing commas,
 100 columns, 2 spaces), but no script or CI step runs it and many files don't follow it. Match the lines around yours and
@@ -153,14 +152,13 @@ their workflow changed. Who holds which key: `docs/RELEASING.md`.
 ## 4. How things travel
 
 ### 4.1 Sign-in
-
 Form → `signIn()` in `session` → `sessionCore` → the transport that `transportFor()` picks:
 
-|                           | App                                               | Web, API on the same site                 | Web, API on another site           |
-| ------------------------- | ------------------------------------------------- | ----------------------------------------- | ---------------------------------- |
-| Transport                 | Rust commands `auth_*`                            | cookie                                    | token                              |
-| Refresh token             | system keyring, never given to the page           | HttpOnly cookie, header `X-Delta-CSRF: 1` | page memory                        |
-| After a restart or reload | still signed in (no keyring: until the app quits) | still signed in                           | signed out, `ServerPicker` says so |
+| | App | Web, API on the same site | Web, API on another site |
+| --- | --- | --- | --- |
+| Transport | Rust commands `auth_*` | cookie | token |
+| Refresh token | system keyring, never given to the page | HttpOnly cookie, header `X-Delta-CSRF: 1` | page memory |
+| After a restart or reload | still signed in (no keyring: until the app quits) | still signed in | signed out, `ServerPicker` says so |
 
 - The access token is only in memory, in all three. `localStorage` holds which server has a session, never a token.
 - `sessionCore` refreshes 30 seconds before the end, counted from `expiresIn` on arrival, never from the token's own `exp`.
@@ -179,7 +177,6 @@ Form → `signIn()` in `session` → `sessionCore` → the transport that `trans
 - `auth.rs` saves a new refresh token before it returns the access token, uses one lock per server and follows no redirects.
 
 ### 4.2 A channel message
-
 1. `MessageBox` → `queueSend()` in `outbox` (in order per channel) → `sendMessage()` in `message` → `POST` with a `nonce`. A
    retry sends the same nonce, so the server stores the message once.
 2. The answer goes out through `sent`, and `channel page` puts it in the log. The socket sends the same message too, so
@@ -192,9 +189,7 @@ Form → `signIn()` in `session` → `sessionCore` → the transport that `trans
    channels and DMs, catches errors, so one bad message can't take the page down.
 
 ### 4.3 A socket frame
-
 `chat layout` opens the only socket, through `connectRealtime()`. Frames are `{op, d}`, numbers in `opcodes`.
-
 1. Open → IDENTIFY (7) with a fresh access token, and the DM device id if there is one, and right after it JOIN (1) for every
    readable channel of every guild. The token is never in the URL.
 2. The state is `open` once HELLO (0) is here and every JOIN is answered. Channels added later make it `joining` until theirs
@@ -209,7 +204,6 @@ A new opcode goes into `opcodes`, `frame()` in `shape` (without a case there it 
 with a case in `shape.test.mts` and in `realtime.test.mts` or an e2e test.
 
 ### 4.4 An encrypted direct message
-
 **Start:** `chat layout` → `startDm()` → `ensureDevice()`: open the store, make keys, register the device. Then upkeep at
 once, every hour and after each reconnect: restock prekeys, rotate, read missed messages.
 
@@ -234,19 +228,17 @@ safety number was compared, a new device also stops sending (`SafetyChangedError
 the keyring and never reaches the page. A lost key gives an error and is never replaced silently.
 
 ### 4.5 Browser and app compared
-
-|                                                       | Browser                                              | App                                                                                             |
-| ----------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Encrypted DMs                                         | hidden through `getProvider().available`             | yes, with a keyring; hidden in a build without `e2ee` (`__DELTA_NO_DMS__`, set by `servers.rs`) |
-| Requests and the socket of the page                   | CSP of the build decides                             | CSP decides as well; `servers.rs` writes it from its own list                                   |
-| Another server                                        | one its build knows, else the website of that server | the person types its domain and says yes in a dialog of the system                              |
-| Links                                                 | `goto` or a new tab                                  | system browser                                                                                  |
-| Overlay window, updates, `deltaapp://` links, metrics | no                                                   | yes                                                                                             |
+| | Browser | App |
+| --- | --- | --- |
+| Encrypted DMs | hidden through `getProvider().available` | yes, with a keyring; hidden in a build without `e2ee` (`__DELTA_NO_DMS__`, set by `servers.rs`) |
+| Requests and the socket of the page | CSP of the build decides | CSP decides as well; `servers.rs` writes it from its own list |
+| Another server | one its build knows, else the website of that server | the person types its domain and says yes in a dialog of the system |
+| Links | `goto` or a new tab | system browser |
+| Overlay window, updates, `deltaapp://` links, metrics | no | yes |
 
 ## 5. Rules that hold everywhere
 
 ### 5.1 Text and links from others
-
 - Everything from the server is untrusted, also names, avatars, channel names and the answers of `/info`.
 - Never turn it into HTML. `{@html}` is only in `Code`, for what `highlight` made and checked, and in `docs page`, for our own
   `openapi`. Add no other.
@@ -265,7 +257,6 @@ the keyring and never reaches the page. A lost key gives an error and is never r
 - An avatar that doesn't load falls back to the bundled mark, not to a remote picture (`UserAvatar`).
 
 ### 5.2 Content-Security-Policy
-
 - For the web it's in `kit config`. In the app `servers.rs` writes its own list into every page; a page without a policy isn't shown.
   Both must stay in step. `csp: null` in `tauri.conf.json` is on purpose.
 - Workers don't take over the policy of the page. The app and `nginx.conf` send one with every file, `pages headers` with
@@ -278,9 +269,7 @@ the keyring and never reaches the page. A lost key gives an error and is never r
 - Never loosen it for a feature. A new API host is only added with `DELTA_SERVERS`, or in the app by the person.
 
 ### 5.3 What scripts in the page may ask Rust for
-
 Treat the page as possibly taken over: whatever a command allows, a bad script can do.
-
 - A new command needs four things: the function, `generate_handler!` in `lib.rs`, `COMMANDS` in `build.rs`, and
   `allow-<name>` in the capability of the one window that needs it.
 - Rust checks every argument itself. No command returns a keyring entry, a key or a refresh token.
@@ -295,7 +284,6 @@ Treat the page as possibly taken over: whatever a command allows, a bad script c
 - `signal_*` calls can overlap. In `dm service`, whatever reads or changes conversations or sessions runs in `exclusive()`.
 
 ### 5.4 State per account and server
-
 - Tokens belong to one server. `accessToken()` returns nothing when the server was changed.
 - What is kept in `localStorage` goes through `scoped()`, so it belongs to one server, and has the user id in its key
   (`dm-device:<user>`) or is cleared for another user. Do the same for anything new. The encrypted store and its key are named by server
@@ -308,23 +296,19 @@ Treat the page as possibly taken over: whatever a command allows, a bad script c
 - The DM pages are made new for each conversation (`{#key}` in their layout). Keep that.
 
 ### 5.5 Old and other servers
-
 - `/info` and `/donate` may be missing: short timeout, then defaults.
 - A server without sessions answers with one long-lived `{token}` (`legacy`), and people who come from an older app have one too. It still works and is
   never refreshed, so after a 401 `/users/@me` is asked whether the token or only the request was refused.
 - Ignore unknown fields. A missing optional one is normal, an unexpected shape where it matters is an error.
 
 ### 5.6 Accessibility
-
 - Everything works by keyboard, with visible focus. Menus: arrow keys, Escape closes and returns the focus.
 - A button with only an icon has an `aria-label`, and the icon `aria-hidden="true"`.
 - Errors have `role="alert"`, progress `role="status"`. New messages from others go through `announce()`.
 - Touch targets are 44px. Honour reduced motion. Never show something by colour alone.
 
 ### 5.7 Design
-
 `DESIGN.md` has the reasons, `app.scss` the values.
-
 - Only tokens in components, no new hex values, both themes. Text from the `--fs-*` sizes, 12px or more.
 - Orange is for the main action, where you are, focus, selection, mentions and the line above the first unread message. Nothing else.
 - No bubbles or cards around messages. Shadows only on things that float.
@@ -336,47 +320,46 @@ Treat the page as possibly taken over: whatever a command allows, a bad script c
 - The height of the screen is `--app-h`, not `100dvh`, which is wrong while a phone's keyboard is open (`viewport`).
 
 ### 5.8 Wording
-
 - Plain sentences: what happened and what to do next. "Could not load your devices.", not a code.
 - Claim only what the code does, above all about privacy and encryption.
 - Keep in step: sign-in messages in `transports` and `auth.rs`, the device name in `dm store` and `auth.rs`.
 
 ## 6. Traps
 
-| Looks right                                             | Is wrong because                                                                                                                     | Shown in                                                   |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| A build while a preview or an e2e suite runs            | it deletes `.svelte-kit/output` first, and the other one breaks                                                                      | SvelteKit                                                  |
-| `pnpm build`, then an e2e suite                         | the fake crypto and the test server's address are missing; use `pnpm test:e2e`                                                       | `run.mts`                                                  |
-| Shipping `build/` after `test:e2e`                      | it's a test build that accepts fake crypto                                                                                           | `run.mts`                                                  |
-| Changing `openapi` so that a test passes                | it's the server's contract; the client has to fit it                                                                                 | `spec.mts`                                                 |
-| A green `openapi.test.mts`                              | it finds requests by how they are written, and methods only in the files it names: a request written in another way passes unchecked | `openapi.test.mts`                                         |
-| Naming the config `svelte.config.js`                    | SvelteKit 3 refuses to start                                                                                                         | `kit config`                                               |
-| `location.reload()`, or a link that loads the page anew | loses a sign-in that is only in memory; use `goto`                                                                                   | `ErrorPane`                                                |
-| The same words again are a lost message that arrived    | people do write "ok" twice; compare with what was loaded when it was written                                                         | `outbox`                                                   |
-| A store plus `$effect` for events                       | several in one tick become one; use `emitter()`                                                                                      | `events`, "shows every message of a burst" in `dm.e2e.mts` |
-| `realtime?.sync(ids())` in an effect                    | while there is no socket the ids aren't read, so it never runs again; read them first                                                | `chat layout`                                              |
-| A short page is the last one                            | the server may cut a page short: only an empty one is the end                                                                        | `messagesAfter()` in `message`                             |
-| Filling in a default for a field a push left out        | it is merged over what is known and wipes it, like your own handle; leave the field out                                              | `frame()` in `shape`                                       |
-| Clearing the session hint whenever a session ends       | another tab may have signed in as somebody else, who is then thrown out                                                              | `end()` in `sessionCore`, `replaced.test.mts`              |
-| Ignoring the deletion of a DM that isn't here yet       | it may be on its way and would stay readable for good: `gone` remembers it                                                           | `dm service`                                               |
-| Sorting messages by id                                  | ids aren't in time order: sort by `createdAt`, then id                                                                               | `openapi`                                                  |
-| Going on after an `await`                               | the person may be in another channel by now: compare first, or the text goes there                                                   | `channel page`                                             |
-| Emptying a field when the answer comes                  | the person may have typed something new meanwhile: only take out what was sent                                                       | `BlockedPeople` in `app/guild/`                            |
-| Shallow `goto` in `afterNavigate`                       | it runs in a circle; `replaceState` there                                                                                            | sign-in page                                               |
-| `url.pathname + url.search` for a link to our own site  | a hash like `#%` can't be decoded, and one channel's name then stands over another's messages; use `pagePath()`                      | `links`                                                    |
-| `goto()` for a link someone sent                        | it rejects for something that isn't a page: add `.catch`                                                                             | `ASTTree`, `navigation.e2e.mts`                            |
-| Decrypting a DM again                                   | each ciphertext decrypts once; store the text before anything else                                                                   | `dm service`, `signal crate`                               |
-| Fetching someone's keys to look at them                 | it uses up their one-time prekeys                                                                                                    | `userKeys` in `dm api`                                     |
-| `[]` when the device list looks odd                     | an empty list means "removed" and wipes the keys; throw instead                                                                      | `listDevices` in `dm api`                                  |
-| An empty default when a stored list can't be read       | the check for new devices or another person is then skipped; keep the message for later                                              | `dm service`                                               |
-| Retrying a DM as a new send                             | it can arrive twice; pass on the same `attempt`                                                                                      | `dm.test.mts`                                              |
-| Changing a default colour or breakpoint once            | colours are also in `appearance`, breakpoints also in `drawers`                                                                      | those files                                                |
-| Custom colours on `<html>`                              | the theme class is on `<body>` and wins                                                                                              | `appearance`                                               |
-| Waiting for a `pageerror` in a browser test             | errors while drawing are caught by boundaries: look for what is shown                                                                | `MessageRow`                                               |
-| `document` and `window` in a game                       | it can run in another window; ask the element for its own                                                                            | `games`                                                    |
-| Updating `@tensorflow/tfjs-backend-wasm` alone          | `static/tfjs-wasm` holds copies of its files: copy them again                                                                        | `scanner`                                                  |
-| A new file that the build needs                         | `.dockerignore` lets only named files in, and no pipeline builds the image on a push                                                 | `container`                                                |
-| Renaming `data-user-target` or the `m…` ids             | menus and tests find messages by them                                                                                                | `ContextMenu`, `e2e tests`                                 |
+| Looks right | Is wrong because | Shown in |
+| --- | --- | --- |
+| A build while a preview or an e2e suite runs | it deletes `.svelte-kit/output` first, and the other one breaks | SvelteKit |
+| `pnpm build`, then an e2e suite | the fake crypto and the test server's address are missing; use `pnpm test:e2e` | `run.mts` |
+| Shipping `build/` after `test:e2e` | it's a test build that accepts fake crypto | `run.mts` |
+| Changing `openapi` so that a test passes | it's the server's contract; the client has to fit it | `spec.mts` |
+| A green `openapi.test.mts` | it finds requests by how they are written, and methods only in the files it names: a request written in another way passes unchecked | `openapi.test.mts` |
+| Naming the config `svelte.config.js` | SvelteKit 3 refuses to start | `kit config` |
+| `location.reload()`, or a link that loads the page anew | loses a sign-in that is only in memory; use `goto` | `ErrorPane` |
+| The same words again are a lost message that arrived | people do write "ok" twice; compare with what was loaded when it was written | `outbox` |
+| A store plus `$effect` for events | several in one tick become one; use `emitter()` | `events`, "shows every message of a burst" in `dm.e2e.mts` |
+| `realtime?.sync(ids())` in an effect | while there is no socket the ids aren't read, so it never runs again; read them first | `chat layout` |
+| A short page is the last one | the server may cut a page short: only an empty one is the end | `messagesAfter()` in `message` |
+| Filling in a default for a field a push left out | it is merged over what is known and wipes it, like your own handle; leave the field out | `frame()` in `shape` |
+| Clearing the session hint whenever a session ends | another tab may have signed in as somebody else, who is then thrown out | `end()` in `sessionCore`, `replaced.test.mts` |
+| Ignoring the deletion of a DM that isn't here yet | it may be on its way and would stay readable for good: `gone` remembers it | `dm service` |
+| Sorting messages by id | ids aren't in time order: sort by `createdAt`, then id | `openapi` |
+| Going on after an `await` | the person may be in another channel by now: compare first, or the text goes there | `channel page` |
+| Emptying a field when the answer comes | the person may have typed something new meanwhile: only take out what was sent | `BlockedPeople` in `app/guild/` |
+| Shallow `goto` in `afterNavigate` | it runs in a circle; `replaceState` there | sign-in page |
+| `url.pathname + url.search` for a link to our own site | a hash like `#%` can't be decoded, and one channel's name then stands over another's messages; use `pagePath()` | `links` |
+| `goto()` for a link someone sent | it rejects for something that isn't a page: add `.catch` | `ASTTree`, `navigation.e2e.mts` |
+| Decrypting a DM again | each ciphertext decrypts once; store the text before anything else | `dm service`, `signal crate` |
+| Fetching someone's keys to look at them | it uses up their one-time prekeys | `userKeys` in `dm api` |
+| `[]` when the device list looks odd | an empty list means "removed" and wipes the keys; throw instead | `listDevices` in `dm api` |
+| An empty default when a stored list can't be read | the check for new devices or another person is then skipped; keep the message for later | `dm service` |
+| Retrying a DM as a new send | it can arrive twice; pass on the same `attempt` | `dm.test.mts` |
+| Changing a default colour or breakpoint once | colours are also in `appearance`, breakpoints also in `drawers` | those files |
+| Custom colours on `<html>` | the theme class is on `<body>` and wins | `appearance` |
+| Waiting for a `pageerror` in a browser test | errors while drawing are caught by boundaries: look for what is shown | `MessageRow` |
+| `document` and `window` in a game | it can run in another window; ask the element for its own | `games` |
+| Updating `@tensorflow/tfjs-backend-wasm` alone | `static/tfjs-wasm` holds copies of its files: copy them again | `scanner` |
+| A new file that the build needs | `.dockerignore` lets only named files in, and no pipeline builds the image on a push | `container` |
+| Renaming `data-user-target` or the `m…` ids | menus and tests find messages by them | `ContextMenu`, `e2e tests` |
 
 **`AUTH_CLIENTS.md`** is a word-for-word copy from the server's repository, like `openapi`: change it there. It describes how a client can do
 it; its `session.ts` is a sketch, not the one here.
@@ -405,7 +388,6 @@ it; its `session.ts` is a sketch, not the one here.
 
 **Commit messages:** one plain sentence, no period at the end, no body, about 80 characters, no line that credits an AI.
 Name the exact place, and the reason when it isn't obvious.
-
 - The kind of change, in the past tense: Fixed, Added, Removed, Improved, Changed, Moved, Renamed, Updated (packages).
   "Fixed bug with `catchUp()` adding messages of the last channel".
 - What the code does now, as an instruction: Use, Don't, Set, Show, Send, Allow, Check, Return.

@@ -25,14 +25,7 @@ export interface WireEnvelope {
 export interface WireMessage {
   id: string;
   channelId: string;
-  author: {
-    id: string;
-    username: string;
-    handle?: string;
-    avatar: string | null;
-    domain?: string;
-    [k: string]: unknown;
-  };
+  author: { id: string; username: string; handle?: string; avatar: string | null; domain?: string; [k: string]: unknown };
   createdAt: string;
   expiresAt?: string | null;
   encrypted?: boolean;
@@ -41,8 +34,7 @@ export interface WireMessage {
   ciphertext?: WireEnvelope | null;
 }
 
-export type ReportCategory =
-  'spam' | 'harassment' | 'hate' | 'sexual' | 'violence' | 'illegal' | 'other';
+export type ReportCategory = 'spam' | 'harassment' | 'hate' | 'sexual' | 'violence' | 'illegal' | 'other';
 /** The report of an encrypted message. `commitment` and `frankingTag` let the server check it when it has the message no more. */
 export interface NewReport {
   channelId: string;
@@ -79,12 +71,7 @@ export function dmApi(opts: ApiDeps) {
   const token = opts.token;
   const apiUrl = opts.url;
 
-  async function req<T>(
-    method: string,
-    path: string,
-    body?: unknown,
-    withDevice = false,
-  ): Promise<T> {
+  async function req<T>(method: string, path: string, body?: unknown, withDevice = false): Promise<T> {
     const signal = AbortSignal.timeout(PATIENCE);
     let t: string | null;
     try {
@@ -101,13 +88,7 @@ export function dmApi(opts: ApiDeps) {
       headers['X-Delta-Device'] = d;
     }
     let res: Response;
-    const send = () =>
-      doFetch(apiUrl(path), {
-        method,
-        headers,
-        signal,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
+    const send = () => doFetch(apiUrl(path), { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) });
     try {
       res = await send();
       if (res.status === 401 && opts.retryToken) {
@@ -130,8 +111,7 @@ export function dmApi(opts: ApiDeps) {
     } catch {
       if (res.ok) throw new ApiError(0, 'Could not connect. Check your connection and try again.'); // a login page of the network, not our server
     }
-    if (!res.ok)
-      throw new ApiError(res.status, refusal(res.status, plainName(json?.message, 500)), json);
+    if (!res.ok) throw new ApiError(res.status, refusal(res.status, plainName(json?.message, 500)), json);
     return json as T;
   }
   const id = encodeURIComponent;
@@ -146,29 +126,17 @@ export function dmApi(opts: ApiDeps) {
       req<{ devices: DeviceInfo[] } | DeviceInfo[]>('GET', '/devices').then((r) => {
         const devices = Array.isArray(r) ? r : r?.devices;
         // an empty list wipes this device's keys, so it has to be what the server said
-        if (!Array.isArray(devices) || !devices.every(entry))
-          throw new ApiError(0, 'The answer could not be read. Try again.');
+        if (!Array.isArray(devices) || !devices.every(entry)) throw new ApiError(0, 'The answer could not be read. Try again.');
         return list(devices, (d) => d as DeviceInfo);
       }),
     removeDevice: (deviceId: string) => req<void>('DELETE', `/devices/${id(deviceId)}`),
-    putKeys: (
-      deviceId: string,
-      body: Partial<Pick<DeviceKeys, 'signedPreKey' | 'kyberPreKey' | 'oneTimePreKeys'>>,
-    ) => req<void>('PUT', `/devices/${id(deviceId)}/keys`, body),
+    putKeys: (deviceId: string, body: Partial<Pick<DeviceKeys, 'signedPreKey' | 'kyberPreKey' | 'oneTimePreKeys'>>) =>
+      req<void>('PUT', `/devices/${id(deviceId)}/keys`, body),
     /** consumes one one-time prekey per device, so call it only when a session is needed */
     userKeys: (userId: string) =>
-      req<{ devices: (DeviceBundle & { deviceId?: string; id?: string })[] }>(
-        'GET',
-        `/users/${id(userId)}/keys`,
-      ).then((r) =>
+      req<{ devices: (DeviceBundle & { deviceId?: string; id?: string })[] }>('GET', `/users/${id(userId)}/keys`).then((r) =>
         // one with an id that reads like something else is not left out: `fetchBundles` refuses the whole list then
-        list(
-          r?.devices,
-          (d: any) =>
-            (typeof (d?.id ?? d?.deviceId) === 'string'
-              ? { ...d, id: d.id ?? d.deviceId }
-              : undefined) as (DeviceBundle & { id: string }) | undefined,
-        ),
+        list(r?.devices, (d: any) => (typeof (d?.id ?? d?.deviceId) === 'string' ? { ...d, id: d.id ?? d.deviceId } : undefined) as (DeviceBundle & { id: string }) | undefined),
       ),
     openDirect: (userId: string) =>
       req<DmChannel & { channel?: DmChannel }>('POST', '/direct', { userId }).then((c) => {
@@ -176,42 +144,20 @@ export function dmApi(opts: ApiDeps) {
         if (!entry(channel)) throw new ApiError(0, 'The answer could not be read. Try again.');
         return channel;
       }),
-    listDirect: () =>
-      req<{ channels?: DmChannel[] } | DmChannel[]>('GET', '/direct').then((r) =>
-        list(Array.isArray(r) ? r : r?.channels, (c) => entry(c) as DmChannel | undefined),
-      ),
+    listDirect: () => req<{ channels?: DmChannel[] } | DmChannel[]>('GET', '/direct').then((r) => list(Array.isArray(r) ? r : r?.channels, (c) => entry(c) as DmChannel | undefined)),
     history: (channelId: string, o: { limit?: number; before?: string } = {}) => {
-      const q = new URLSearchParams({
-        limit: String(o.limit ?? 50),
-        ...(o.before ? { before: o.before } : {}),
-      });
-      return req<{ messages: WireMessage[]; hasMore: boolean; deleted?: string[] }>(
-        'GET',
-        `/direct/${id(channelId)}/messages?${q}`,
-        undefined,
-        true,
-      ).then((r) => {
-        if (!Array.isArray(r?.messages))
-          throw new ApiError(0, 'The answer could not be read. Try again.');
+      const q = new URLSearchParams({ limit: String(o.limit ?? 50), ...(o.before ? { before: o.before } : {}) });
+      return req<{ messages: WireMessage[]; hasMore: boolean; deleted?: string[] }>('GET', `/direct/${id(channelId)}/messages?${q}`, undefined, true).then((r) => {
+        if (!Array.isArray(r?.messages)) throw new ApiError(0, 'The answer could not be read. Try again.');
         // without `before`: up to 1000 messages that were deleted lately, on this page or not. A line about a new device is none
-        const deleted = (Array.isArray(r.deleted) ? r.deleted.slice(0, 1000) : []).filter(
-          (x) => isId(x) && !x.startsWith('device-'),
-        );
-        return {
-          messages: list(r.messages, sealed),
-          hasMore: r.hasMore,
-          ...(o.before ? {} : { deleted }),
-        };
+        const deleted = (Array.isArray(r.deleted) ? r.deleted.slice(0, 1000) : []).filter((x) => isId(x) && !x.startsWith('device-'));
+        return { messages: list(r.messages, sealed), hasMore: r.hasMore, ...(o.before ? {} : { deleted }) };
       });
     },
-    send: (
-      channelId: string,
-      body: { envelopes: WireEnvelope[]; commitment: string; expiresIn?: number; nonce: string },
-    ) =>
+    send: (channelId: string, body: { envelopes: WireEnvelope[]; commitment: string; expiresIn?: number; nonce: string }) =>
       req<WireMessage>('POST', `/direct/${id(channelId)}/messages`, body, true).then((m) => {
         // the id of a line about a new device (LocalMessage): stored under it, the message would take the line's place
-        if (!isId(m?.id) || m.id.startsWith('device-') || Number.isNaN(Date.parse(m.createdAt)))
-          throw new ApiError(0, 'The answer could not be read. Try again.');
+        if (!isId(m?.id) || m.id.startsWith('device-') || Number.isNaN(Date.parse(m.createdAt))) throw new ApiError(0, 'The answer could not be read. Try again.');
         return m;
       }),
     report: (body: NewReport) => req<{ id: string }>('POST', '/reports', body),

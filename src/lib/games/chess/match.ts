@@ -63,8 +63,7 @@ export class Match {
   }
 
   give(how: Given) {
-    if (!this.result)
-      this.result = { how, winner: how === 'resigned' ? ((this.you ^ 1) as Side) : undefined };
+    if (!this.result) this.result = { how, winner: how === 'resigned' ? ((this.you ^ 1) as Side) : undefined };
   }
 
   /** How many moves the person made. */
@@ -94,18 +93,14 @@ export function write({ level, side, match }: Kept) {
       you: match.you,
       started: match.started,
       helped: match.helped,
-      given:
-        match.result && ['resigned', 'agreed'].includes(match.result.how)
-          ? match.result.how
-          : undefined,
+      given: match.result && ['resigned', 'agreed'].includes(match.result.how) ? match.result.how : undefined,
       moves: match.moves.map(longName).join(' '),
     },
   };
 }
 
 const isLevel = (id: unknown): id is string => LEVELS.some((level) => level.id === id);
-const fieldsOf = (value: unknown): Record<string, unknown> =>
-  value && typeof value === 'object' ? { ...value } : {};
+const fieldsOf = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' ? { ...value } : {});
 
 /** From what was saved, which anybody can have changed: every field is checked, and a game only counts with all its moves legal. */
 export function read(saved: unknown): Kept {
@@ -117,20 +112,12 @@ export function read(saved: unknown): Kept {
   };
 }
 
-function readMatch({
-  level,
-  you,
-  started,
-  helped,
-  given,
-  moves,
-}: Record<string, unknown>): Match | undefined {
+function readMatch({ level, you, started, helped, given, moves }: Record<string, unknown>): Match | undefined {
   if (!isLevel(level) || (you !== 0 && you !== 1) || typeof moves !== 'string') return;
   const names = moves ? moves.split(' ', LONGEST + 1) : [];
   if (names.length > LONGEST) return;
   // a date outside of this range can't be shown
-  const time =
-    typeof started === 'number' && started > 0 && started <= Date.now() ? started : Date.now();
+  const time = typeof started === 'number' && started > 0 && started <= Date.now() ? started : Date.now();
   const match = new Match(level, you, time);
   for (const name of names) if (!match.play(moveNamed(match.position, name) ?? 0)) return;
   match.helped = helped !== false;

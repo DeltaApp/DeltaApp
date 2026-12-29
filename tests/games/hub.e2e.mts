@@ -25,25 +25,13 @@ after(async () => {
 
 const SNAKE = { speed: 'slow', edges: 'open' };
 /** `store`: what the browser kept from an earlier visit */
-async function open(
-  path: string,
-  {
-    width = 1000,
-    height = 700,
-    store = {} as Record<string, unknown>,
-    signed = false,
-    script = '',
-    hasTouch = false,
-  } = {},
-) {
+async function open(path: string, { width = 1000, height = 700, store = {} as Record<string, unknown>, signed = false, script = '', hasTouch = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch });
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => /Content Security Policy/.test(m.text()) && errors.push(m.text()));
-  await ctx.addInitScript(
-    `localStorage.setItem('theme','light');localStorage.setItem('server','${API}');${script}`,
-  );
+  await ctx.addInitScript(`localStorage.setItem('theme','light');localStorage.setItem('server','${API}');${script}`);
   await ctx.addInitScript(
     `if (!sessionStorage.filled) { sessionStorage.filled = 1; for (const [k, v] of Object.entries(${JSON.stringify(store)})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }`,
   );
@@ -52,10 +40,8 @@ async function open(
   await page.goto(BASE + path);
   return { ctx, page, errors };
 }
-const kept = (page: Page, key: string) =>
-  page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), `games:${key}`);
-const focused = (page: Page) =>
-  page.evaluate(() => document.activeElement?.matches('[data-keys]') ?? false);
+const kept = (page: Page, key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), `games:${key}`);
+const focused = (page: Page) => page.evaluate(() => document.activeElement?.matches('[data-keys]') ?? false);
 const link = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) });
 
 describe('the games page', () => {
@@ -79,38 +65,21 @@ describe('the games page', () => {
   });
 
   it('opens a new game when the save can not be read, says so, and puts the old one aside', async () => {
-    const { ctx, page, errors } = await open('/games?play=minesweeper', {
-      store: { 'games:minesweeper': '{"v":99' },
-    });
+    const { ctx, page, errors } = await open('/games?play=minesweeper', { store: { 'games:minesweeper': '{"v":99' } });
     await page.getByText("Your saved game can't be read").waitFor();
     await page.waitForSelector('.cells');
     await page.keyboard.press('Space');
     await page.getByRole('button', { name: '← Back' }).click();
     await page.waitForSelector('.chambers');
-    assert.equal(
-      await page.evaluate(() => localStorage.getItem('games:minesweeper:unreadable')),
-      '{"v":99',
-    );
+    assert.equal(await page.evaluate(() => localStorage.getItem('games:minesweeper:unreadable')), '{"v":99');
     assert.deepEqual(errors, []);
     await ctx.close();
   });
 
   it('does not break on nonsense in any save', async () => {
-    const junk = {
-      a: 1,
-      game: { cells: '9'.repeat(81), width: 9, height: 9, snake: [1, 1, -5], turns: 'x' },
-      size: '__proto__',
-      engine: 7,
-      speed: [],
-      volume: 'loud',
-    };
+    const junk = { a: 1, game: { cells: '9'.repeat(81), width: 9, height: 9, snake: [1, 1, -5], turns: 'x' }, size: '__proto__', engine: 7, speed: [], volume: 'loud' };
     for (const id of ['minesweeper', 'snake', 'revving']) {
-      const { ctx, page, errors } = await open(`/games?play=${id}`, {
-        store: {
-          [`games:${id}`]: { v: 1, running: true, data: junk },
-          [`games:${id}:best`]: { v: 1, data: { beginner: '<b>', x: 1 } },
-        },
-      });
+      const { ctx, page, errors } = await open(`/games?play=${id}`, { store: { [`games:${id}`]: { v: 1, running: true, data: junk }, [`games:${id}:best`]: { v: 1, data: { beginner: '<b>', x: 1 } } } });
       await page.waitForSelector('[data-keys]');
       await page.waitForTimeout(200);
       assert.equal(await page.locator('.game-fault').count(), 0, id);
@@ -120,11 +89,7 @@ describe('the games page', () => {
   });
 
   it('shows best scores, and deletes everything only after asking', async () => {
-    const store = {
-      'games:snake:best': { v: 1, data: { 'slow-open': 41 } },
-      'games:snake': { v: 1, running: false, data: SNAKE },
-      other: '"stays"',
-    };
+    const store = { 'games:snake:best': { v: 1, data: { 'slow-open': 41 } }, 'games:snake': { v: 1, running: false, data: SNAKE }, other: '"stays"' };
     const { ctx, page } = await open('/games', { store });
     await page.getByText('Slow, open edges').waitFor();
     assert.equal(await page.locator('dd').innerText(), '41');
@@ -135,27 +100,17 @@ describe('the games page', () => {
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await page.getByText('Your game data is deleted.').waitFor();
     assert.equal(await page.locator('dd').count(), 0);
-    assert.deepEqual(
-      await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('games:'))),
-      [],
-    );
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('games:'))), []);
     assert.equal(await page.evaluate(() => localStorage.getItem('other')), '"stays"');
     await ctx.close();
   });
 
   it('keeps its own colours whatever the person has set for the app', async () => {
     const colours = async (appearance: unknown, theme: string) => {
-      const { ctx, page } = await open('/games', {
-        store: { appearance },
-        script: `localStorage.setItem('theme','${theme}');`,
-      });
+      const { ctx, page } = await open('/games', { store: { appearance }, script: `localStorage.setItem('theme','${theme}');` });
       await page.waitForSelector('.chambers');
-      const own =
-        (appearance as { colors?: { light: { accent: string } } }).colors?.light.accent ?? '';
-      await page.waitForFunction(
-        (accent) => document.body.style.getPropertyValue('--accent') === accent,
-        own,
-      );
+      const own = (appearance as { colors?: { light: { accent: string } } }).colors?.light.accent ?? '';
+      await page.waitForFunction((accent) => document.body.style.getPropertyValue('--accent') === accent, own);
       const all = await page.evaluate(() =>
         ['.games-page', '.chambers h2', '.act', '.data .g-btn'].map((s) => {
           const c = getComputedStyle(document.querySelector(s)!);
@@ -173,67 +128,33 @@ describe('the games page', () => {
 
 describe('the leaderboard', () => {
   it('is not there without an account or on a server without one, and off until it is switched on', async () => {
-    const { ctx, page, errors } = await open('/games', {
-      signed: true,
-      store: { 'games:snake:best': { v: 1, data: { 'slow-open': 41 } } },
-    });
+    const { ctx, page, errors } = await open('/games', { signed: true, store: { 'games:snake:best': { v: 1, data: { 'slow-open': 41 } } } });
     await page.waitForSelector('.chambers');
     await page.waitForTimeout(500);
-    assert.equal(
-      await page.getByRole('heading', { name: 'Leaderboard' }).count(),
-      0,
-      'the fake server knows no leaderboards',
-    );
+    assert.equal(await page.getByRole('heading', { name: 'Leaderboard' }).count(), 0, 'the fake server knows no leaderboards');
 
     const asked: string[] = [];
     let enabled = false;
     await page.route(/\/v1\/leaderboards\//, (r) => {
       const req = r.request();
-      const headers = {
-        'access-control-allow-origin': BASE,
-        'access-control-allow-credentials': 'true',
-        'access-control-allow-headers': 'content-type, authorization',
-        'access-control-allow-methods': 'GET, PUT, DELETE',
-      };
+      const headers = { 'access-control-allow-origin': BASE, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, PUT, DELETE' };
       if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
       const path = req.url().split('/leaderboards/')[1];
       asked.push(`${req.method()} ${path} ${req.postData() ?? ''}`.trim());
-      if (path === '@me' && req.method() !== 'GET')
-        return ((enabled = req.method() === 'PUT'), r.fulfill({ status: 204, headers }));
-      const top = [
-        { rank: 1, user: { id: 'u2', username: '<b>mira</b>' }, score: 77 },
-        ...(enabled ? [{ rank: 2, user: { id: 'u1', username: 'noro' }, score: 41 }] : []),
-      ];
-      return r.fulfill({
-        status: 200,
-        headers,
-        contentType: 'application/json',
-        body: JSON.stringify(
-          path === '@me'
-            ? { enabled }
-            : { better: 'high', top, me: enabled ? { rank: 2, score: 41 } : null },
-        ),
-      });
+      if (path === '@me' && req.method() !== 'GET') return (enabled = req.method() === 'PUT'), r.fulfill({ status: 204, headers });
+      const top = [{ rank: 1, user: { id: 'u2', username: '<b>mira</b>' }, score: 77 }, ...(enabled ? [{ rank: 2, user: { id: 'u1', username: 'noro' }, score: 41 }] : [])];
+      return r.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(path === '@me' ? { enabled } : { better: 'high', top, me: enabled ? { rank: 2, score: 41 } : null }) });
     });
     await page.reload();
     await page.getByText('<b>mira</b>').waitFor();
-    assert.deepEqual(
-      asked,
-      ['GET @me', 'GET snake/slow-open'],
-      'it shows the one the person has a score on, and sends nothing',
-    );
-    if (process.env.SHOTS)
-      await page.locator('.ranking').screenshot({ path: `${process.env.SHOTS}/leaderboard.png` });
+    assert.deepEqual(asked, ['GET @me', 'GET snake/slow-open'], 'it shows the one the person has a score on, and sends nothing');
+    if (process.env.SHOTS) await page.locator('.ranking').screenshot({ path: `${process.env.SHOTS}/leaderboard.png` });
     asked.length = 0;
     await page.getByRole('checkbox', { name: 'Show my best scores here' }).check();
     await page.getByRole('button', { name: 'Add the best scores from this device' }).click();
     await page.getByText('Your best scores are added.').waitFor();
     await page.getByText('You are number 2 with 41.').waitFor();
-    assert.deepEqual(
-      asked,
-      ['PUT @me', 'GET snake/slow-open', 'PUT snake/slow-open {"score":41}', 'GET snake/slow-open'],
-      'nothing goes before the button',
-    );
+    assert.deepEqual(asked, ['PUT @me', 'GET snake/slow-open', 'PUT snake/slow-open {"score":41}', 'GET snake/slow-open'], 'nothing goes before the button');
     await page.getByRole('checkbox', { name: 'Show my best scores here' }).uncheck();
     await page.getByText('You are number 2').waitFor({ state: 'detached' });
     assert.ok(asked.includes('DELETE @me'));
@@ -293,11 +214,7 @@ describe('the small window', () => {
   });
 
   it('closes, and the game is still there the next time', async () => {
-    const { ctx, page, errors } = await open('/channels/g1/c1', {
-      signed: true,
-      width: 390,
-      height: 800,
-    });
+    const { ctx, page, errors } = await open('/channels/g1/c1', { signed: true, width: 390, height: 800 });
     await page.waitForSelector('#m5');
     await page.goto(`${BASE}/games?play=minesweeper`);
     await page.waitForSelector('.cells');
@@ -308,10 +225,7 @@ describe('the small window', () => {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     await page.getByRole('button', { name: 'Close the game' }).click();
     assert.equal(await page.locator('.floating').count(), 0);
-    assert.equal(
-      await page.evaluate(() => document.documentElement.className.includes('game-')),
-      false,
-    );
+    assert.equal(await page.evaluate(() => document.documentElement.className.includes('game-')), false);
     assert.equal((await kept(page, 'minesweeper')).running, true);
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -350,18 +264,11 @@ describe('picture-in-picture', () => {
     await ctx.unrouteAll();
     const others: string[] = [];
     ctx.on('request', (r) => new URL(r.url()).hostname !== 'localhost' && others.push(r.url()));
-    const [pip] = await Promise.all([
-      ctx.waitForEvent('page'),
-      page.getByRole('button', { name: 'Picture-in-picture' }).click(),
-    ]);
+    const [pip] = await Promise.all([ctx.waitForEvent('page'), page.getByRole('button', { name: 'Picture-in-picture' }).click()]);
     await pip.waitForSelector('.cells');
     assert.equal(await page.locator('.cells').count(), 0);
     await page.getByText('is in its picture-in-picture window').waitFor();
-    assert.equal(
-      await pip.evaluate(() => getComputedStyle(document.body).backgroundColor),
-      'rgb(12, 15, 23)',
-      'the styles came along',
-    );
+    assert.equal(await pip.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(12, 15, 23)', 'the styles came along');
     const covered = pip.locator('.cell.covered');
     const before = await covered.count();
     await covered.first().click({ button: 'right' });
@@ -379,29 +286,15 @@ describe('picture-in-picture', () => {
 
 describe('Minesweeper', () => {
   it('takes a finger: a tap opens, a longer press flags, and so does a tap in flag mode', async () => {
-    const { ctx, page, errors } = await open('/games?play=minesweeper', {
-      width: 300,
-      height: 408,
-      hasTouch: true,
-    });
+    const { ctx, page, errors } = await open('/games?play=minesweeper', { width: 300, height: 408, hasTouch: true });
     await page.waitForSelector('.cells');
-    assert.ok(
-      await page.evaluate(() =>
-        [...document.querySelectorAll('.game-area, .field')].every(
-          (el) => el.scrollWidth <= el.clientWidth,
-        ),
-      ),
-      'fits 300 x 360',
-    );
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('.game-area, .field')].every((el) => el.scrollWidth <= el.clientWidth)), 'fits 300 x 360');
     await page.locator('[data-i="0"]').tap();
     const covered = page.locator('.cell.covered').last();
     const id = await covered.getAttribute('data-i');
     const box = (await covered.boundingBox())!;
     const touch = await ctx.newCDPSession(page);
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x: box.x + 10, y: box.y + 10 }],
-    });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 10, y: box.y + 10 }] });
     await page.waitForSelector(`[data-i="${id}"].flag`);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(300);
@@ -427,9 +320,7 @@ describe('Minesweeper', () => {
     }
     await page.getByText('A new best.').waitFor();
     assert.ok((await kept(page, 'minesweeper:best')).data.beginner >= 1000);
-    await page.waitForFunction(
-      () => JSON.parse(localStorage.getItem('games:minesweeper')!).running === false,
-    );
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('games:minesweeper')!).running === false);
     await page.getByRole('button', { name: 'Options' }).click();
     await page.getByLabel('Own size').check();
     await page.getByLabel('Width').fill('61');
@@ -449,10 +340,7 @@ describe('Minesweeper', () => {
 
 describe('Snake', () => {
   it('runs, waits while the person writes, and goes on', async () => {
-    const { ctx, page, errors } = await open('/channels/g1/c1', {
-      signed: true,
-      store: { 'games:snake': { v: 1, running: false, data: SNAKE } },
-    });
+    const { ctx, page, errors } = await open('/channels/g1/c1', { signed: true, store: { 'games:snake': { v: 1, running: false, data: SNAKE } } });
     await page.waitForSelector('#m5');
     await page.locator('button.who').click();
     await page.getByRole('menuitem', { name: 'Games' }).click();
@@ -464,12 +352,7 @@ describe('Snake', () => {
     await page.waitForSelector('.floating .snake');
     const cells = async () => JSON.stringify((await kept(page, 'snake'))?.data?.game?.snake);
     const moves = (from: string) =>
-      page.waitForFunction(
-        (was) =>
-          JSON.stringify(JSON.parse(localStorage.getItem('games:snake')!).data.game?.snake) !== was,
-        from,
-        { timeout: 15_000 },
-      );
+      page.waitForFunction((was) => JSON.stringify(JSON.parse(localStorage.getItem('games:snake')!).data.game?.snake) !== was, from, { timeout: 15_000 });
     await moves(await cells());
     await page.locator('#composer-input').click();
     await page.getByRole('heading', { name: 'Paused' }).waitFor();
@@ -487,27 +370,11 @@ describe('Snake', () => {
 
   it('is steered with keys, and records a best score', async () => {
     // in row 7 and one step from the food, on its way to the right
-    const game = {
-      speed: 'fast',
-      edges: 'walls',
-      snake: [119, 118, 117, 116],
-      dir: 1,
-      food: 120,
-      caught: 0,
-      seed: 5,
-    };
-    const { ctx, page, errors } = await open('/games?play=snake', {
-      store: {
-        'games:snake': { v: 1, running: true, data: { speed: 'fast', edges: 'walls', game } },
-      },
-    });
+    const game = { speed: 'fast', edges: 'walls', snake: [119, 118, 117, 116], dir: 1, food: 120, caught: 0, seed: 5 };
+    const { ctx, page, errors } = await open('/games?play=snake', { store: { 'games:snake': { v: 1, running: true, data: { speed: 'fast', edges: 'walls', game } } } });
     await page.getByRole('heading', { name: 'Paused' }).waitFor();
     await page.keyboard.press('Enter');
-    await page.waitForFunction(
-      () => document.querySelector('.hud b')?.textContent === '1',
-      undefined,
-      { timeout: 8000 },
-    );
+    await page.waitForFunction(() => document.querySelector('.hud b')?.textContent === '1', undefined, { timeout: 8000 });
     await page.keyboard.press('ArrowUp');
     await page.getByRole('heading', { name: 'Game over' }).waitFor({ timeout: 8000 });
     await page.getByText('1 point, a new best').waitFor();
@@ -539,10 +406,8 @@ describe('Revving', () => {
     await page.mouse.up();
     await page.keyboard.press('m');
     await page.waitForTimeout(300);
-    assert.ok(((await page.evaluate('window.__loud()')) as number) < 0.001, 'silent at once');
-    await page.waitForFunction(
-      () => JSON.parse(localStorage.getItem('games:revving')!).data.sound === false,
-    );
+    assert.ok((await page.evaluate('window.__loud()') as number) < 0.001, 'silent at once');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('games:revving')!).data.sound === false);
     assert.deepEqual(errors, []);
     await ctx.close();
   });

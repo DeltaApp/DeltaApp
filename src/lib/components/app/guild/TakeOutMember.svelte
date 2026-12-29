@@ -11,13 +11,7 @@
     block,
     member,
     onclose,
-  }: {
-    user: Pick<IUser, 'id' | 'username' | 'domain'>;
-    guild: Pick<IGuild, 'id' | 'name'>;
-    block: boolean;
-    member: boolean;
-    onclose: () => void;
-  } = $props();
+  }: { user: Pick<IUser, 'id' | 'username' | 'domain'>; guild: Pick<IGuild, 'id' | 'name'>; block: boolean; member: boolean; onclose: () => void } = $props();
 
   /** not only this person but everyone from their Delta server */
   let whole = $state(false);
@@ -29,9 +23,7 @@
     if (busy) return;
     busy = true;
     error = '';
-    const result = await (whole && user.domain
-      ? blockDomain(guild.id, user.domain)
-      : (block ? blockUser : removeMember)(guild.id, user.id));
+    const result = await (whole && user.domain ? blockDomain(guild.id, user.domain) : (block ? blockUser : removeMember)(guild.id, user.id));
     busy = false;
     if (!result.ok) return void (error = result.message);
     close();
@@ -39,12 +31,7 @@
   }
 </script>
 
-<Dialog
-  title={block
-    ? `Block ${user.username} from ${guild.name}?`
-    : `Remove ${user.username} from ${guild.name}?`}
-  {onclose}
->
+<Dialog title={block ? `Block ${user.username} from ${guild.name}?` : `Remove ${user.username} from ${guild.name}?`} {onclose}>
   {#snippet children(close)}
     <form onsubmit={(e) => confirm(e, close)}>
       <p>
@@ -57,12 +44,8 @@
       {#if block && user.domain}
         <fieldset>
           <legend class="sr-only">Who to block</legend>
-          <label><input type="radio" bind:group={whole} value={false} /> Only {user.username}</label
-          >
-          <label
-            ><input type="radio" bind:group={whole} value={true} /> Everyone from {user.domain}, and
-            from addresses that end in .{user.domain}</label
-          >
+          <label><input type="radio" bind:group={whole} value={false} /> Only {user.username}</label>
+          <label><input type="radio" bind:group={whole} value={true} /> Everyone from {user.domain}, and from addresses that end in .{user.domain}</label>
         </fieldset>
       {/if}
       {#if error}<p class="form-error" role="alert">{error}</p>{/if}

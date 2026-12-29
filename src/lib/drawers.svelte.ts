@@ -32,10 +32,8 @@ export function closeDrawers() {
 export const takesFocus = (slides: boolean, open: boolean) => (list: HTMLElement) => {
   if (!slides) return;
   const to = open
-    ? (list.querySelector<HTMLElement>('[aria-current=page]') ??
-      list.querySelector<HTMLElement>('a, button'))
-    : list.contains(document.activeElement) &&
-      document.querySelector<HTMLElement>(`[aria-controls="${list.id}"]`);
+    ? (list.querySelector<HTMLElement>('[aria-current=page]') ?? list.querySelector<HTMLElement>('a, button'))
+    : list.contains(document.activeElement) && document.querySelector<HTMLElement>(`[aria-controls="${list.id}"]`);
   if (to) to.focus({ preventScroll: true });
 };
 
@@ -57,9 +55,7 @@ export function followSwipes(): () => void {
   function start(e: TouchEvent) {
     const t = e.changedTouches[0];
     // code blocks scroll sideways on their own
-    from = (e.target as Element).closest?.('pre')
-      ? undefined
-      : { x: t.clientX, y: t.clientY, at: Date.now() };
+    from = (e.target as Element).closest?.('pre') ? undefined : { x: t.clientX, y: t.clientY, at: Date.now() };
     moving = undefined;
   }
 
@@ -88,8 +84,7 @@ export function followSwipes(): () => void {
     el.style.transition = '';
     el.style.transform = '';
     const toOpen = Math.sign(dx) !== Math.sign(shut);
-    if (Date.now() - from.at < FLICK_MS || Math.abs(dx) > Math.abs(shut) / 2)
-      drawers[which] = toOpen;
+    if (Date.now() - from.at < FLICK_MS || Math.abs(dx) > Math.abs(shut) / 2) drawers[which] = toOpen;
     from = moving = undefined;
   }
 

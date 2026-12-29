@@ -15,8 +15,7 @@ export async function deleteUser(id: string): Promise<DeleteUserResult> {
     method: 'DELETE',
   }).catch(() => undefined);
 
-  if (!res)
-    return { ok: false, message: 'Could not connect. Check your connection and try again.' };
+  if (!res) return { ok: false, message: 'Could not connect. Check your connection and try again.' };
   if (res.ok) return { ok: true };
 
   const body = await res.json().catch(() => undefined);

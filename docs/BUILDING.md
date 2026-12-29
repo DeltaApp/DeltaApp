@@ -28,15 +28,7 @@ such as `my-app.json`. It is laid over `src-tauri/tauri.conf.json`, so the repos
 {
   "productName": "Example Chat",
   "identifier": "org.example.chat",
-  "bundle": {
-    "icon": [
-      "../my-icons/32x32.png",
-      "../my-icons/128x128.png",
-      "../my-icons/128x128@2x.png",
-      "../my-icons/icon.icns",
-      "../my-icons/icon.ico"
-    ]
-  },
+  "bundle": { "icon": ["../my-icons/32x32.png", "../my-icons/128x128.png", "../my-icons/128x128@2x.png", "../my-icons/icon.icns", "../my-icons/icon.ico"] },
   "plugins": {
     "updater": {
       "pubkey": "<your public key>",

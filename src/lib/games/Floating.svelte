@@ -60,8 +60,7 @@
 
   /** Drags the window, or some of its edges. */
   function drag(e: PointerEvent & { currentTarget: HTMLElement }, edges = '') {
-    if (docked || e.button || (!edges && (e.target as Element).closest('button:not(.move)')))
-      return;
+    if (docked || e.button || (!edges && (e.target as Element).closest('button:not(.move)'))) return;
     e.preventDefault(); // the focus stays where it is
     const grip = e.currentTarget;
     const from = { x: e.clientX, y: e.clientY, rect };
@@ -83,12 +82,7 @@
     );
   }
 
-  const STEPS: Record<string, [number, number]> = {
-    ArrowLeft: [-16, 0],
-    ArrowRight: [16, 0],
-    ArrowUp: [0, -16],
-    ArrowDown: [0, 16],
-  };
+  const STEPS: Record<string, [number, number]> = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
   function steer(e: KeyboardEvent) {
     const step = STEPS[e.key];
     if (!step) return;
@@ -182,18 +176,9 @@
       aria-expanded={!shut}
       onclick={fold}
     >
-      {#if shut}<ChevronUp size={18} aria-hidden="true" />{:else}<ChevronDown
-          size={18}
-          aria-hidden="true"
-        />{/if}
+      {#if shut}<ChevronUp size={18} aria-hidden="true" />{:else}<ChevronDown size={18} aria-hidden="true" />{/if}
     </button>
-    <button
-      type="button"
-      class="tool"
-      title="Close the game"
-      aria-label="Close the game"
-      onclick={shutDown}
-    >
+    <button type="button" class="tool" title="Close the game" aria-label="Close the game" onclick={shutDown}>
       <X size={18} aria-hidden="true" />
     </button>
   </header>

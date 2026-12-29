@@ -45,8 +45,6 @@ const turned = (rows: string[]) => [...rows[0]].map((_, x) => rows.map((row) => 
 const mirrored = (rows: string[]) => rows.map((row) => [...row].reverse().join(''));
 const inks = { t: '#3a4664', d: '#252e45' };
 /** the walls: above, on the left, below, on the right */
-export const thorns = [THORNS, turned(THORNS), [...THORNS].reverse(), mirrored(turned(THORNS))].map(
-  (rows) => sprite(rows, inks),
-);
+export const thorns = [THORNS, turned(THORNS), [...THORNS].reverse(), mirrored(turned(THORNS))].map((rows) => sprite(rows, inks));
 
 export const dots = sprite(['....', '.tt.', '.tt.', '....'], inks);

@@ -36,10 +36,7 @@ function arrived(id: string, message: IMessage) {
  * A message whose answer was lost, if it is on the server: among the newest, back to the last one there was when it was
  * written. The nonce alone won't do: the server forgets it after ten minutes, and older ones never knew it.
  */
-async function findLost(
-  { guildId, channelId, after, content, embeds }: OutboxItem,
-  signal: AbortSignal,
-): Promise<IMessage | undefined> {
+async function findLost({ guildId, channelId, after, content, embeds }: OutboxItem, signal: AbortSignal): Promise<IMessage | undefined> {
   const seen = (text = '') => plainMentions(text).trim().toLowerCase(); // the server corrects the case of names
   let before: string | undefined;
   for (let i = 0; i < 10; i++) {
@@ -83,12 +80,7 @@ async function attempt(item: OutboxItem) {
     const { status = 0 } = e as { status?: number };
     const refused = status >= 400 && status < 500; // anything else leaves it open whether the server has it
     const gone = status === 410;
-    patch(item.id, {
-      status: 'failed',
-      error: reason(e),
-      lost: !gone && (item.lost || !refused),
-      gone,
-    });
+    patch(item.id, { status: 'failed', error: reason(e), lost: !gone && (item.lost || !refused), gone });
   }
 }
 

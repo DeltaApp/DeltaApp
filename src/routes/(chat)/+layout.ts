@@ -19,9 +19,7 @@ export const load: LayoutLoad = async ({ fetch, depends, url }) => {
   const { user } = await loadSelf(fetch);
   // no answer to this is a reason to sign out, it can come from a proxy too: when the session is over, a refresh says so
   if (!user)
-    return hasSession()
-      ? error(503, 'Could not connect. Check your connection and try again.')
-      : redirect(303, '/');
+    return hasSession() ? error(503, 'Could not connect. Check your connection and try again.') : redirect(303, '/');
   unreadFor(user.id);
 
   return { user };

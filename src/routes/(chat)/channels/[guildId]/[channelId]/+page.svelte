@@ -17,14 +17,7 @@
   import { navigating } from '$app/state';
   import { getMessages, messagesAfter } from '$lib/api/message';
   import { logEnd, lookAgain } from '$lib/logEnd';
-  import {
-    currentUser,
-    heights,
-    messageContainer,
-    messageLinking,
-    messageLinkingIn,
-    messages,
-  } from '$lib/store.svelte';
+  import { currentUser, heights, messageContainer, messageLinking, messageLinkingIn, messages } from '$lib/store.svelte';
   import { ChevronsDown, Hash } from '@lucide/svelte';
 
   let { data }: PageProps = $props();
@@ -53,12 +46,7 @@
     // const hash = page.url.hash?.replace('#', '');
     // messageLinking.set(hash);
     // load messages
-    if (
-      !$messages.length &&
-      data.messages &&
-      !($messageLinking && $messageLinkingIn === data.channel.id)
-    )
-      showNewest(data.messages);
+    if (!$messages.length && data.messages && !($messageLinking && $messageLinkingIn === data.channel.id)) showNewest(data.messages);
 
     // The end stays in view when the log grows or gets less room (a message of any height, a loaded picture, a longer
     // draft, a failed send, the keyboard), unless the reader has scrolled away from it.
@@ -94,11 +82,7 @@
   // ---- unread messages -------------------------------------------------------------------------------
 
   const theirs = (m: IMessage) => m.author?.id !== $currentUser?.id;
-  const fresh = newMessages(
-    () => $messages,
-    theirs,
-    () => MessageMaxPages,
-  );
+  const fresh = newMessages(() => $messages, theirs, () => MessageMaxPages);
   /** the channel `$messages` is the log of: that changes a moment after `data` */
   let shown = '';
 
@@ -130,11 +114,7 @@
     const left = () => closed || channel.id !== data.channel.id;
     try {
       // a whole page can be our own
-      for await (const next of messagesAfter({
-        guildId: guild.id,
-        channelId: channel.id,
-        after: fresh.before,
-      })) {
+      for await (const next of messagesAfter({ guildId: guild.id, channelId: channel.id, after: fresh.before })) {
         if (left()) return;
         const first = next.messages.find(theirs);
         if (first) return messageLinking.set((firstUnread = first.id));
@@ -285,11 +265,7 @@
     // a log that ends further up can only be asked for by its last message, which is not part of the answer
     const before = tempAround ? $messages.at(-1)?.id : undefined;
     try {
-      const becomes = await lookAgain(
-        { guildId: guild.id, channelId: channel.id },
-        before ? $messages.slice(0, -1) : $messages,
-        before,
-      );
+      const becomes = await lookAgain({ guildId: guild.id, channelId: channel.id }, before ? $messages.slice(0, -1) : $messages, before);
       if (run !== runs || !$pushing) return;
       missed = false;
       messages.update((old) => old.flatMap(becomes));
@@ -315,9 +291,7 @@
   async function toPresent() {
     const { guild, channel } = data;
     linkFailed = '';
-    const result = await getMessages({ guildId: guild.id, channelId: channel.id }).catch(
-      console.error,
-    );
+    const result = await getMessages({ guildId: guild.id, channelId: channel.id }).catch(console.error);
     if (closed || channel.id !== data.channel.id) return;
     if (!result) return void (linkFailed = 'Could not load the newest messages. Try again.');
     messageLinking.set('');
@@ -353,20 +327,14 @@
       // load around a message
       const { guild, channel } = data;
       let gone = true;
-      const fetched = await getMessages({
-        guildId: guild.id,
-        channelId: channel.id,
-        around: messageId,
-      }).catch((e) => {
+      const fetched = await getMessages({ guildId: guild.id, channelId: channel.id, around: messageId }).catch((e) => {
         console.error(e);
         gone = e?.status === 400 || e?.status === 404; // not a message ID at all
       });
       if (messageId !== $messageLinking || channel.id !== data.channel.id) return;
       if (!fetched?.messages.some((m) => messageId === m.id && !isDeleted(m))) {
         messageLinking.set('');
-        linkFailed = gone
-          ? 'That message was deleted, or it was never here.'
-          : 'Could not load that message. Try the link again.';
+        linkFailed = gone ? 'That message was deleted, or it was never here.' : 'Could not load that message. Try the link again.';
         if (!$messages.length) showNewest(data.messages);
         return;
       }
@@ -430,9 +398,7 @@
     const { scrollHeight, scrollTop, clientHeight } = $messageContainer;
     atEnd = !tempAround && scrollHeight - clientHeight - scrollTop < 100;
     // offered once the end is far away, or something new is there, until the reader is back
-    showScrollButton =
-      !atEnd &&
-      (showScrollButton || tempAround || scrollHeight - 2 * window.innerHeight > scrollTop);
+    showScrollButton = !atEnd && (showScrollButton || tempAround || scrollHeight - 2 * window.innerHeight > scrollTop);
     look();
   }
 
@@ -444,9 +410,7 @@
     const run = runs;
     const { guild, channel } = data;
     const after = $messages.at(-1)?.id;
-    const result = await getMessages({ guildId: guild.id, channelId: channel.id, after }).catch(
-      console.error,
-    );
+    const result = await getMessages({ guildId: guild.id, channelId: channel.id, after }).catch(console.error);
     fetching = false;
     if (!result || run !== runs) return; // the log was replaced meanwhile
     addMessages(result.messages);
@@ -469,8 +433,7 @@
     const fill = async () => {
       const box = $messageContainer;
       // without a height it is not shown right now
-      if (over || MessageMaxPages || !box?.clientHeight || box.scrollHeight > box.clientHeight)
-        return;
+      if (over || MessageMaxPages || !box?.clientHeight || box.scrollHeight > box.clientHeight) return;
       stuck = false; // nothing to scroll here, so no scroll asks again
       await onContainerScroll();
       if (!over) again = setTimeout(fill, 5000); // it failed, or this would have started over with what came
@@ -530,21 +493,13 @@
 <svelte:document onvisibilitychange={look} />
 
 <main class="log-wrap">
-  <section
-    bind:this={$messageContainer}
-    onscroll={onContainerScroll}
-    class="log"
-    aria-label="Messages"
-    tabindex="-1"
-  >
+  <section bind:this={$messageContainer} onscroll={onContainerScroll} class="log" aria-label="Messages" tabindex="-1">
     <ul>
       {#if (MessageMaxPages || !$messages.length) && !loading}
         <li class="empty">
           <Hash size={28} aria-hidden="true" />
           <p class="empty-title">This is the start of #{data.channel.name}</p>
-          {#if !$messages.length}<p class="empty-note">
-              No messages yet. Write the first one below.
-            </p>{/if}
+          {#if !$messages.length}<p class="empty-note">No messages yet. Write the first one below.</p>{/if}
         </li>
       {/if}
       {#each $messages as { id, content, embeds, author, createdAt, ephemeral, mentions, unverified }, i (id)}
@@ -580,8 +535,7 @@
   {:else if stuck}
     <p class="notice" role="alert">
       Could not load earlier messages. {stuckWhy}
-      <button type="button" onclick={() => ((stuck = false), onContainerScroll())}>Try again</button
-      >
+      <button type="button" onclick={() => ((stuck = false), onContainerScroll())}>Try again</button>
     </p>
   {/if}
   {#if linkFailed}
@@ -610,9 +564,7 @@
     </button>
   {/if}
 </main>
-{#if behind}<p class="behind" role="status">
-    Some messages could not be loaded yet. Trying again…
-  </p>{/if}
+{#if behind}<p class="behind" role="status">Some messages could not be loaded yet. Trying again…</p>{/if}
 <MessageBox guildId={data.guild.id} channelId={data.channel.id} />
 
 <style>

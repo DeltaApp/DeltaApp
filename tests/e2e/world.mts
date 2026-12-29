@@ -7,58 +7,16 @@ import { goClient, signIn } from './signin.mts';
 
 type Id = keyof typeof U;
 export type Person = (typeof U)[Id] & { domain?: string };
-export interface Server {
-  id: string;
-  name: string;
-  icon: string | null;
-  ownerId: Id;
-  members: Id[];
-  blocked: Id[];
-  channels: string[];
-  /** the first channel is private, for these */ inside?: Id[];
-  domain?: string;
-  address?: string;
-  federated?: boolean;
-}
+export interface Server { id: string; name: string; icon: string | null; ownerId: Id; members: Id[]; blocked: Id[]; channels: string[]; /** the first channel is private, for these */ inside?: Id[]; domain?: string; address?: string; federated?: boolean }
 
-export interface Tab {
-  as: Id;
-  ctx: BrowserContext;
-  page: Page;
-  sock: Socket;
-  errors: string[];
-}
+export interface Tab { as: Id; ctx: BrowserContext; page: Page; sock: Socket; errors: string[] }
 
 export class World {
   people: Record<Id, Person> = structuredClone(U);
   servers: Server[] = [
-    {
-      id: 'g1',
-      name: 'Delta HQ',
-      icon: null,
-      ownerId: 'u1',
-      members: ['u1', 'u2', 'u3', 'u4'],
-      blocked: [],
-      channels: ['c1', 'c2'],
-    },
-    {
-      id: 'g2',
-      name: 'Night Shift',
-      icon: null,
-      ownerId: 'u4',
-      members: ['u1', 'u2', 'u4'],
-      blocked: [],
-      channels: ['c21', 'c22'],
-    },
-    {
-      id: 'g7',
-      name: 'Open House',
-      icon: null,
-      ownerId: 'u4',
-      members: ['u4'],
-      blocked: [],
-      channels: ['c71'],
-    },
+    { id: 'g1', name: 'Delta HQ', icon: null, ownerId: 'u1', members: ['u1', 'u2', 'u3', 'u4'], blocked: [], channels: ['c1', 'c2'] },
+    { id: 'g2', name: 'Night Shift', icon: null, ownerId: 'u4', members: ['u1', 'u2', 'u4'], blocked: [], channels: ['c21', 'c22'] },
+    { id: 'g7', name: 'Open House', icon: null, ownerId: 'u4', members: ['u4'], blocked: [], channels: ['c71'] },
   ];
   tabs: Tab[] = [];
   /** answers that did not follow docs/openapi.yaml */
@@ -74,15 +32,8 @@ export class World {
   }
 
   /** Open a page as somebody. The first tab of a person signs in; another one in the same `ctx` shares the cookie. */
-  async open(
-    browser: Browser,
-    as: Id,
-    path: string,
-    o: { ctx?: BrowserContext; width?: number; height?: number; theme?: 'dark' | 'light' } = {},
-  ): Promise<Tab> {
-    const ctx =
-      o.ctx ??
-      (await browser.newContext({ viewport: { width: o.width ?? 1280, height: o.height ?? 800 } }));
+  async open(browser: Browser, as: Id, path: string, o: { ctx?: BrowserContext; width?: number; height?: number; theme?: 'dark' | 'light' } = {}): Promise<Tab> {
+    const ctx = o.ctx ?? (await browser.newContext({ viewport: { width: o.width ?? 1280, height: o.height ?? 800 } }));
     const page = await ctx.newPage();
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
@@ -93,9 +44,7 @@ export class World {
     this.tabs.push(tab);
     if (o.ctx) await page.goto(this.base + path);
     else {
-      await ctx.addInitScript(
-        `localStorage.setItem('theme','${o.theme ?? 'dark'}');localStorage.setItem('server','${API}');`,
-      );
+      await ctx.addInitScript(`localStorage.setItem('theme','${o.theme ?? 'dark'}');localStorage.setItem('server','${API}');`);
       await signIn(page, this.base);
       if (new URL(page.url()).pathname !== path) await goClient(page, path);
     }
@@ -117,29 +66,12 @@ export class World {
   server = (id: string) => this.servers.find((s) => s.id === id)!;
   tell(ids: Id[], op: number, d: unknown) {
     if (this.silent) return;
-    for (const t of this.tabs)
-      if (ids.includes(t.as) && !t.sock.refuse && !t.page.isClosed())
-        t.sock.conns.at(-1)?.send(frame(op, d));
+    for (const t of this.tabs) if (ids.includes(t.as) && !t.sock.refuse && !t.page.isClosed()) t.sock.conns.at(-1)?.send(frame(op, d));
   }
   seen = (s: Server) => ({
-    id: s.id,
-    name: s.name,
-    icon: s.icon,
-    memberCount: s.members.length,
-    members: s.members,
-    ownerId: s.ownerId,
-    deleted: false,
-    ...(s.domain && { domain: s.domain, address: s.address }),
-    ...(s.federated && { federated: true }),
-    channels: s.channels.map((id, i) => ({
-      id,
-      name: ['general', 'music'][i],
-      messages: 5,
-      guildId: s.id,
-      members: i ? [] : (s.inside ?? []),
-      type: 1,
-      permissions: s.inside && !i ? 0 : 1,
-    })),
+    id: s.id, name: s.name, icon: s.icon, memberCount: s.members.length, members: s.members, ownerId: s.ownerId, deleted: false,
+    ...(s.domain && { domain: s.domain, address: s.address }), ...(s.federated && { federated: true }),
+    channels: s.channels.map((id, i) => ({ id, name: ['general', 'music'][i], messages: 5, guildId: s.id, members: i ? [] : (s.inside ?? []), type: 1, permissions: s.inside && !i ? 0 : 1 })),
   });
   /** as it is pushed: without the members, who can be too many for one frame */
   pushed = (s: Server) => ({ ...this.seen(s), members: undefined });
@@ -153,11 +85,7 @@ export class World {
   /** They are in it, and are told so. */
   private back(s: Server, id: Id) {
     this.tell([id], 14, this.pushed(s));
-    this.tell(s.members, 9, {
-      guildId: s.id,
-      user: this.publicly(this.people[id]),
-      memberCount: s.members.length,
-    });
+    this.tell(s.members, 9, { guildId: s.id, user: this.publicly(this.people[id]), memberCount: s.members.length });
   }
   private evict(s: Server, ids: Id[]) {
     for (const t of this.tabs) if (ids.includes(t.as)) t.sock.evict(s.channels);
@@ -213,60 +141,30 @@ export class World {
         status,
         contentType: 'application/json',
         body: answer === undefined ? '' : JSON.stringify(answer),
-        headers: {
-          'access-control-allow-origin': this.base,
-          'access-control-allow-credentials': 'true',
-        },
+        headers: { 'access-control-allow-origin': this.base, 'access-control-allow-credentials': 'true' },
       });
     };
     const no = (status: number, message = 'no') => reply(status, { message });
 
     if (path === '/users/@me')
-      return reply(200, {
-        ...this.publicly(this.people[as]),
-        handle: this.people[as].handle,
-        password: '********',
-        guilds: this.servers.filter((s) => s.members.includes(as)).map(this.seen),
-      });
+      return reply(200, { ...this.publicly(this.people[as]), handle: this.people[as].handle, password: '********', guilds: this.servers.filter((s) => s.members.includes(as)).map(this.seen) });
 
     if (path === '/guilds' && method === 'POST') {
-      const made: Server = {
-        id: 'g9',
-        name: body.name,
-        icon: null,
-        ownerId: as,
-        members: [as],
-        blocked: [],
-        channels: ['c91'],
-      };
+      const made: Server = { id: 'g9', name: body.name, icon: null, ownerId: as, members: [as], blocked: [], channels: ['c91'] };
       this.servers.push(made);
       this.tell([as], 14, this.pushed(made));
       return reply(201, this.seen(made));
     }
 
-    const [, kind, id, what, who] =
-      path.match(/^\/(guilds|channels)\/(\w+)(?:\/(\w+))?(?:\/(\w+))?$/) ?? [];
+    const [, kind, id, what, who] = path.match(/^\/(guilds|channels)\/(\w+)(?:\/(\w+))?(?:\/(\w+))?$/) ?? [];
     if (!id) return route.fallback();
     const s = this.servers.find((x) => x.id === id);
-    if (kind === 'channels')
-      return !s ? no(404) : s.members.includes(as) ? route.fallback() : no(401);
+    if (kind === 'channels') return !s ? no(404) : s.members.includes(as) ? route.fallback() : no(401);
     if (!s) return no(404);
-    if (!what && method === 'GET')
-      return s.members.includes(as)
-        ? reply(200, this.seen(s))
-        : reply(200, {
-            id: s.id,
-            name: s.name,
-            icon: s.icon,
-            memberCount: s.members.length,
-            deleted: false,
-          });
+    if (!what && method === 'GET') return s.members.includes(as) ? reply(200, this.seen(s)) : reply(200, { id: s.id, name: s.name, icon: s.icon, memberCount: s.members.length, deleted: false });
 
     if (what === 'members' && !who) {
-      if (method === 'GET')
-        return s.members.includes(as)
-          ? reply(200, { members: s.members.map((m) => this.publicly(this.people[m])) })
-          : no(401);
+      if (method === 'GET') return s.members.includes(as) ? reply(200, { members: s.members.map((m) => this.publicly(this.people[m])) }) : no(401);
       if (method === 'POST') {
         if (s.blocked.includes(as)) return no(403, 'The owner has blocked you from joining');
         this.come(s, as);
@@ -283,10 +181,7 @@ export class World {
     switch (`${method} ${what ?? ''}`.trim()) {
       case 'PATCH':
         if ('federated' in body) s.federated = body.federated;
-        this.edit(s, {
-          ...('name' in body && { name: body.name }),
-          ...('icon' in body && { icon: body.icon || null }),
-        });
+        this.edit(s, { ...('name' in body && { name: body.name }), ...('icon' in body && { icon: body.icon || null }) });
         return reply(200, this.seen(s));
       case 'DELETE':
         this.drop(s);
@@ -294,10 +189,7 @@ export class World {
       case 'DELETE members':
         return this.go(s, target) ? reply(204) : no(404);
       case 'GET blocks':
-        return reply(200, {
-          users: s.blocked.map((b) => this.publicly(this.people[b])),
-          domains: [],
-        });
+        return reply(200, { users: s.blocked.map((b) => this.publicly(this.people[b])), domains: [] });
       case 'PUT blocks':
         s.blocked = [...new Set([...s.blocked, target])];
         this.go(s, target);

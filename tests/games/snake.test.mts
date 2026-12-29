@@ -2,35 +2,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BONUS_EVERY,
-  BONUS_POINTS,
-  BONUS_STEPS,
-  DOWN,
-  eaten,
-  type Edges,
-  type Game,
-  LEFT,
-  newGame,
-  next,
-  readSave,
-  RIGHT,
-  score,
-  SIZE,
-  START,
-  step,
-  stepMs,
-  turn,
-  UP,
+  BONUS_EVERY, BONUS_POINTS, BONUS_STEPS, DOWN, eaten, type Edges, type Game, LEFT, newGame, next, readSave, RIGHT, score, SIZE,
+  START, step, stepMs, turn, UP,
 } from '../../src/lib/games/snake/rules.ts';
 import { type Shape, trace } from '../../src/lib/games/snake/shape.ts';
 
 const at = (x: number, y: number) => y * SIZE + x;
 /** a game with the pieces where a test wants them */
-const set = (o: Partial<Game> = {}, edges: Edges = 'walls'): Game => ({
-  ...newGame('normal', edges, 1),
-  food: at(15, 15),
-  ...o,
-});
+const set = (o: Partial<Game> = {}, edges: Edges = 'walls'): Game => ({ ...newGame('normal', edges, 1), food: at(15, 15), ...o });
 const steps = (g: Game, n: number) => {
   for (let i = 0; i < n; i++) g = step(g);
   return g;
@@ -40,10 +19,7 @@ const head = (g: Game) => [g.snake[0] % SIZE, Math.floor(g.snake[0] / SIZE)];
 /** what has to be true after every step, whatever happens */
 function sound(g: Game) {
   assert.equal(new Set(g.snake).size, g.snake.length, 'the snake is never twice in a cell');
-  assert.ok(
-    g.snake.every((c) => Number.isInteger(c) && c >= 0 && c < SIZE * SIZE),
-    'it stays on the board',
-  );
+  assert.ok(g.snake.every((c) => Number.isInteger(c) && c >= 0 && c < SIZE * SIZE), 'it stays on the board');
   assert.ok(!g.snake.includes(g.food), 'food is never inside the snake');
   if (g.bonus) {
     assert.ok(!g.snake.includes(g.bonus.cell), 'the bonus is never inside the snake');
@@ -114,8 +90,7 @@ describe('growing', () => {
   });
 
   it('gets gently faster, down to a limit, and never faster than the next speed starts', () => {
-    const long = (speed: Game['speed'], n: number) =>
-      stepMs({ ...set(), speed, snake: Array.from({ length: START + n }, (_, i) => i) });
+    const long = (speed: Game['speed'], n: number) => stepMs({ ...set(), speed, snake: Array.from({ length: START + n }, (_, i) => i) });
     for (const speed of ['slow', 'normal', 'fast'] as const) {
       assert.ok(long(speed, 1) < long(speed, 0));
       assert.ok(long(speed, 0) - long(speed, 1) < 3, 'not to be noticed from one to the next');
@@ -148,9 +123,7 @@ describe('the bonus', () => {
   it('gives its points once, without a longer snake', () => {
     const g = feed(start(), BONUS_EVERY);
     const cell = next(g.snake[0], tour(g.snake[0]), 'walls');
-    const caught = step(
-      turn({ ...g, food: at(0, 15), bonus: { cell, left: 1 } }, tour(g.snake[0])),
-    );
+    const caught = step(turn({ ...g, food: at(0, 15), bonus: { cell, left: 1 } }, tour(g.snake[0])));
     assert.equal(caught.snake.length, g.snake.length);
     assert.equal(score(caught), BONUS_EVERY + BONUS_POINTS);
     assert.equal(caught.bonus, undefined);
@@ -158,10 +131,7 @@ describe('the bonus', () => {
 
   it('leaves when its time is over, which is long enough to get to any corner', () => {
     assert.ok(BONUS_STEPS >= 2 * (SIZE - 1));
-    const g = set({
-      snake: [at(4, 0), at(3, 0), at(2, 0), at(1, 0)],
-      bonus: { cell: at(9, 9), left: 2 },
-    });
+    const g = set({ snake: [at(4, 0), at(3, 0), at(2, 0), at(1, 0)], bonus: { cell: at(9, 9), left: 2 } });
     assert.deepEqual(step(g).bonus, { cell: at(9, 9), left: 1 });
     assert.equal(steps(g, 2).bonus, undefined);
   });
@@ -195,49 +165,16 @@ describe('the end', () => {
   it('ends at every wall', () => {
     const at4 = (cells: [number, number][]) => cells.map(([x, y]) => at(x, y));
     for (const [dir, snake] of [
-      [
-        UP,
-        at4([
-          [3, 0],
-          [3, 1],
-          [3, 2],
-          [3, 3],
-        ]),
-      ],
-      [
-        RIGHT,
-        at4([
-          [15, 3],
-          [14, 3],
-          [13, 3],
-          [12, 3],
-        ]),
-      ],
-      [
-        DOWN,
-        at4([
-          [3, 15],
-          [3, 14],
-          [3, 13],
-          [3, 12],
-        ]),
-      ],
-      [
-        LEFT,
-        at4([
-          [0, 3],
-          [1, 3],
-          [2, 3],
-          [3, 3],
-        ]),
-      ],
+      [UP, at4([[3, 0], [3, 1], [3, 2], [3, 3]])],
+      [RIGHT, at4([[15, 3], [14, 3], [13, 3], [12, 3]])],
+      [DOWN, at4([[3, 15], [3, 14], [3, 13], [3, 12]])],
+      [LEFT, at4([[0, 3], [1, 3], [2, 3], [3, 3]])],
     ] as const)
       assert.equal(steps(set({ snake, dir, food: at(9, 9) }), 2).state, 'lost');
   });
 
   it('comes in on the other side when the edges are open', () => {
-    const line = (x: number, y: number, dx: number, dy: number) =>
-      [0, 1, 2, 3].map((i) => at((x + i * dx + SIZE) % SIZE, (y + i * dy + SIZE) % SIZE));
+    const line = (x: number, y: number, dx: number, dy: number) => [0, 1, 2, 3].map((i) => at((x + i * dx + SIZE) % SIZE, (y + i * dy + SIZE) % SIZE));
     for (const [dir, from, to] of [
       [UP, line(3, 0, 0, 1), [3, 15]],
       [RIGHT, line(15, 3, -1, 0), [0, 3]],
@@ -293,17 +230,9 @@ describe('the end', () => {
   it('puts the food where the bonus is when that is the last free cell', () => {
     // the whole tour but two cells: food in front, the bonus behind it
     const cells = [at(0, 0)];
-    while (cells.length < SIZE * SIZE)
-      cells.push(next(cells.at(-1)!, tour(cells.at(-1)!), 'walls'));
+    while (cells.length < SIZE * SIZE) cells.push(next(cells.at(-1)!, tour(cells.at(-1)!), 'walls'));
     const [bonus, food, ...snake] = cells.reverse();
-    const g = step({
-      ...set(),
-      snake,
-      dir: tour(snake[1]),
-      turns: [tour(snake[0])],
-      food,
-      bonus: { cell: bonus, left: 9 },
-    });
+    const g = step({ ...set(), snake, dir: tour(snake[1]), turns: [tour(snake[0])], food, bonus: { cell: bonus, left: 9 } });
     assert.equal(g.food, bonus);
     assert.equal(g.bonus, undefined);
     assert.equal(step(turn(g, tour(g.snake[0]))).state, 'won');
@@ -343,8 +272,7 @@ describe('chance', () => {
       let g = newGame('normal', seed % 2 ? 'open' : 'walls', seed);
       for (let i = 0; i < 400 && g.state !== 'lost'; i++) {
         // no pattern in it, and the same in every run
-        for (let k = (seed * 7 + i * i) % 4; k > 1; k--)
-          g = turn(g, ((seed + i * 13 + k * 5) % 4) as Game['dir']);
+        for (let k = (seed * 7 + i * i) % 4; k > 1; k--) g = turn(g, ((seed + i * 13 + k * 5) % 4) as Game['dir']);
         g = step(g);
         sound(g);
       }
@@ -371,43 +299,16 @@ describe('a save', () => {
   });
 
   it('comes back with the snake half over an open edge', () => {
-    const game = set(
-      { snake: [at(1, 3), at(0, 3), at(15, 3), at(14, 3), at(14, 2)], food: at(9, 9) },
-      'open',
-    );
+    const game = set({ snake: [at(1, 3), at(0, 3), at(15, 3), at(14, 3), at(14, 2)], food: at(9, 9) }, 'open');
     assert.deepEqual(readSave(json({ speed: 'normal', edges: 'open', game })).game, game);
-    assert.equal(
-      readSave(json({ speed: 'normal', edges: 'walls', game: { ...game, edges: 'walls' } })).game,
-      undefined,
-    );
+    assert.equal(readSave(json({ speed: 'normal', edges: 'walls', game: { ...game, edges: 'walls' } })).game, undefined);
   });
 
   it('is replaced by the defaults when it is nonsense', () => {
     const fresh = { speed: 'normal', edges: 'walls', game: undefined };
-    for (const bad of [
-      undefined,
-      null,
-      0,
-      1,
-      '',
-      'x',
-      true,
-      [],
-      [1],
-      {},
-      { speed: 7 },
-      { speed: 'constructor', edges: '__proto__' },
-      { speed: ['slow'], edges: {} },
-      { game: 5 },
-      { game: [] },
-      { game: {} },
-    ])
+    for (const bad of [undefined, null, 0, 1, '', 'x', true, [], [1], {}, { speed: 7 }, { speed: 'constructor', edges: '__proto__' }, { speed: ['slow'], edges: {} }, { game: 5 }, { game: [] }, { game: {} }])
       assert.deepEqual(readSave(bad), fresh, JSON.stringify(bad));
-    assert.deepEqual(
-      readSave({ speed: 'slow', edges: 'nowhere' }),
-      { ...fresh, speed: 'slow' },
-      'the good half stays',
-    );
+    assert.deepEqual(readSave({ speed: 'slow', edges: 'nowhere' }), { ...fresh, speed: 'slow' }, 'the good half stays');
   });
 
   it('drops a running game with anything wrong in it, but keeps the settings', () => {
@@ -418,8 +319,8 @@ describe('a save', () => {
       'snake is text': { ...good, snake: 'abc' },
       'too short': { ...good, snake: good.snake.slice(0, START - 1) },
       'too long': { ...good, snake: Array.from({ length: 1e5 }, (_, i) => i) },
-      full: { ...good, snake: Array.from({ length: SIZE * SIZE }, (_, i) => i) },
-      gap: { ...good, snake: [h, ...rest] },
+      'full': { ...good, snake: Array.from({ length: SIZE * SIZE }, (_, i) => i) },
+      'gap': { ...good, snake: [h, ...rest] },
       'twice in a cell': { ...good, snake: [h, neck, h, ...rest] },
       'text cell': { ...good, snake: [String(h), neck, ...rest] },
       'half cell': { ...good, snake: [h + 0.5, neck, ...rest] },
@@ -437,10 +338,7 @@ describe('a save', () => {
       'bonus for ever': { ...good, bonus: { ...good.bonus, left: 1e9 } },
       'bonus gone': { ...good, bonus: { ...good.bonus, left: 0 } },
       'bonus is a number': { ...good, bonus: 5 },
-      'more caught than came': {
-        ...good,
-        caught: 1 + Math.floor((good.snake.length - START) / BONUS_EVERY),
-      },
+      'more caught than came': { ...good, caught: 1 + Math.floor((good.snake.length - START) / BONUS_EVERY) },
       'less than none caught': { ...good, caught: -1 },
       'caught as text': { ...good, caught: '1' },
       'no seed': { ...good, seed: undefined },
@@ -448,19 +346,12 @@ describe('a save', () => {
       'unknown speed': { ...good, speed: 'warp' },
       'unknown edges': { ...good, edges: 'toString' },
     };
-    for (const [what, game] of Object.entries(bad))
-      assert.deepEqual(
-        readSave({ speed: 'fast', edges: 'open', game }),
-        { speed: 'fast', edges: 'open', game: undefined },
-        what,
-      );
+    for (const [what, game] of Object.entries(bad)) assert.deepEqual(readSave({ speed: 'fast', edges: 'open', game }), { speed: 'fast', edges: 'open', game: undefined }, what);
     assert.ok(readSave({ game: good }).game, 'the untouched one is fine');
   });
 
   it('takes nothing over that is not part of a game', () => {
-    const game = readSave(
-      json({ game: { ...running(), state: 'won', turns: [9, 'x'], extra: 1 } }),
-    ).game!;
+    const game = readSave(json({ game: { ...running(), state: 'won', turns: [9, 'x'], extra: 1 } })).game!;
     assert.equal(game.state, 'playing');
     assert.deepEqual(game.turns, []);
     assert.ok(!('extra' in game));
@@ -469,15 +360,10 @@ describe('a save', () => {
 
 describe('the drawing', () => {
   /** the points of a line, in cells: where it starts, its corners, where it ends */
-  const points = (d: string) =>
-    d
-      .slice(1)
-      .split(/[LQ]/)
-      .map((p) => p.trim().split(/[ ,]+/).map(Number));
+  const points = (d: string) => d.slice(1).split(/[LQ]/).map((p) => p.trim().split(/[ ,]+/).map(Number));
   const first = (d: string) => points(d)[0];
   const last = (d: string) => points(d).at(-1)!.slice(-2);
-  const near = (a: number[], b: number[], what?: string) =>
-    a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 0.002, `${what ?? ''} ${a} is not ${b}`));
+  const near = (a: number[], b: number[], what?: string) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 0.002, `${what ?? ''} ${a} is not ${b}`));
 
   it('slides from cell to cell, head and tail alike', () => {
     const g = set({ snake: [at(5, 5), at(4, 5), at(3, 5), at(2, 5)] });
@@ -507,8 +393,7 @@ describe('the drawing', () => {
 
   it('never jumps: a step ends where the next one starts', () => {
     // the first line is all outside once the tail is through an open edge
-    const tail = (s: Shape) =>
-      s.lines.map((l) => first(l.d)).find((p) => p.every((v) => v > 0 && v < SIZE))!;
+    const tail = (s: Shape) => s.lines.map((l) => first(l.d)).find((p) => p.every((v) => v > 0 && v < SIZE))!;
     for (const edges of ['walls', 'open'] as const)
       for (let seed = 0; seed < 40; seed++) {
         let g = newGame('normal', edges, seed);
@@ -517,25 +402,14 @@ describe('the drawing', () => {
           const before = trace(g, gone, 1);
           const old = g;
           // eats all the time, so the snake gets long, and turns without a pattern
-          g = step(
-            turn(
-              { ...g, food: next(g.snake[0], g.dir, edges) },
-              ((seed * 3 + i * i) % 4) as Game['dir'],
-            ),
-          );
+          g = step(turn({ ...g, food: next(g.snake[0], g.dir, edges) }, ((seed * 3 + i * i) % 4) as Game['dir']));
           if (g.state !== 'playing') break;
           gone = g.snake.length > old.snake.length ? undefined : old.snake.at(-1);
           const after = trace(g, gone, 0);
           near(last(before.lines.at(-1)!.d), after.heads.at(-1)!, 'head');
           near(tail(before), tail(after), 'tail');
-          assert.ok(
-            Math.abs(before.length - after.length) < 1e-6,
-            `${before.length} ${after.length}`,
-          );
-          for (const t of [0.2, 0.6])
-            assert.ok(
-              trace(g, gone, t).lines.every((l) => !/NaN|undefined/.test(l.d) && l.start > -1e-9),
-            );
+          assert.ok(Math.abs(before.length - after.length) < 1e-6, `${before.length} ${after.length}`);
+          for (const t of [0.2, 0.6]) assert.ok(trace(g, gone, t).lines.every((l) => !/NaN|undefined/.test(l.d) && l.start > -1e-9));
         }
       }
   });
@@ -545,10 +419,6 @@ describe('the drawing', () => {
     const g = set({ snake: [at(1, 3), at(0, 3), at(15, 3), at(14, 3), at(13, 3)] }, 'open');
     const { lines, length } = trace(g, undefined, 1);
     assert.equal(length, 4);
-    assert.deepEqual(
-      lines.map((l) => l.start),
-      [0, 2],
-      'the second one starts at the last cell before the edge',
-    );
+    assert.deepEqual(lines.map((l) => l.start), [0, 2], 'the second one starts at the last cell before the edge');
   });
 });

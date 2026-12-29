@@ -82,8 +82,7 @@ function startOfDay(t: number | Date) {
 }
 
 /** Not a line about a new device, and not what is left of a message that was deleted or has expired. */
-export const isMessage = (m: { status: string }) =>
-  !['device', 'deleted', 'expired'].includes(m.status);
+export const isMessage = (m: { status: string }) => !['device', 'deleted', 'expired'].includes(m.status);
 
 /** One line of a conversation for the list. Unreadable messages say so; markup noise is flattened. */
 export function snippet(m: { text: string; status: string; outgoing: boolean }, max = 80): string {

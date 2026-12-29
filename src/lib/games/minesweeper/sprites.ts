@@ -13,16 +13,7 @@ const DIGITS = [
   ['.xxxx.', 'xx..xx', 'xx..xx', '.xxxx.', 'xx..xx', 'xx..xx', '.xxxx.'],
 ];
 /** 1 to 8, each at least 4.5:1 on the open ground */
-const INKS = [
-  '#8fb8ff',
-  '#86c9a6',
-  '#ea929b',
-  '#c3a6f2',
-  '#e0a878',
-  '#7fd0d6',
-  '#e2e6ee',
-  '#9ca8be',
-];
+const INKS = ['#8fb8ff', '#86c9a6', '#ea929b', '#c3a6f2', '#e0a878', '#7fd0d6', '#e2e6ee', '#9ca8be'];
 
 // what sleeps under the field: a small round thing with spines and one eye
 const SLEEPER = [
@@ -38,27 +29,10 @@ const SLEEPER = [
   '.k..kkk..k.',
   '.....k.....',
 ];
-const AWAKE = [
-  ...SLEEPER.slice(0, 5),
-  'kkbeeeeebkk',
-  '.kbewpwebk.',
-  '..beeeeeb..',
-  ...SLEEPER.slice(8),
-];
+const AWAKE = [...SLEEPER.slice(0, 5), 'kkbeeeeebkk', '.kbewpwebk.', '..beeeeeb..', ...SLEEPER.slice(8)];
 const BODY = { k: '#5b6a8a', b: '#3d4a68', c: '#7587aa' };
 
-const PENNANT = [
-  '..p.......',
-  '..prr.....',
-  '..prrrr...',
-  '..prrrrrr.',
-  '..prrrrr..',
-  '..prrr....',
-  '..p.......',
-  '..p.......',
-  '.ppp......',
-  'ppppp.....',
-];
+const PENNANT = ['..p.......', '..prr.....', '..prrrr...', '..prrrrrr.', '..prrrrr..', '..prrr....', '..p.......', '..p.......', '.ppp......', 'ppppp.....'];
 const QUESTION = ['.xxxx.', 'xx..xx', '....xx', '...xx.', '..xx..', '......', '..xx..'];
 
 const art = {
@@ -70,6 +44,4 @@ const art = {
 };
 
 /** All of them as CSS variables, for an inline style. */
-export const artStyle = Object.entries(art)
-  .map(([name, url]) => `${name}:${url}`)
-  .join(';');
+export const artStyle = Object.entries(art).map(([name, url]) => `${name}:${url}`).join(';');

@@ -1,6 +1,5 @@
 /** What the server says when it has nothing to explain: the name of the status. */
-const BARE =
-  /^(Bad Request|Unauthorized|Forbidden|Not Found|Too Many Requests|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)$/;
+const BARE = /^(Bad Request|Unauthorized|Forbidden|Not Found|Too Many Requests|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)$/;
 
 /** Why the server refused, for people: in its own words, unless they are only the name of the status. */
 export function refusal(status: number, said?: unknown): string {

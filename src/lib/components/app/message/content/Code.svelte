@@ -29,9 +29,7 @@
   });
 </script>
 
-<pre bind:this={box}><code
-    >{#if html}{@html html}{:else}{code}{/if}</code
-  ></pre>
+<pre bind:this={box}><code>{#if html}{@html html}{:else}{code}{/if}</code></pre>
 
 <style>
   pre {

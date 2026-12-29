@@ -34,19 +34,12 @@ afterEach(async () => {
   const errors = world.tabs.flatMap((t) => t.errors);
   await world.close();
   assert.deepEqual(errors, []);
-  assert.deepEqual(
-    [...world.broken, ...contract.splice(0)],
-    [],
-    'the fake server follows docs/openapi.yaml',
-  );
+  assert.deepEqual([...world.broken, ...contract.splice(0)], [], 'the fake server follows docs/openapi.yaml');
 });
 
 const until = async (fn: () => boolean | Promise<boolean>, ms = 6000) => {
   const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await fn()) return;
-    await new Promise((r) => setTimeout(r, 50));
-  }
+  while (Date.now() < end) { if (await fn()) return; await new Promise((r) => setTimeout(r, 50)); }
   assert.fail('condition not met in time');
 };
 /** The answers from there wait until the returned function is called. */
@@ -62,8 +55,7 @@ async function hold(page: Page, where: RegExp): Promise<() => void> {
 /** the same view in both themes, and on a phone */
 async function shot(page: Page, name: string, o: { phone?: boolean; drawer?: string } = {}) {
   if (!SHOTS) return;
-  const theme = (light: boolean) =>
-    page.evaluate(`document.body.classList.toggle('light', ${light})`);
+  const theme = (light: boolean) => page.evaluate(`document.body.classList.toggle('light', ${light})`);
   await page.waitForTimeout(350);
   const was = await page.evaluate(`document.body.classList.contains('light')`);
   for (const light of [false, true]) {
@@ -88,31 +80,19 @@ const pick = async (page: Page, server: string, item: string) => {
   await page.locator('.panel-head .title').click();
   await page.getByRole('menu', { name: server }).getByRole('menuitem', { name: item }).click();
 };
-const from = (id: 'u5' | 'u6' | 'u7', m: string, minsAgo: number, content: string, more = {}) =>
-  ({ ...message(m, 'u2', minsAgo, content), author: (world.people as any)[id], ...more }) as any;
+const from = (id: 'u5' | 'u6' | 'u7', m: string, minsAgo: number, content: string, more = {}) => ({ ...message(m, 'u2', minsAgo, content), author: (world.people as any)[id], ...more }) as any;
 /** noro in Delta HQ, which other servers may join */
-const open = async (path = '/channels/g1/c1', as: 'u1' | 'u2' = 'u1') =>
-  (await world.open(browser, as, path)).page;
+const open = async (path = '/channels/g1/c1', as: 'u1' | 'u2' = 'u1') => (await world.open(browser, as, path)).page;
 /** whether all of an element can be seen inside another one */
 const inside = (page: Page, el: string, box: string) =>
-  page.evaluate(
-    `(() => { const a = document.querySelector(${JSON.stringify(el)}).getBoundingClientRect(), b = document.querySelector(${JSON.stringify(box)}).getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1 && a.width > 8; })()`,
-  );
+  page.evaluate(`(() => { const a = document.querySelector(${JSON.stringify(el)}).getBoundingClientRect(), b = document.querySelector(${JSON.stringify(box)}).getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1 && a.width > 8; })()`);
 
 describe('people from other servers', () => {
   it('are shown with their server, however long their name is, and mentions of them are marked', async () => {
     world.log = [
       ...messages.slice(0, 2),
       from('u5', 'm11', 20, 'hello from the other side'),
-      {
-        ...message(
-          'm12',
-          'u1',
-          15,
-          'hi @noro@b.example, not @noro@b.example.org or `@noro@b.example`',
-        ),
-        mentions: { u5: 'noro@b.example' },
-      } as any,
+      { ...message('m12', 'u1', 15, 'hi @noro@b.example, not @noro@b.example.org or `@noro@b.example`'), mentions: { u5: 'noro@b.example' } } as any,
       from('u6', 'm13', 10, 'my name is longer than the page'),
     ];
     const page = await open();
@@ -135,11 +115,7 @@ describe('people from other servers', () => {
     await shot(page, 'names', { drawer: 'Show members' });
     await page.locator('#m13 .name').click();
     await page.getByText(`From the Delta server ${EVIL}`).waitFor();
-    assert.equal(
-      await page.getByRole('menuitem', { name: 'Delete user (staff)' }).count(),
-      0,
-      'that account is not ours to delete',
-    );
+    assert.equal(await page.getByRole('menuitem', { name: 'Delete user (staff)' }).count(), 0, 'that account is not ours to delete');
     await shot(page, 'profile', { phone: false });
   });
 
@@ -147,14 +123,8 @@ describe('people from other servers', () => {
     world.log = [...messages.slice(0, 2), from('u7', 'm11', 20, 'I say so', { unverified: true })];
     const { page, sock } = await world.open(browser, 'u1', '/channels/g1/c1');
     const note = page.locator('#m11 .unproven');
-    assert.match(
-      await note.innerText(),
-      /Not confirmed: chat\.b\.example has not proven yet that this is from kim@chat\.b\.example\./,
-    );
-    assert.match(
-      (await page.locator('#m11 .more').getAttribute('aria-label'))!,
-      /^kim@chat\.b\.example \(not confirmed\): I say so/,
-    );
+    assert.match(await note.innerText(), /Not confirmed: chat\.b\.example has not proven yet that this is from kim@chat\.b\.example\./);
+    assert.match((await page.locator('#m11 .more').getAttribute('aria-label'))!, /^kim@chat\.b\.example \(not confirmed\): I say so/);
     await shot(page, 'unproven');
     sock.conns.at(-1)!.send(frame(4, from('u7', 'm11', 20, 'I say so')));
     await until(async () => (await note.count()) === 0);
@@ -172,30 +142,17 @@ describe('servers from elsewhere', () => {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.locator('.panel-head .title').click();
     await shot(page, 'marks');
-    if (!(await page.getByRole('menuitem', { name: 'Copy server address' }).count()))
-      await page.locator('.panel-head .title').click();
+    if (!(await page.getByRole('menuitem', { name: 'Copy server address' }).count())) await page.locator('.panel-head .title').click();
     await page.getByRole('menuitem', { name: 'Copy server address' }).click();
     assert.equal(await page.evaluate('navigator.clipboard.readText()'), 'g123@b.example');
     await page.getByRole('menuitem', { name: 'Copy invite link' }).click();
-    assert.equal(
-      await page.evaluate('navigator.clipboard.readText()'),
-      `${API}/join/g123@b.example`,
-    );
+    assert.equal(await page.evaluate('navigator.clipboard.readText()'), `${API}/join/g123@b.example`);
   });
 
   it('can not hide where they are with a long name or domain', async () => {
-    Object.assign(world.mirror(), {
-      name: 'Delta HQ '.repeat(11),
-      domain: EVIL,
-      address: `g123@${EVIL}`,
-    });
+    Object.assign(world.mirror(), { name: 'Delta HQ '.repeat(11), domain: EVIL, address: `g123@${EVIL}` });
     const page = await open('/channels/g8/c81');
-    const box = await page
-      .locator('.panel-head .domain')
-      .evaluate(
-        (el) =>
-          el.querySelector('bdi')!.getBoundingClientRect().right - el.getBoundingClientRect().right,
-      );
+    const box = await page.locator('.panel-head .domain').evaluate((el) => el.querySelector('bdi')!.getBoundingClientRect().right - el.getBoundingClientRect().right);
     assert.ok(box <= 1, `the end of the domain is in sight: ${box}`);
     await shot(page, 'long', { drawer: 'Show channels' });
     await goClient(page, `/join/g9@${EVIL}`);
@@ -211,11 +168,7 @@ describe('servers from elsewhere', () => {
     const card = page.locator('.invite');
     await card.waitFor();
     assert.match(await card.innerText(), /^NO\s+Night owls\s+12 members\s+On b\.example\s+Join$/);
-    assert.equal(
-      world.servers.some((s) => s.id === 'g8'),
-      false,
-      'nobody joined yet',
-    );
+    assert.equal(world.servers.some((s) => s.id === 'g8'), false, 'nobody joined yet');
     await shot(page, 'join');
     // a link to a channel there leads to the same one, a link to one of ours stays here
     await page.getByLabel('Join a server').fill('https://b.example/channels/g123/c9/m1');
@@ -229,10 +182,7 @@ describe('servers from elsewhere', () => {
     assert.equal(world.asked.length, 2);
     await page.getByLabel('Join a server').fill('hello');
     await page.keyboard.press('Enter');
-    await dialog(page)
-      .getByRole('alert')
-      .getByText('That is not the address of a server.')
-      .waitFor();
+    await dialog(page).getByRole('alert').getByText('That is not the address of a server.').waitFor();
     await page.getByLabel('Join a server').fill('G123@B.example ');
     await page.keyboard.press('Enter');
     await card.getByRole('button', { name: 'Join' }).click();
@@ -246,18 +196,11 @@ describe('servers from elsewhere', () => {
     await page.getByRole('heading', { name: 'You are invited to a server' }).waitFor();
     await page.getByText('It is on b.example.').waitFor();
     await page.waitForTimeout(300);
-    assert.deepEqual(
-      world.asked,
-      [],
-      'any website can open this: the other server must not hear of it',
-    );
+    assert.deepEqual(world.asked, [], 'any website can open this: the other server must not hear of it');
     await shot(page, 'link-first');
     await page.getByRole('button', { name: 'Show the server' }).click();
     await page.locator('.invite').waitFor();
-    assert.equal(
-      world.servers.some((s) => s.id === 'g8'),
-      false,
-    );
+    assert.equal(world.servers.some((s) => s.id === 'g8'), false);
     await shot(page, 'link');
     await page.locator('.invite').getByRole('button', { name: 'Join' }).click();
     await page.waitForURL('**/channels/g8/c81');
@@ -307,11 +250,7 @@ describe('servers from elsewhere', () => {
   });
 
   it('say why when they can not be reached', async () => {
-    world.down = {
-      status: 503,
-      code: 'unavailable',
-      message: "b.example can't be reached right now.",
-    };
+    world.down = { status: 503, code: 'unavailable', message: "b.example can't be reached right now." };
     const page = await open();
     await goClient(page, '/join/g123@b.example');
     await page.getByRole('button', { name: 'Show the server' }).click();
@@ -327,14 +266,7 @@ describe('servers from elsewhere', () => {
     await page.waitForURL('**/channels/g8/c81');
     await page.route(`${API}/v1/channels/g8/c81/messages`, (r) =>
       r.request().method() === 'POST'
-        ? r.fulfill({
-            status: 503,
-            json: { code: 'unavailable', message: "b.example can't be reached right now." },
-            headers: {
-              'access-control-allow-origin': BASE,
-              'access-control-allow-credentials': 'true',
-            },
-          })
+        ? r.fulfill({ status: 503, json: { code: 'unavailable', message: "b.example can't be reached right now." }, headers: { 'access-control-allow-origin': BASE, 'access-control-allow-credentials': 'true' } })
         : r.fallback(),
     );
     await page.locator('#composer-input').click();
@@ -347,27 +279,17 @@ describe('servers from elsewhere', () => {
 
 describe('a channel of another server', () => {
   it('does not say in the next one why its earlier messages did not come', async () => {
-    const many = (c: string) =>
-      Array.from({ length: 180 }, (_, i) => message(`${c}m${i}`, 'u2', 400 - i, `line ${i}`, c));
+    const many = (c: string) => Array.from({ length: 180 }, (_, i) => message(`${c}m${i}`, 'u2', 400 - i, `line ${i}`, c));
     world.log = many('c1') as any;
     const page = await open();
     logs.set.c2 = many('c2') as any;
     let answer = () => {};
-    const headers = {
-      'access-control-allow-origin': BASE,
-      'access-control-allow-credentials': 'true',
-    };
+    const headers = { 'access-control-allow-origin': BASE, 'access-control-allow-credentials': 'true' };
     await page.route(/\/channels\/g1\/c1\/messages\?.*before=/, async (r) => {
       await new Promise<void>((done) => (answer = done));
-      await r.fulfill({
-        status: 503,
-        json: { code: 'unavailable', message: "b.example can't be reached right now." },
-        headers,
-      });
+      await r.fulfill({ status: 503, json: { code: 'unavailable', message: "b.example can't be reached right now." }, headers });
     });
-    await page.route(/\/channels\/g1\/c2\/messages\?.*before=/, (r) =>
-      r.fulfill({ status: 500, json: { message: 'Internal Server Error' }, headers }),
-    );
+    await page.route(/\/channels\/g1\/c2\/messages\?.*before=/, (r) => r.fulfill({ status: 500, json: { message: 'Internal Server Error' }, headers }));
     const up = () => page.locator('section.log').evaluate((el) => el.scrollTo(0, 0));
     const asked = page.waitForRequest(/c1\/messages\?.*before=/);
     await up();
@@ -388,14 +310,10 @@ describe('the owner', () => {
   it('opens the server to others and closes it', async () => {
     const page = await open();
     await pick(page, 'Delta HQ', 'Edit server');
-    const box = dialog(page).getByRole('checkbox', {
-      name: 'Let people from other Delta servers join',
-    });
+    const box = dialog(page).getByRole('checkbox', { name: 'Let people from other Delta servers join' });
     assert.equal(await box.isChecked(), true);
     await box.uncheck();
-    await dialog(page)
-      .getByText('People who are in it already stay until you remove or block them.')
-      .waitFor();
+    await dialog(page).getByText('People who are in it already stay until you remove or block them.').waitFor();
     await shot(page, 'edit');
     await dialog(page).getByRole('button', { name: 'Save' }).click();
     await until(async () => (await dialog(page).count()) === 0);
@@ -412,9 +330,7 @@ describe('the owner', () => {
     await row('noro@b.example').click();
     await page.getByRole('menuitem', { name: 'Block from server' }).click();
     await shot(page, 'block');
-    await dialog(page)
-      .getByRole('radio', { name: /^Everyone from b\.example/ })
-      .check();
+    await dialog(page).getByRole('radio', { name: /^Everyone from b\.example/ }).check();
     await dialog(page).getByRole('button', { name: 'Block' }).click();
     await until(async () => (await dialog(page).count()) === 0);
     assert.deepEqual(world.domains, ['b.example']);
@@ -443,15 +359,8 @@ describe('the owner', () => {
     await list.getByRole('alert').getByText('That is not the domain of a Delta server.').waitFor();
     await list.getByRole('button', { name: 'Unblock b.example' }).click();
     await until(() => world.domains.join() === 'spam.example');
-    await list
-      .getByRole('status')
-      .getByText('People from b.example can join again')
-      .waitFor({ state: 'attached' });
-    assert.equal(
-      await page.evaluate('document.activeElement.getAttribute("aria-label")'),
-      'Unblock spam.example',
-      'the focus goes on from there',
-    );
+    await list.getByRole('status').getByText('People from b.example can join again').waitFor({ state: 'attached' });
+    assert.equal(await page.evaluate('document.activeElement.getAttribute("aria-label")'), 'Unblock spam.example', 'the focus goes on from there');
     // the next one can be typed before the server has answered
     const answer = await hold(page, /\/blocks\/(@|%40)slow\.example$/);
     await block('slow.example', 'slow.example');
@@ -467,34 +376,22 @@ describe('staff', () => {
     const page = await open();
     await goClient(page, '/settings');
     await page.getByRole('link', { name: 'Other Delta servers' }).click();
-    await page.getByText("Other Delta servers can't reach it.").waitFor();
-    assert.ok(
-      (await page.locator('main').innerText()).includes('Calls itself “Delta Support”'),
-      'without what turns text around',
-    );
+    await page.getByText('Other Delta servers can\'t reach it.').waitFor();
+    assert.ok((await page.locator('main').innerText()).includes('Calls itself “Delta Support”'), 'without what turns text around');
     await shot(page, 'staff');
     await page.getByLabel('Domain').fill('friend.example');
     await page.getByLabel('Note for other staff').fill('old friends');
     await page.getByRole('button', { name: 'Allow', exact: true }).click();
     await until(() => world.decided.length === 1);
-    assert.deepEqual(world.decided[0], {
-      domain: 'friend.example',
-      status: 'allowed',
-      note: 'old friends',
-    });
+    assert.deepEqual(world.decided[0], { domain: 'friend.example', status: 'allowed', note: 'old friends' });
     await page.getByRole('button', { name: 'Block b.example' }).click();
     assert.equal(world.decided.length, 1, 'it asks first');
-    await dialog(page)
-      .getByText('Everyone from b.example is removed from the servers here')
-      .waitFor();
+    await dialog(page).getByText('Everyone from b.example is removed from the servers here').waitFor();
     await shot(page, 'staff-block', { phone: false });
     await dialog(page).getByRole('button', { name: 'Block b.example' }).click();
     await until(() => world.decided.at(-1).status === 'blocked');
     await page.getByRole('button', { name: 'Undo the decision about spam.example' }).click();
-    await until(
-      () =>
-        world.decided.at(-1).domain === 'spam.example' && world.decided.at(-1).status === 'default',
-    );
+    await until(() => world.decided.at(-1).domain === 'spam.example' && world.decided.at(-1).status === 'default');
     // the next one can be typed before the server has answered
     const answer = await hold(page, /\/servers\/slow\.example$/);
     await page.getByLabel('Domain').fill('slow.example');
@@ -520,54 +417,27 @@ describe('staff', () => {
 describe('direct messages with somebody from another server', () => {
   it('name both servers, say when theirs is away, and send the same message again', async () => {
     // the stand-in for the encryption of the app, as in dm.e2e.mts
-    const FAKE = eval(
-      readFileSync(new URL('dm.e2e.mts', import.meta.url), 'utf8').match(
-        /const FAKE = (`[\s\S]*?`);/,
-      )![1],
-    );
+    const FAKE = eval(readFileSync(new URL('dm.e2e.mts', import.meta.url), 'utf8').match(/const FAKE = (`[\s\S]*?`);/)![1]);
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     dmLog.sends.length = 0;
     await mockServer(ctx, page, { dm: true });
-    const cors = {
-      'access-control-allow-origin': BASE,
-      'access-control-allow-credentials': 'true',
-    };
-    await ctx.route(`${API}/v1/users/u2`, (r) =>
-      r.request().method() === 'GET'
-        ? r.fulfill({
-            json: {
-              ...U.u2,
-              username: 'mira@b.example',
-              handle: 'mira@b.example',
-              domain: 'b.example',
-            },
-            headers: cors,
-          })
-        : r.fallback(),
-    );
+    const cors = { 'access-control-allow-origin': BASE, 'access-control-allow-credentials': 'true' };
+    await ctx.route(`${API}/v1/users/u2`, (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { ...U.u2, username: 'mira@b.example', handle: 'mira@b.example', domain: 'b.example' }, headers: cors }) : r.fallback()));
     const refused: string[] = [];
     await ctx.route(`${API}/v1/direct/dm1/messages`, (r) => {
       if (r.request().method() !== 'POST' || refused.length) return r.fallback();
       refused.push(r.request().postDataJSON().commitment);
-      return r.fulfill({
-        status: 503,
-        json: { code: 'unavailable', message: "b.example can't be reached right now." },
-        headers: cors,
-      });
+      return r.fulfill({ status: 503, json: { code: 'unavailable', message: "b.example can't be reached right now." }, headers: cors });
     });
-    await ctx.addInitScript(
-      `localStorage.setItem('theme','dark');localStorage.setItem('server','${API}');` + FAKE,
-    );
+    await ctx.addInitScript(`localStorage.setItem('theme','dark');localStorage.setItem('server','${API}');` + FAKE);
     await signIn(page, BASE);
     await page.waitForFunction(() => localStorage.getItem('dm-device:u1'));
     await page.goto(BASE + '/dm/dm1?with=u2');
     await page.waitForSelector('textarea:not([disabled])');
-    await page
-      .getByText('Your server and b.example both see that you write to each other')
-      .waitFor();
+    await page.getByText('Your server and b.example both see that you write to each other').waitFor();
     assert.equal(await page.locator('.topbar h1 .sr-only').textContent(), 'mira@b.example');
     assert.equal(await page.locator('.topbar h1 small').count(), 0, 'not the same name twice');
     assert.equal(await page.locator('a.conv .remote').count(), 1);
@@ -577,11 +447,7 @@ describe('direct messages with somebody from another server', () => {
     await shot(page, 'dm');
     await page.getByRole('button', { name: /^Retry sending/ }).click();
     await until(() => dmLog.sends.length === 1);
-    assert.deepEqual(
-      dmLog.sends.map((s) => s.body.commitment),
-      refused,
-      'their server knows it by that, and stores it once',
-    );
+    assert.deepEqual(dmLog.sends.map((s) => s.body.commitment), refused, 'their server knows it by that, and stores it once');
     assert.deepEqual(errors, []);
     await ctx.close();
   });
@@ -608,16 +474,10 @@ describe('without federation', () => {
     assert.equal(await page.getByLabel('Join a server').getAttribute('placeholder'), 'g123');
     await page.getByLabel('Join a server').fill('g123@b.example');
     await page.getByRole('button', { name: 'Join' }).click();
-    await page
-      .getByRole('alert')
-      .getByText("This server doesn't connect to other servers.")
-      .waitFor();
+    await page.getByRole('alert').getByText("This server doesn't connect to other servers.").waitFor();
     await page.keyboard.press('Escape');
     await goClient(page, '/join/g123@b.example');
-    await page
-      .getByRole('alert')
-      .getByText('Your Delta server is not connected to others')
-      .waitFor();
+    await page.getByRole('alert').getByText('Your Delta server is not connected to others').waitFor();
     assert.deepEqual(world.asked, []);
     await goClient(page, '/settings');
     await page.getByRole('heading', { name: 'Layout' }).waitFor();

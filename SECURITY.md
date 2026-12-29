@@ -6,11 +6,11 @@ The server issues a short-lived **access token** (a JWT, 10 minutes by default) 
 token** (`docs/AUTH_CLIENTS.md` is the contract). The client never writes either to `localStorage`, `sessionStorage`,
 IndexedDB or a URL.
 
-| Build                                       | Session mode | Refresh token                                             | Access token |
-| ------------------------------------------- | ------------ | --------------------------------------------------------- | ------------ |
-| Tauri app, any server                       | `token`      | OS keyring, read and written **only by Rust** (`auth.rs`) | memory       |
-| Web, server on the same site as the page    | `cookie`     | `HttpOnly` cookie; scripts cannot read it                 | memory       |
-| Web, server on another site (server picker) | `token`      | memory only: signing in lasts until the page is reloaded  | memory       |
+| Build                                        | Session mode | Refresh token                                              | Access token |
+| -------------------------------------------- | ------------ | ---------------------------------------------------------- | ------------ |
+| Tauri app, any server                        | `token`      | OS keyring, read and written **only by Rust** (`auth.rs`)  | memory       |
+| Web, server on the same site as the page     | `cookie`     | `HttpOnly` cookie; scripts cannot read it                  | memory       |
+| Web, server on another site (server picker)  | `token`      | memory only: signing in lasts until the page is reloaded   | memory       |
 
 - One refresh at a time, 30 s before expiry (measured from `expiresIn`, not from the clock inside the token). A `401`
   refreshes once and replays once. A refresh the server refuses (`401`) ends the session; `403` is a configuration error and is
@@ -112,39 +112,39 @@ that got into it can pick one.
 
 **In the Tauri app** the list is kept by Rust (`src-tauri/src/servers.rs`, stored in `servers.json` in the app's config folder).
 
-- _Only the person can add one._ Rust asks in a dialog of the system, which the page can't press, and nothing is sent to an address
+- *Only the person can add one.* Rust asks in a dialog of the system, which the page can't press, and nothing is sent to an address
   before the answer: a host name that a script made up could already carry something out. When a domain says that its API is on
   a host of another domain, that is a second question, and a redirect to one isn't followed. Enter, space and Escape mean no
   there, as a script can open it while somebody types a message, and a yes within the first second is asked again. There is one
   question at a time, and each no makes the pause before the next one longer (2 s up to 5 minutes).
-- _A server can't hold on to the app._ When it is gone, fails, never answers or sends something that can't be shown, the error page
+- *A server can't hold on to the app.* When it is gone, fails, never answers or sends something that can't be shown, the error page
   has the choice of servers too. Its name can't turn or hide the host that stands next to it, and one that looks like an address
   isn't used at all.
-- _What a server sends is not believed._ `src/lib/api/shape.ts` checks everything that the chat draws: an entry without an id, a date or
+- *What a server sends is not believed.* `src/lib/api/shape.ts` checks everything that the chat draws: an entry without an id, a date or
   the right types is left out or gets a plain stand-in, and answers end after 16 MiB. A page that still breaks shows an error with a way on.
-- _One gate for all the page does._ Rust writes the list into the `connect-src` of every page it serves, at the moment it serves it:
+- *One gate for all the page does.* Rust writes the list into the `connect-src` of every page it serves, at the moment it serves it:
   the start page, the page for unknown addresses and the message overlay. That covers requests, sockets, beacons and the workers a
   page makes, and redirects too, as a browser checks each step. A page without a policy to write into isn't shown, only a line of text.
-- _A policy on every other file._ A worker doesn't get the policy of its page but that of the file it was made from. Without one, a
+- *A policy on every other file.* A worker doesn't get the policy of its page but that of the file it was made from. Without one, a
   worker from a file of the app could reach any host. So all files carry one as a header, which doesn't even allow the servers.
-- _An open page keeps its policy._ After adding a server the app opens a new page. After removing one, Rust opens every window
+- *An open page keeps its policy.* After adding a server the app opens a new page. After removing one, Rust opens every window
   again itself.
-- _Commands take the list, not the page's word._ Sign-in, sign-up, refresh and sign-out refuse a server that isn't on it. No plugin
+- *Commands take the list, not the page's word.* Sign-in, sign-up, refresh and sign-out refuse a server that isn't on it. No plugin
   that makes requests is open to the page. The app looks for updates and installs them with two commands that take no options.
-- _No command takes a path._ On Windows a path can name another computer (`\\host\share`). Windows then connects to it and offers it the
+- *No command takes a path.* On Windows a path can name another computer (`\\host\share`). Windows then connects to it and offers it the
   person's login, without a question. `opener:default` has such a command ("show this file in its folder"), and so does
   `core:default` as soon as Tauri can read image files. So the page gets neither set, only the parts it uses.
-- _WebRTC is taken out_ of every frame before the page starts: it reaches any host, and there is no policy for it.
-- _Addresses are `https`_, or `http` to this machine, with a plain host name. A URL can hold characters that mean something
+- *WebRTC is taken out* of every frame before the page starts: it reaches any host, and there is no policy for it.
+- *Addresses are `https`*, or `http` to this machine, with a plain host name. A URL can hold characters that mean something
   in a policy (`*`, `;`). A name on the list that suddenly leads to another machine gets nothing, as the certificate doesn't fit.
 
 Why not the ways that Tauri offers:
 
-|                                                |                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| | |
+| --- | --- |
 | HTTP plugin and a capability added at run time | Doesn't hold the list. The plugin's `fetch` takes a `proxy` from the page that nobody checks, and follows redirects without looking at the scope. The updater plugin's `check` takes a `proxy` and headers as well. A capability can't be taken back while the app runs, and before Tauri 2.12 one that was added leaked its scope into others. |
-| All requests through a command of our own      | Would hold the list, but the sockets, workers and images of the page still need the policy, so there would be two gates instead of one.                                                                                                                                                                                                         |
-| `connect-src https:` and no list               | Any script in the page could send anything anywhere.                                                                                                                                                                                                                                                                                            |
+| All requests through a command of our own | Would hold the list, but the sockets, workers and images of the page still need the policy, so there would be two gates instead of one. |
+| `connect-src https:` and no list | Any script in the page could send anything anywhere. |
 
 **What this does not stop.** A server that floods the socket with messages can keep the app busy while it is the chosen one.
 
@@ -162,14 +162,14 @@ Linux) doesn't know that header, but keeps such cookies out by itself.
 **Several servers in one app.** Two servers can give the same id to different people, channels and guilds, so nothing is shared
 between them:
 
-| What                                                                                           | Kept apart by                                                                              |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Refresh tokens (keyring)                                                                       | server origin and user id                                                                  |
-| Encrypted messages (`signal/` in the app's data folder) and the key that seals them (keyring)  | server origin and user id. Stores from before belong to Delta's own server                 |
-| Unread counts, last channel, device id, the hint that a cookie session exists (`localStorage`) | server origin in the key                                                                   |
-| Everything in memory: drafts, messages, unsent messages, previews, access tokens               | a page belongs to one server from start to end; changing it opens a new page               |
-| Theme, colours, recent emoji, the image classifier                                             | not kept apart, on purpose: they are about this device, and no server gets to see them     |
-| Saves and best scores of the games                                                             | not kept apart either. Best scores go to a server whose leaderboard the person switched on |
+| What | Kept apart by |
+| --- | --- |
+| Refresh tokens (keyring) | server origin and user id |
+| Encrypted messages (`signal/` in the app's data folder) and the key that seals them (keyring) | server origin and user id. Stores from before belong to Delta's own server |
+| Unread counts, last channel, device id, the hint that a cookie session exists (`localStorage`) | server origin in the key |
+| Everything in memory: drafts, messages, unsent messages, previews, access tokens | a page belongs to one server from start to end; changing it opens a new page |
+| Theme, colours, recent emoji, the image classifier | not kept apart, on purpose: they are about this device, and no server gets to see them |
+| Saves and best scores of the games | not kept apart either. Best scores go to a server whose leaderboard the person switched on |
 
 ## The Tauri app
 

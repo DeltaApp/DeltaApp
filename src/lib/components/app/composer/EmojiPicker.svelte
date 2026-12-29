@@ -95,15 +95,7 @@
     onpointerenter={() => (hovered = entry)}
     onfocus={() => (hovered = entry)}
   >
-    <img
-      src={emojiSrc(entry[1])}
-      alt=""
-      width="26"
-      height="26"
-      loading="lazy"
-      decoding="async"
-      draggable="false"
-    />
+    <img src={emojiSrc(entry[1])} alt="" width="26" height="26" loading="lazy" decoding="async" draggable="false" />
   </button>
 {/snippet}
 
@@ -167,11 +159,7 @@
       {/if}
       {#each sections as section, i (section.name)}
         <h3 class="label" data-group={i}>{section.name}</h3>
-        <div
-          class="tiles"
-          {@attach lazySection(i)}
-          style:min-height={seen[i] ? undefined : '320px'}
-        >
+        <div class="tiles" {@attach lazySection(i)} style:min-height={seen[i] ? undefined : '320px'}>
           {#if seen[i]}{#each section.items as entry (entry[1])}{@render cell(entry)}{/each}{/if}
         </div>
       {/each}

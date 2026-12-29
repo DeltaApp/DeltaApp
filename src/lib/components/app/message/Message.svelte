@@ -33,10 +33,10 @@
 
   // if same author and there is a time difference of 10 minutes
   const GroupUp = $derived(
-    sameRun(lastMessage && { authorId: lastMessage.author.id, createdAt: lastMessage.createdAt }, {
-      authorId: author.id,
-      createdAt,
-    }),
+    sameRun(
+      lastMessage && { authorId: lastMessage.author.id, createdAt: lastMessage.createdAt },
+      { authorId: author.id, createdAt },
+    ),
   );
   /** without an id for an account that is gone: there is nothing to do with it */
   const who = $derived(author.deleted ? { username: 'Deleted user', avatar: null } : author);
@@ -86,9 +86,7 @@
   {#if unverified}
     <p class="unproven">
       <ShieldQuestion size={14} aria-hidden="true" />
-      <span
-        >Not confirmed: {author.domain ?? 'their server'} has not proven yet that this is from {who.username}.</span
-      >
+      <span>Not confirmed: {author.domain ?? 'their server'} has not proven yet that this is from {who.username}.</span>
     </p>
   {/if}
 </MessageRow>

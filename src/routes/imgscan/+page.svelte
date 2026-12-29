@@ -36,7 +36,7 @@
       id="file"
       type="file"
       accept="image/*"
-      onclick={(e) => (e.currentTarget.value = '')}
+      onclick={(e) => (e.currentTarget.value = '') /* or choosing the same file again would do nothing */}
       onchange={(e) => {
         const file = e.currentTarget.files?.item(0);
         if (file) handleFile(file);
@@ -51,9 +51,7 @@
       <img src={preview} alt="Selected file preview" />
       <figcaption>
         {#if outcome === 'error'}
-          <p class="form-error" role="alert">
-            The image could not be checked. Choose it again to retry.
-          </p>
+          <p class="form-error" role="alert">The image could not be checked. Choose it again to retry.</p>
         {:else}
           <ScanSeal state={outcome} />
         {/if}

@@ -39,12 +39,7 @@
             <span class="line">
               <span class="snip">{last ? last.text : peer.domain ? '' : (peer.handle ?? '')}</span>
               {#if $dmOutbox[id]?.some((o) => o.state === 'failed')}
-                <TriangleAlert
-                  size={16}
-                  class="unsent"
-                  role="img"
-                  aria-label="A message was not sent"
-                />
+                <TriangleAlert size={16} class="unsent" role="img" aria-label="A message was not sent" />
               {/if}
               {#if news}
                 <b class="badge">

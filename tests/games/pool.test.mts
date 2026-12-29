@@ -370,38 +370,19 @@ test('odd cases, by what went down: at the break, on the open table, and with th
   const lucky = ruled(start, 1, [3, 12]);
   assert.deepEqual([lucky.got, lucky.frame.group, lucky.frame.turn], [null, null, 0]);
 
-  const open = frame({
-    0: HERE,
-    2: [300, 300],
-    3: THERE,
-    8: [1400, 400],
-    9: [300, 600],
-    10: [900, 700],
-  });
+  const open = frame({ 0: HERE, 2: [300, 300], 3: THERE, 8: [1400, 400], 9: [300, 600], 10: [900, 700] });
   assert.equal(ruled(open, 3, [9, 3]).got, 'stripes', 'the first of both kinds decides');
-  assert.deepEqual(
-    ruled(open, 8, [3]).fouls,
-    ['early'],
-    'the 8 first is a foul, also when it is open',
-  );
+  assert.deepEqual(ruled(open, 8, [3]).fouls, ['early'], 'the 8 first is a foul, also when it is open');
   assert.equal(ruled(open, 3, [3, 8]).end, 'early');
 
   const one = frame({ 0: HERE, 3: THERE, 8: [1400, 400], 9: [300, 600] }, { group: 'solids' });
   assert.deepEqual([ruled(one, 3, [3, 8]).end, ruled(one, 3, [3, 8]).frame.winner], ['early', 1]);
   assert.deepEqual([ruled(one, 3, [3]).frame.turn, targets(ruled(one, 3, [3]).frame)], [0, [8]]);
-  assert.deepEqual(
-    ruled(one, 9, [3]).frame.turn,
-    1,
-    'its own ball after a wrong first hit does not count',
-  );
+  assert.deepEqual(ruled(one, 9, [3]).frame.turn, 1, 'its own ball after a wrong first hit does not count');
 
   const last = frame({ 0: HERE, 8: THERE, 9: [300, 600] }, { group: 'solids' });
   const missed = ruled(last, 8, [0]);
-  assert.deepEqual(
-    [missed.end, missed.fouls],
-    [null, ['scratch']],
-    'only the 8 itself ends the game',
-  );
+  assert.deepEqual([missed.end, missed.fouls], [null, ['scratch']], 'only the 8 itself ends the game');
   assert.equal(ruled(last, 9, [8]).end, 'foul');
   assert.deepEqual([ruled(last, 8, [9]).frame.turn, ruled(last, 8, [9]).fouls], [1, []]);
   // all stripes went down with fouls before anybody had a group
@@ -447,12 +428,7 @@ test('a break that is no good and takes the cue ball down does not say that noth
   const start = rack(3, 0, false);
   const after = lay(start);
   after[0].pocket = 0;
-  const verdict = judge(
-    start,
-    after,
-    { first: 1, cushions: 0, potted: [{ id: 0, pocket: 0 }] },
-    -1,
-  );
+  const verdict = judge(start, after, { first: 1, cushions: 0, potted: [{ id: 0, pocket: 0 }] }, -1);
   assert.equal(
     tell(verdict, start, false),
     'No numbered ball went down and fewer than 4 reached a cushion, so the balls are set up again. Foul: the cue ball went down. The bot breaks now.',
@@ -460,10 +436,7 @@ test('a break that is no good and takes the cue ball down does not say that noth
 });
 
 test('where the cue points and what is left, for a screen reader', () => {
-  assert.equal(
-    pointing(3, 0, false),
-    'The cue points at the 3, which would go to the top left pocket.',
-  );
+  assert.equal(pointing(3, 0, false), 'The cue points at the 3, which would go to the top left pocket.');
   assert.equal(pointing(3, -1, false), 'The cue points at the 3.');
   assert.equal(pointing(0, 0, true), 'The cue points at the top right pocket.');
   assert.equal(pointing(0, -1, true), 'The cue points at a cushion.');

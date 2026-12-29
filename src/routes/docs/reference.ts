@@ -176,8 +176,7 @@ export function reference(source: string): Reference {
     if (type === 'object') {
       const all: Record<string, any> = {};
       const parts = (node: any): any[] => [...(node.allOf ?? []).map(deref).flatMap(parts), node];
-      for (const part of parts(s))
-        // a later part can say more about a field of an earlier one
+      for (const part of parts(s)) // a later part can say more about a field of an earlier one
         for (const [name, value] of Object.entries<any>(part.properties ?? {}))
           if (value.examples || (part.required ?? [name]).includes(name) || name in all)
             all[name] = sample(value);

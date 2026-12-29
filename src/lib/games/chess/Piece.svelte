@@ -5,12 +5,7 @@
   let { piece }: { piece: number } = $props();
 </script>
 
-<svg
-  class={sideOf(piece) ? 'black' : 'white'}
-  viewBox="0 0 16 16"
-  shape-rendering="crispEdges"
-  aria-hidden="true"
->
+<svg class={sideOf(piece) ? 'black' : 'white'} viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
   {#each spritePaths(typeOf(piece)) as { shade, d } (shade)}
     <path class={shade} {d} />
   {/each}

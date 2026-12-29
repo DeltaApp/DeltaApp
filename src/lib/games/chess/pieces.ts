@@ -173,17 +173,8 @@ export function follow(before: Figure[], { board, squares, counts }: Position): 
     .filter((square) => !taken.has(square))
     .filter(lacks((figure, piece) => figure.piece === piece))
     // a pawn that became something else, or is a pawn again
-    .filter(
-      lacks(
-        (figure, piece) =>
-          figure.piece >> 4 === piece >> 4 &&
-          (typeOf(piece) === PAWN || typeOf(figure.piece) === PAWN),
-      ),
-    )
+    .filter(lacks((figure, piece) => figure.piece >> 4 === piece >> 4 && (typeOf(piece) === PAWN || typeOf(figure.piece) === PAWN)))
     .map((square) => ({ id: next++, piece: board[square], square }));
   // in the same order as before: an element that is moved in the document would jump instead of glide
-  return [
-    ...before.flatMap((figure) => moved.get(figure.id) ?? (gone.has(figure) ? [] : [figure])),
-    ...fresh,
-  ];
+  return [...before.flatMap((figure) => moved.get(figure.id) ?? (gone.has(figure) ? [] : [figure])), ...fresh];
 }

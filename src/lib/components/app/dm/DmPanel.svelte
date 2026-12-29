@@ -38,10 +38,7 @@
     // the list shows the last message of each chat, read from what this device already decrypted
     const svc = await startDm();
     if (!svc) return;
-    await keepPeers(
-      appApi(() => null),
-      svc.peer,
-    );
+    await keepPeers(appApi(() => null), svc.peer);
     for (const c of $conversations) {
       const last = await svc.last(c.id).catch(() => undefined);
       if (last) notePreview(last);

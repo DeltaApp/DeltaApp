@@ -1,13 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { home } from '$lib/api/federation';
-  import {
-    blockDomain,
-    blockedUsers,
-    unblockDomain,
-    unblockUser,
-    type GuildResult,
-  } from '$lib/api/guilds';
+  import { blockDomain, blockedUsers, unblockDomain, unblockUser, type GuildResult } from '$lib/api/guilds';
   import type { IGuild, IUser } from '$lib/types/delta';
   import Dialog from '../Dialog.svelte';
   import UserAvatar from '../UserAvatar.svelte';
@@ -78,21 +72,13 @@
 <Dialog title="Blocked people" {onclose}>
   {#snippet children(close)}
     {#if users?.length}
-      <p>
-        They cannot join this server until you unblock them. Unblocking does not bring them back.
-      </p>
+      <p>They cannot join this server until you unblock them. Unblocking does not bring them back.</p>
       <ul>
         {#each users as user, i (user.id)}
           <li>
             <UserAvatar author={user} size={32} />
             <span class="who"><UserName {user} /></span>
-            <button
-              type="button"
-              class="plain"
-              disabled={!!busy}
-              onclick={() => unblock(user, i)}
-              aria-label={`Unblock ${user.username}`}>Unblock</button
-            >
+            <button type="button" class="plain" disabled={!!busy} onclick={() => unblock(user, i)} aria-label={`Unblock ${user.username}`}>Unblock</button>
           </li>
         {/each}
       </ul>
@@ -113,13 +99,7 @@
           {#each domains as d, i (d)}
             <li>
               <span class="who domain" title={d}><bdi dir="ltr">{d}</bdi></span>
-              <button
-                type="button"
-                class="plain"
-                disabled={!!busy}
-                onclick={() => unblockServer(d, i)}
-                aria-label={`Unblock ${d}`}>Unblock</button
-              >
+              <button type="button" class="plain" disabled={!!busy} onclick={() => unblockServer(d, i)} aria-label={`Unblock ${d}`}>Unblock</button>
             </li>
           {/each}
         </ul>
@@ -133,26 +113,14 @@
       >
         <label for="block-server">Domain of the Delta server</label>
         <div class="line">
-          <input
-            id="block-server"
-            type="text"
-            bind:value={domain}
-            required
-            maxlength="222"
-            placeholder="example.org"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-          />
+          <input id="block-server" type="text" bind:value={domain} required maxlength="222" placeholder="example.org" autocomplete="off" autocapitalize="off" spellcheck="false" />
           <button type="submit" class="go" disabled={!!busy || !domain.trim()}>Block…</button>
         </div>
       </form>
     {/if}
     {#if error}<p class="form-error" role="alert">{error}</p>{/if}
     <p class="sr-only" role="status">{said}</p>
-    <div class="acts">
-      <button bind:this={closing} type="button" class="plain" onclick={close}>Close</button>
-    </div>
+    <div class="acts"><button bind:this={closing} type="button" class="plain" onclick={close}>Close</button></div>
   {/snippet}
 </Dialog>
 
@@ -160,9 +128,8 @@
   <Dialog title={`Block everyone from ${asking}?`} onclose={() => (asking = '')}>
     {#snippet children(close)}
       <p>
-        Everyone from {asking}, and from addresses that end in .{asking}, is removed from this
-        server and cannot join until you unblock them. Unblocking does not bring them back. Their
-        messages stay.
+        Everyone from {asking}, and from addresses that end in .{asking}, is removed from this server and cannot join until you unblock
+        them. Unblocking does not bring them back. Their messages stay.
       </p>
       <div class="acts">
         <button type="button" class="plain" onclick={close}>Cancel</button>

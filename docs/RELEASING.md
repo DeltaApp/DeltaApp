@@ -40,7 +40,6 @@ still signed with the **old** key and brings the **new** one along.
    ```
 
    Store `delta-2.key` and the password somewhere safe outside of this computer, too.
-
 2. Put the content of `delta-2.key.pub` into `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`, and raise the version.
 3. **Leave the secrets as they are** and release. This version is signed with the old key, so every installed app accepts it, and
    from then on trusts only the new one.

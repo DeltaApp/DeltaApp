@@ -47,8 +47,7 @@
     <p>{text}</p>
   </div>
   <div class="acts">
-    <button type="button" class="btn-primary" aria-disabled={busy} onclick={again}>Try again</button
-    >
+    <button type="button" class="btn-primary" aria-disabled={busy} onclick={again}>Try again</button>
     <!-- the list we have may still hold the server that is gone, and would lead back here: ask for it again, and
       do not preload with the old one -->
     <a

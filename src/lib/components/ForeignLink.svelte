@@ -24,8 +24,7 @@
       // a server the app does not know yet: Rust looks for it and asks with a question of its own
       const base = findKnown(server) ?? (await invoke<string>('server_add', { address: server }));
       if (gone) return;
-      if (!switchServer(base, '', path))
-        error = 'The app could not store which server to use. Try again.';
+      if (!switchServer(base, '', path)) error = 'The app could not store which server to use. Try again.';
     } catch (e) {
       const why = REFUSED[(e as { kind?: string })?.kind ?? ''];
       error = why ? why(host) : 'The server could not be added. Try again.';
@@ -36,16 +35,11 @@
 
 <Dialog title="This link is for {host}" {onclose}>
   {#snippet children(close)}
-    <p>
-      You are using {here}, where the link would lead to something else. On {host} you need an account
-      of its own.
-    </p>
+    <p>You are using {here}, where the link would lead to something else. On {host} you need an account of its own.</p>
     {#if error}<p class="form-error" role="alert">{error}</p>{/if}
     <div class="acts">
       <button type="button" class="plain" onclick={close}>Stay here</button>
-      <button type="button" class="btn-primary" disabled={busy} onclick={go}
-        >{busy ? 'Looking for it…' : 'Go there'}</button
-      >
+      <button type="button" class="btn-primary" disabled={busy} onclick={go}>{busy ? 'Looking for it…' : 'Go there'}</button>
     </div>
   {/snippet}
 </Dialog>

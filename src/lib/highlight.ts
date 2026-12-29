@@ -20,15 +20,11 @@ export function highlight(code: string, language: string): Promise<string | unde
 
 function run(code: string, language: string) {
   return new Promise<string | undefined>((resolve) => {
-    const w = (worker ??= new Worker(new URL('./highlight.worker.ts', import.meta.url), {
-      type: 'module',
-    }));
+    const w = (worker ??= new Worker(new URL('./highlight.worker.ts', import.meta.url), { type: 'module' }));
     let timer: ReturnType<typeof setTimeout> | undefined;
     const done = (html?: string) => {
       clearTimeout(timer);
-      resolve(
-        html && onlySpans(html) && html.split('<span').length <= MAX_SPANS ? html : undefined,
-      );
+      resolve(html && onlySpans(html) && html.split('<span').length <= MAX_SPANS ? html : undefined);
     };
     const drop = () => {
       w.terminate();

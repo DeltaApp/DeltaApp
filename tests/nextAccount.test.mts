@@ -8,12 +8,7 @@ import { get } from 'svelte/store';
 const g = globalThis as any;
 g.$state = <T,>(value: T) => value; // store.svelte.ts comes without Svelte's compiler
 // and the emoji without SvelteKit
-registerHooks({
-  resolve: (name, context, next) =>
-    name === '$app/paths'
-      ? { url: 'data:text/javascript,export const base = ""', shortCircuit: true }
-      : next(name, context),
-});
+registerHooks({ resolve: (name, context, next) => (name === '$app/paths' ? { url: 'data:text/javascript,export const base = ""', shortCircuit: true } : next(name, context)) });
 g.__DELTA_SERVERS__ = 'https://chat.example.org';
 console.error = () => {};
 
@@ -24,29 +19,12 @@ const slow = new Map<string, Promise<Response>>();
 function hold(what: string) {
   const { promise, resolve } = Promise.withResolvers<Response>();
   slow.set(what, promise);
-  return (status: number, body?: unknown) =>
-    resolve(new Response(body === undefined ? null : JSON.stringify(body), { status }));
+  return (status: number, body?: unknown) => resolve(new Response(body === undefined ? null : JSON.stringify(body), { status }));
 }
-const message = (id: string, channelId = 'c1', by = 'u9') => ({
-  id,
-  guildId: 'g1',
-  channelId,
-  content: id,
-  author: { id: by },
-  createdAt: new Date().toISOString(),
-  mentions: {},
-});
+const message = (id: string, channelId = 'c1', by = 'u9') => ({ id, guildId: 'g1', channelId, content: id, author: { id: by }, createdAt: new Date().toISOString(), mentions: {} });
 g.fetch = async (url: string, init: RequestInit = {}) => {
   const body = init.body ? JSON.parse(String(init.body)) : {};
-  if (url.endsWith('/auth/login'))
-    return new Response(
-      JSON.stringify({
-        accessToken: `token of ${body.username}`,
-        expiresIn: 600,
-        refreshToken: 'r',
-        sessionId: `session of ${body.username}`,
-      }),
-    );
+  if (url.endsWith('/auth/login')) return new Response(JSON.stringify({ accessToken: `token of ${body.username}`, expiresIn: 600, refreshToken: 'r', sessionId: `session of ${body.username}` }));
   const by = new Headers(init.headers).get('Authorization')!.replace('Bearer token of ', '');
   const what = `${init.method ?? 'GET'} ${new URL(url).pathname.replace('/v1', '')}`;
   asked.push(`${by}: ${what} ${body.content ?? body.messageId ?? body.score ?? ''}`.trim());
@@ -54,31 +32,16 @@ g.fetch = async (url: string, init: RequestInit = {}) => {
   slow.delete(what);
   if (answer) return answer;
   // only the first one has switched the leaderboard on
-  if (what === 'GET /leaderboards/@me')
-    return new Response(JSON.stringify({ enabled: by === 'first' }));
+  if (what === 'GET /leaderboards/@me') return new Response(JSON.stringify({ enabled: by === 'first' }));
   if (what.startsWith('PUT')) return new Response(null, { status: 204 });
-  return new Response(
-    JSON.stringify(
-      what.startsWith('POST')
-        ? message(body.content, 'c1', by)
-        : { messages: [], pages: 1, currentPage: 1 },
-    ),
-  );
+  return new Response(JSON.stringify(what.startsWith('POST') ? message(body.content, 'c1', by) : { messages: [], pages: 1, currentPage: 1 }));
 };
 
 mock.timers.enable({ apis: ['setTimeout'] });
-const settle = async () => {
-  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
-};
-const reached = async (what: string) => {
-  for (let i = 0; i < 5000 && !asked.includes(what); i++) await new Promise((r) => setImmediate(r));
-  assert.ok(asked.includes(what), what);
-};
+const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
+const reached = async (what: string) => { for (let i = 0; i < 5000 && !asked.includes(what); i++) await new Promise((r) => setImmediate(r)); assert.ok(asked.includes(what), what); };
 /** longer than the page waits before it says what was read */
-const waited = async () => {
-  mock.timers.tick(3000);
-  await settle();
-};
+const waited = async () => { mock.timers.tick(3000); await settle(); };
 
 const s = await import('../src/lib/api/session.ts');
 const { reconnected } = await import('../src/lib/api/live.ts');
@@ -91,12 +54,7 @@ async function signIn(username: string) {
   assert.ok((await s.signIn('login', { username, password: 'x' })).ok);
   currentUser.set({ id: username, guilds: [] } as any);
   u.unreadFor(username);
-  u.noteHello({ unreadMessages: 0, unreadMentions: {}, readPositions: {} }, [
-    'c1',
-    'c2',
-    'c3',
-    'c4',
-  ]);
+  u.noteHello({ unreadMessages: 0, unreadMentions: {}, readPositions: {} }, ['c1', 'c2', 'c3', 'c4']);
 }
 const write = (content: string) => queueSend({ guildId: 'g1', channelId: 'c1', content });
 const read = (channelId: string, id: string) => u.seen({ guildId: 'g1', channelId, id });
@@ -110,10 +68,7 @@ await signIn('first');
 const lost = hold('POST /channels/g1/c1/messages');
 lost(503);
 await write('lost');
-assert.deepEqual(
-  get(outbox).map((m) => [m.status, m.lost]),
-  [['failed', true]],
-);
+assert.deepEqual(get(outbox).map((m) => [m.status, m.lost]), [['failed', true]]);
 const sending = hold('POST /channels/g1/c1/messages');
 void write('on its way');
 void write('waits');
@@ -154,11 +109,7 @@ await waited();
 const allRead = await marked;
 await score('fast-walls', 7);
 await waited();
-assert.deepEqual(
-  second(),
-  [],
-  'and a score only goes out after the server has said that this account is on the leaderboard',
-);
+assert.deepEqual(second(), [], 'and a score only goes out after the server has said that this account is on the leaderboard');
 assert.deepEqual([shown, allRead], [[], false], 'nor does the next one see what was written');
 
 // what the second one does goes out as ever
@@ -167,15 +118,7 @@ read('c2', 'm9');
 await waited();
 await leaderboard.join();
 await score('fast-walls', 8);
-assert.deepEqual(
-  second(),
-  [
-    'POST /channels/g1/c1/messages mine',
-    'PUT /channels/g1/c2/read m9',
-    'PUT /leaderboards/@me',
-    'PUT /leaderboards/snake/fast-walls 8',
-  ].map((a) => `second: ${a}`),
-);
+assert.deepEqual(second(), ['POST /channels/g1/c1/messages mine', 'PUT /channels/g1/c2/read m9', 'PUT /leaderboards/@me', 'PUT /leaderboards/snake/fast-walls 8'].map((a) => `second: ${a}`));
 assert.deepEqual(get(outbox), []);
 
 mock.timers.reset();

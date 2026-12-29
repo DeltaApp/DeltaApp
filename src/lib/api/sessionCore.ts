@@ -17,8 +17,7 @@ export type Creds = { username?: string; handle?: string; password: string; invi
 /** What a sign-in or refresh hands back. `legacy` is a one-year token from a server without sessions: no refresh. */
 export type Grant = { accessToken: string; expiresIn: number; sessionId: string; legacy?: boolean };
 
-export type SignInOutcome =
-  ({ kind: 'ok' } & Grant) | { kind: 'rejected'; message: string } | { kind: 'unreachable' };
+export type SignInOutcome = ({ kind: 'ok' } & Grant) | { kind: 'rejected'; message: string } | { kind: 'unreachable' };
 export type RefreshOutcome =
   | ({ kind: 'ok' } & Grant)
   /** 401 (expired, revoked, reuse detected, user disabled) or nothing stored: the session is over */
@@ -83,13 +82,7 @@ export function createSession(deps: Deps) {
   const ended = emitter<EndReason>();
 
   let bound: { server: string; transport: Transport } | null = null;
-  let access: {
-    token: string;
-    sessionId: string;
-    issuedAt: number;
-    expiresAt: number;
-    legacy: boolean;
-  } | null = null;
+  let access: { token: string; sessionId: string; issuedAt: number; expiresAt: number; legacy: boolean } | null = null;
   /** the last tokens of this sign-in, the newest first: a request that was sent with another one is not ours to send again */
   let own: string[] = [];
   let inflight: Promise<string | null> | null = null;
@@ -204,9 +197,7 @@ export function createSession(deps: Deps) {
     if (access.legacy) {
       // it can't be refreshed to find out whether the 401 is about the request, so ask whose token it is
       const e = epoch;
-      const me = await f(`${bound.server}/v1/users/@me`, withAuth(undefined, failed)).catch(
-        () => undefined,
-      );
+      const me = await f(`${bound.server}/v1/users/@me`, withAuth(undefined, failed)).catch(() => undefined);
       if (!me || me.status === 429 || me.status >= 500) throw new SessionUnavailable();
       if (e !== epoch) return undefined;
       if (me.status !== 401) throw new SessionUnavailable(); // the token is good: for the socket, undefined would end the session
@@ -223,9 +214,7 @@ export function createSession(deps: Deps) {
     const headers = new Headers(init?.headers);
     headers.set('Authorization', `Bearer ${token}`);
     // pages wait for what they read: a server that never answers must not keep them from opening
-    const signal =
-      init?.signal ??
-      (init?.method && init.method !== 'GET' ? undefined : AbortSignal.timeout(READ_MS));
+    const signal = init?.signal ?? (init?.method && init.method !== 'GET' ? undefined : AbortSignal.timeout(READ_MS));
     return { ...init, headers, signal };
   };
 
@@ -234,11 +223,7 @@ export function createSession(deps: Deps) {
    * response is returned as it is: several routes answer 401 for "not yours" (not a member, not in this chat), so a
    * refused request alone does not end the session; only a refresh the server refuses does.
    */
-  async function authFetch(
-    url: string,
-    init: RequestInit = {},
-    f: typeof fetch = fetch,
-  ): Promise<Response> {
+  async function authFetch(url: string, init: RequestInit = {}, f: typeof fetch = fetch): Promise<Response> {
     const token = await accessToken();
     if (!token) {
       return new Response(JSON.stringify({ message: 'Unauthorized' }), {
@@ -252,10 +237,7 @@ export function createSession(deps: Deps) {
     return next ? limited(await f(url, withAuth(init, next))) : res;
   }
 
-  async function signIn(
-    kind: Kind,
-    creds: Creds,
-  ): Promise<{ ok: true; legacy: boolean } | { ok: false; message: string }> {
+  async function signIn(kind: Kind, creds: Creds): Promise<{ ok: true; legacy: boolean } | { ok: false; message: string }> {
     const server = deps.server();
     const transport = deps.transport(server);
     await owing; // its answer would delete the new cookie
@@ -277,8 +259,7 @@ export function createSession(deps: Deps) {
     if (bound) {
       const { server, transport } = bound;
       // before it is asked: the page can be closed until the answer comes. A server without sessions has nothing to end
-      if (transport.mode === 'cookie' && !access?.legacy)
-        deps.owed.set([...new Set([...owed(), server])].join(' '));
+      if (transport.mode === 'cookie' && !access?.legacy) deps.owed.set([...new Set([...owed(), server])].join(' '));
       const noted = owed().includes(server); // not where the browser keeps nothing
       const told = await deps.lock(server, async () => {
         // somebody can have signed in there in another tab while this one waited: it would end their session

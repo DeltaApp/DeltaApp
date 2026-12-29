@@ -115,8 +115,7 @@ export class Synth {
     }
     const point = this.tape.splice(0, POINT);
     this.to.set(point.map((x) => (Number.isFinite(x) ? x : 0)));
-    if (this.to[4] > 0)
-      this.pipes[Math.floor(((this.noise() + 1) / 2) * this.pipes.length)].bang = this.to[4];
+    if (this.to[4] > 0) this.pipes[Math.floor(((this.noise() + 1) / 2) * this.pipes.length)].bang = this.to[4];
   }
 
   /** Fills `out`. False when it was silent and will stay so until it is switched on. */
@@ -152,8 +151,7 @@ export class Synth {
       const turned = this.crank >= cycle;
       for (let c = 0; c < e.fires.length; c++) {
         const angle = e.fires[c];
-        if (!(angle >= last && angle < this.crank) && !(turned && angle < this.crank - cycle))
-          continue;
+        if (!(angle >= last && angle < this.crank) && !(turned && angle < this.crank - cycle)) continue;
         this.uneven[c] = 1 + 0.16 * this.noise() * (1.3 - x);
         const blow = (0.16 + 0.84 * fire) * this.uneven[c];
         const pipe = pipes[e.pipes[c]];
@@ -180,8 +178,7 @@ export class Synth {
       }
 
       // the muffler lets more through with the gas open
-      const open =
-        1 - Math.exp((-2 * Math.PI * (650 + 5200 * throttle * throttle + 1500 * x)) / rate);
+      const open = 1 - Math.exp((-2 * Math.PI * (650 + 5200 * throttle * throttle + 1500 * x)) / rate);
       this.low1 += (exhaust - this.low1) * open;
       this.low2 += (this.low1 - this.low2) * Math.min(1, open * 1.6);
       let mix = 0.8 * this.low2 + 0.2 * this.low1;
@@ -201,11 +198,7 @@ export class Synth {
       }
       if (starter > 0) {
         this.gears = (this.gears + (rpm * 1.55) / rate) % 1;
-        mix +=
-          (this.gears - 0.5) *
-          starter *
-          0.35 *
-          (0.75 + 0.25 * Math.sin((this.crank / 180) * 2 * Math.PI));
+        mix += (this.gears - 0.5) * starter * 0.35 * (0.75 + 0.25 * Math.sin((this.crank / 180) * 2 * Math.PI));
       }
 
       this.dc += (mix - this.dc) * dcOff;

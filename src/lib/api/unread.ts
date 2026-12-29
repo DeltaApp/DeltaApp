@@ -23,16 +23,9 @@ const BASE_TITLE = 'Delta';
 
 function load(): Unread {
   try {
-    const kept = Object.entries<any>(JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}).filter(
-      ([, c]) => c?.count > 0,
-    );
+    const kept = Object.entries<any>(JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}).filter(([, c]) => c?.count > 0);
     // older versions wrote `mention: true`
-    return Object.fromEntries(
-      kept.map(([key, c]) => [
-        key,
-        { count: c.count, mentions: c.mentions ?? (c.mention ? 1 : 0) },
-      ]),
-    );
+    return Object.fromEntries(kept.map(([key, c]) => [key, { count: c.count, mentions: c.mentions ?? (c.mention ? 1 : 0) }]));
   } catch {
     return {};
   }
@@ -63,9 +56,7 @@ export const dmKey = (channelId: string) => `dm:${channelId}`;
 export const isDm = (key: string) => key.startsWith('dm:');
 
 function setCount(key: string, count: number, mentions: number) {
-  unread.update(({ [key]: _old, ...rest }) =>
-    count > 0 ? { ...rest, [key]: { count, mentions } } : rest,
-  );
+  unread.update(({ [key]: _old, ...rest }) => (count > 0 ? { ...rest, [key]: { count, mentions } } : rest));
 }
 
 /** Ids hold the second they were made in, so the longer or the greater one is newer. Within a second that is only a guess. */
@@ -91,25 +82,15 @@ export function after<T extends { id: string }>(log: T[], messageId: string): T[
 
 /** Read up to this message: only what was pushed after it is left, and what the server counts (`left`) if it said so. */
 function readTo(key: string, messageId: string, left?: { unread: number; mentions: number }) {
-  const pushed = [...counted]
-    .filter(([, c]) => c.key === key)
-    .map(([id, { mention }]) => ({ id, mention }));
+  const pushed = [...counted].filter(([, c]) => c.key === key).map(([id, { mention }]) => ({ id, mention }));
   // the server can have counted before the newest one was stored; about a message that was not pushed here it knows best
   const still = new Set(left && !counted.has(messageId) ? [] : after(pushed, messageId));
   for (const m of pushed) if (!still.has(m)) counted.delete(m.id);
   if (!get(unread)[key]) return;
-  setCount(
-    key,
-    Math.max(left?.unread ?? 0, still.size),
-    Math.max(left?.mentions ?? 0, [...still].filter((m) => m.mention).length),
-  );
+  setCount(key, Math.max(left?.unread ?? 0, still.size), Math.max(left?.mentions ?? 0, [...still].filter((m) => m.mention).length));
 }
 
-type Hello = {
-  unreadMessages?: Record<string, number> | 0;
-  unreadMentions?: Record<string, number>;
-  readPositions?: Record<string, string>;
-};
+type Hello = { unreadMessages?: Record<string, number> | 0; unreadMentions?: Record<string, number>; readPositions?: Record<string, string> };
 /** What HELLO said, until we know the channel: a server joined on another device can turn up in our list after it. */
 let news = new Map<string, { position: string; count: number; mentions: number }>();
 
@@ -136,23 +117,12 @@ export function noteHello(d: Hello, channelIds: string[]) {
   const counts = d.unreadMessages || {};
   const ids = [...channelIds, ...Object.keys(counts), ...Object.keys(readPositions)];
   // a channel without a position was empty before, so all of it is new
-  news = new Map(
-    ids.map((id) => [
-      id,
-      {
-        position: readPositions[id] ?? START,
-        count: counts[id] ?? 0,
-        mentions: unreadMentions[id] ?? 0,
-      },
-    ]),
-  );
+  news = new Map(ids.map((id) => [id, { position: readPositions[id] ?? START, count: counts[id] ?? 0, mentions: unreadMentions[id] ?? 0 }]));
   positions = {};
   adopt(channelIds);
   // the others are direct messages, or in a server we have not heard of
-  for (const [id, position] of Object.entries(readPositions))
-    if (news.has(id)) positions[dmKey(id)] = position;
-  for (const [id, { key }] of counted)
-    if (key in positions && !newer(id, positions[key])) counted.delete(id);
+  for (const [id, position] of Object.entries(readPositions)) if (news.has(id)) positions[dmKey(id)] = position;
+  for (const [id, { key }] of counted) if (key in positions && !newer(id, positions[key])) counted.delete(id);
   // what was read while it could not be reported, less what the server knows by now
   for (const [key, { messageId }] of unsent) if (positions[key] === messageId) unsent.delete(key);
   clearTimeout(timer);
@@ -160,18 +130,11 @@ export function noteHello(d: Hello, channelIds: string[]) {
 }
 
 /** READ: another page or device has read further, or we wrote something there. What is new does not come this way, it is pushed. */
-export function noteRead(d: {
-  channelId: string;
-  guildId: string | null;
-  messageId: string;
-  unread: number;
-  mentions: number;
-}) {
+export function noteRead(d: { channelId: string; guildId: string | null; messageId: string; unread: number; mentions: number }) {
   const key = d.guildId ? d.channelId : dmKey(d.channelId);
   const later = news.get(key);
   if (later) {
-    if (d.unread <= later.count)
-      news.set(key, { position: d.messageId, count: d.unread, mentions: d.mentions });
+    if (d.unread <= later.count) news.set(key, { position: d.messageId, count: d.unread, mentions: d.mentions });
     return;
   }
   if (unsent.get(key)?.messageId === d.messageId) unsent.delete(key); // no need to say it again
@@ -189,12 +152,7 @@ function countMessage(key: string, messageId: string, mention = false) {
   if (reading(key) || counted.has(messageId)) return;
   counted.set(messageId, { key, mention });
   const later = news.get(key);
-  if (later)
-    return void news.set(key, {
-      ...later,
-      count: later.count + 1,
-      mentions: later.mentions + (mention ? 1 : 0),
-    });
+  if (later) return void news.set(key, { ...later, count: later.count + 1, mentions: later.mentions + (mention ? 1 : 0) });
   const { count, mentions } = get(unread)[key] ?? { count: 0, mentions: 0 };
   setCount(key, count + 1, mentions + (mention ? 1 : 0));
 }
@@ -214,19 +172,11 @@ export function noteDirect(m: { id: string; channelId: string }) {
 }
 
 /** The position in a direct message conversation can have moved. Only its log on this device says how many are left. */
-export function recountDirect<T extends { id: string }>(
-  channelId: string,
-  log: T[],
-  theirs: (m: T) => boolean,
-) {
+export function recountDirect<T extends { id: string }>(channelId: string, log: T[], theirs: (m: T) => boolean) {
   const key = dmKey(channelId);
   const now = get(unread)[key];
   if (!now || !positions[key]) return;
-  const left = new Set(
-    after(log, positions[key])
-      .filter(theirs)
-      .map((m) => m.id),
-  );
+  const left = new Set(after(log, positions[key]).filter(theirs).map((m) => m.id));
   for (const [id, c] of counted) if (c.key === key && !left.has(id)) counted.delete(id);
   setCount(key, Math.min(now.count, left.size), 0);
 }
@@ -284,8 +234,7 @@ onSessionEnd(() => void (unsent = new Map()));
 let timer: ReturnType<typeof setTimeout> | undefined;
 // not at every message of a fast conversation, and at random, as everybody who has the channel open reads it at the same moment
 const reportSoon = () => (timer ??= setTimeout(report, 1000 + Math.random() * 2000));
-if (typeof document !== 'undefined')
-  document.addEventListener('visibilitychange', () => document.hidden && report()); // maybe for good
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => document.hidden && report()); // maybe for good
 
 /** The newest message of the open chat is on screen, and nothing is missing before it. */
 export function seen(m: { guildId?: string; channelId: string; id: string }) {
@@ -297,25 +246,14 @@ export function seen(m: { guildId?: string; channelId: string; id: string }) {
   reportSoon();
 }
 
-const tell = ({
-  guildId,
-  channelId,
-  messageId,
-}: {
-  guildId?: string;
-  channelId: string;
-  messageId: string;
-}) => {
+const tell = ({ guildId, channelId, messageId }: { guildId?: string; channelId: string; messageId: string }) => {
   const id = encodeURIComponent(channelId);
-  return authFetch(
-    guildId ? apiUrl(`/channels/${guildId}/${id}/read`) : apiUrl(`/direct/${id}/read`),
-    {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messageId }),
-      keepalive: true, // also from a page that is being closed
-    },
-  ).catch(() => undefined);
+  return authFetch(guildId ? apiUrl(`/channels/${guildId}/${id}/read`) : apiUrl(`/direct/${id}/read`), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messageId }),
+    keepalive: true, // also from a page that is being closed
+  }).catch(() => undefined);
 };
 
 /** Tell the server how far it was read. A failure is nobody's concern: the next report has it again. */
@@ -340,13 +278,10 @@ export async function markRead(channels: { id: string; guildId: string }[]): Pro
   const done = await Promise.all(
     channels.map(async ({ id, guildId }) => {
       if (!get(unread)[id]) return true;
-      const page = synced
-        ? await getMessages({ guildId, channelId: id }).catch(() => undefined)
-        : { messages: [] };
+      const page = synced ? await getMessages({ guildId, channelId: id }).catch(() => undefined) : { messages: [] };
       if (mine !== unsent) return false; // the session has ended meanwhile
       const newest = page?.messages.at(-1);
-      if (newest && !(await tell({ guildId, channelId: id, messageId: newest.id }))?.ok)
-        return false;
+      if (newest && !(await tell({ guildId, channelId: id, messageId: newest.id }))?.ok) return false;
       if (newest) {
         positions[id] = newest.id;
         readTo(id, newest.id);
@@ -375,12 +310,7 @@ export function leftOff(key: string): Left | undefined {
  * The first unread message of a log, or 'earlier' when it is further up than the log goes. `theirs`: what I wrote is never new.
  * `whole`: there is nothing before this log.
  */
-export function firstNew<T extends { id: string }>(
-  log: T[],
-  { position, first, count }: Left,
-  theirs: (m: T) => boolean,
-  whole: boolean,
-): T | 'earlier' | undefined {
+export function firstNew<T extends { id: string }>(log: T[], { position, first, count }: Left, theirs: (m: T) => boolean, whole: boolean): T | 'earlier' | undefined {
   if (!position) return log.find((m) => m.id === first);
   if (!log.some((m) => m.id === position)) {
     if (!count) return undefined;

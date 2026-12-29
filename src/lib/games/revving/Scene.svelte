@@ -21,32 +21,16 @@
 </script>
 
 <!-- the numbers are pixels of the models; --px says how big one is -->
-<div
-  class="cave"
-  aria-hidden="true"
-  style:--wall={wall}
-  style:--roof={roof}
-  style:--rails={rails}
-  style:--way={way}
->
+<div class="cave" aria-hidden="true" style:--wall={wall} style:--roof={roof} style:--rails={rails} style:--way={way}>
   <div class="wall"></div>
   <div class="roof"></div>
   <div class="glow" style:opacity={0.25 + 0.75 * fire}></div>
   <div class="rails"></div>
   <div class="cart">
     {#if bang > 0.05}
-      <div
-        class="flame"
-        style:background-image={flame}
-        style:scale="{0.5 + bang}
-        {0.6 + 0.6 * bang}"
-      ></div>
+      <div class="flame" style:background-image={flame} style:scale="{0.5 + bang} {0.6 + 0.6 * bang}"></div>
     {/if}
-    <div
-      class="engine"
-      style:background-image={art}
-      style:translate="0 calc(var(--px) * {(beat % 2 ? 0.7 : -0.1) * shake})"
-    ></div>
+    <div class="engine" style:background-image={art} style:translate="0 calc(var(--px) * {(beat % 2 ? 0.7 : -0.1) * shake})"></div>
     <div class="body" style:background-image={cart}></div>
     <div class="wheel back" style:background-image={wheel} style:rotate="{rolled * 180}deg"></div>
     <div class="wheel front" style:background-image={wheel} style:rotate="{rolled * 180}deg"></div>

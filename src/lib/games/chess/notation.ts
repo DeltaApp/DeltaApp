@@ -44,21 +44,13 @@ export function shortName(position: Position, move: number): string {
   const target = (takes(position, move) ? 'x' : '') + nameOf(to);
   if (type === PAWN) {
     const promotion = promotionOf(move);
-    return (
-      (target[0] === 'x' ? nameOf(from)[0] : '') +
-      target +
-      (promotion ? '=' + ' .NBRQ'[promotion] : '') +
-      end
-    );
+    return (target[0] === 'x' ? nameOf(from)[0] : '') + target + (promotion ? '=' + ' .NBRQ'[promotion] : '') + end;
   }
 
   // the file tells two of a kind apart, else the rank, else both
   const twins = position
     .legal()
-    .filter(
-      (other) =>
-        toOf(other) === to && fromOf(other) !== from && board[fromOf(other)] === board[from],
-    )
+    .filter((other) => toOf(other) === to && fromOf(other) !== from && board[fromOf(other)] === board[from])
     .map(fromOf);
   const [file, rank] = nameOf(from);
   let which = '';
@@ -103,15 +95,7 @@ export function pgn(names: string[], { white, black, started, result }: Players)
   const date = [day.getFullYear(), day.getMonth() + 1, day.getDate()]
     .map((n) => String(n).padStart(2, '0'))
     .join('.');
-  const tags = {
-    Event: 'Casual game',
-    Site: 'Delta',
-    Date: date,
-    Round: '-',
-    White: white,
-    Black: black,
-    Result: result,
-  };
+  const tags = { Event: 'Casual game', Site: 'Delta', Date: date, Round: '-', White: white, Black: black, Result: result };
 
   const lines = [''];
   const words = names.flatMap((name, i) => (i % 2 ? [name] : [`${i / 2 + 1}.`, name]));

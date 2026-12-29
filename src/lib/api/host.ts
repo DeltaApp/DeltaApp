@@ -34,9 +34,7 @@ function builtIn(): string[] {
   return unique([...listed.filter((s) => s !== 'self'), OFFICIAL_SERVER]);
 }
 
-const unique = (list: string[]) => [
-  ...new Set(list.map(normalizeServer).filter((s): s is string => !!s)),
-];
+const unique = (list: string[]) => [...new Set(list.map(normalizeServer).filter((s): s is string => !!s))];
 
 const BUILT_IN = builtIn();
 
@@ -44,12 +42,8 @@ const BUILT_IN = builtIn();
  * The servers this page may talk to. In the app Rust keeps the list (src-tauri/src/servers.rs) and writes it into every page,
  * next to the policy that enforces it. On the web it is what the build says.
  */
-const fromRust =
-  typeof document === 'undefined'
-    ? undefined
-    : document.querySelector<HTMLMetaElement>('meta[name="delta-servers"]')?.content;
-export const ALLOWED_SERVERS: string[] =
-  fromRust === undefined ? BUILT_IN : unique(fromRust.split(' '));
+const fromRust = typeof document === 'undefined' ? undefined : document.querySelector<HTMLMetaElement>('meta[name="delta-servers"]')?.content;
+export const ALLOWED_SERVERS: string[] = fromRust === undefined ? BUILT_IN : unique(fromRust.split(' '));
 
 /** The server this build talks to unless the person picks another one on the sign-in screen. */
 export const DEFAULT_SERVER = ALLOWED_SERVERS[0];
@@ -86,8 +80,7 @@ export function normalizeServer(input: string): string | undefined {
     // `example.org.` is `example.org`, and one server must not have two names here
     url.hostname = url.hostname.replace(/\.$/, '');
     // browsers let other characters pass, some of which mean something in a policy
-    if (url.username || url.password || !/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(url.hostname))
-      return undefined;
+    if (url.username || url.password || !/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(url.hostname)) return undefined;
     return url.origin;
   } catch {
     return undefined;
@@ -99,9 +92,7 @@ export function findKnown(base: string): string | undefined {
   if (isAllowed(base)) return base;
   const { protocol, host } = new URL(base);
   if (!host.includes('.')) return undefined;
-  return ALLOWED_SERVERS.find(
-    (s) => new URL(s).protocol === protocol && new URL(s).host.endsWith(`.${host}`),
-  );
+  return ALLOWED_SERVERS.find((s) => new URL(s).protocol === protocol && new URL(s).host.endsWith(`.${host}`));
 }
 
 /** The code in an invite link (`https://chat.example.org/#invite=K7QF-2MHT-9XWA`), or nothing. */
@@ -199,31 +190,19 @@ export function serverNames(): Record<string, string> {
  */
 export async function loadServerInfo(): Promise<ServerInfo> {
   // without the characters that turn or hide what is written next to them, such as the host
-  const label = (text: unknown) =>
-    typeof text === 'string'
-      ? text
-          .replace(/[\p{Cc}\p{Cf}]/gu, '')
-          .trim()
-          .slice(0, 40)
-      : '';
+  const label = (text: unknown) => (typeof text === 'string' ? text.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 40) : '');
   const info = fallback(server);
   try {
     const res = await fetch(`${server}${API_PREFIX}/info`, { signal: AbortSignal.timeout(4000) });
-    const body = res.ok
-      ? await limited(res)
-          .json()
-          .catch(() => undefined)
-      : undefined;
+    const body = res.ok ? await limited(res).json().catch(() => undefined) : undefined;
     // the host stands next to the name, which must not be taken for one: `api.deltaapp.net · evil.example`
     const name = label(body?.name);
     if (name && !/[\p{L}\p{N}-][.\u3002\uFF0E\uFF61][\p{L}\p{N}-]/u.test(name)) {
       info.name = name;
       stored.set(NAMES, JSON.stringify({ ...serverNames(), [server]: info.name }));
     }
-    if (body?.registration === 'invite' || body?.registration === 'closed')
-      info.registration = body.registration;
-    if (Array.isArray(body?.api?.supported) && !body.api.supported.includes(API_PREFIX.slice(1)))
-      info.trouble = 'too_new';
+    if (body?.registration === 'invite' || body?.registration === 'closed') info.registration = body.registration;
+    if (Array.isArray(body?.api?.supported) && !body.api.supported.includes(API_PREFIX.slice(1))) info.trouble = 'too_new';
     const gif = body?.gif;
     if (gif && typeof gif === 'object') {
       if (gif.enabled === false) info.gif.enabled = false;

@@ -36,16 +36,9 @@ export async function listSessions(f?: typeof fetch): Promise<SessionInfo[]> {
  * End one session. Ending the one we are using is an ordinary sign-out; for another one the server stops accepting its
  * tokens at once (on an older server its access token still works until it expires, 10 minutes by default).
  */
-export async function revokeSession(
-  s: Pick<SessionInfo, 'id' | 'current'>,
-  f?: typeof fetch,
-): Promise<void> {
+export async function revokeSession(s: Pick<SessionInfo, 'id' | 'current'>, f?: typeof fetch): Promise<void> {
   if (s.current) return signOut();
-  const res = await authFetch(
-    apiUrl(`/auth/sessions/${encodeURIComponent(s.id)}`),
-    { method: 'DELETE' },
-    f,
-  ).catch(() => {
+  const res = await authFetch(apiUrl(`/auth/sessions/${encodeURIComponent(s.id)}`), { method: 'DELETE' }, f).catch(() => {
     throw new Error('Could not connect. Check your connection and try again.');
   });
   if (!res.ok && res.status !== 404) return fail(res);

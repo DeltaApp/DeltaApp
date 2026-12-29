@@ -23,8 +23,7 @@
       href={`/channels/${guild.id}/${id}`}
       class={['channel', { active: id === active, unread: !!news }]}
       aria-current={id === active ? 'page' : undefined}
-      oncontextmenu={(event) =>
-        news && askChannelMenu.emit({ channel: { id, name, guildId: guild.id }, event })}
+      oncontextmenu={(event) => news && askChannelMenu.emit({ channel: { id, name, guildId: guild.id }, event })}
     >
       <Hash size={16} aria-hidden="true" />
       <span>{name}</span>
@@ -34,9 +33,7 @@
       {#if news}
         <b class={['badge', { mention: news.mentions > 0 }]}>
           <span class="sr-only">{spoken(news)}</span>
-          <span aria-hidden="true"
-            >{news.mentions ? `@${badge(news.mentions)}` : badge(news.count)}</span
-          >
+          <span aria-hidden="true">{news.mentions ? `@${badge(news.mentions)}` : badge(news.count)}</span>
         </b>
       {/if}
     </a>

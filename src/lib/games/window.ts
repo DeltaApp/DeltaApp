@@ -31,15 +31,7 @@ export interface Place {
 export const BAR = 44;
 /** 300 x 360 for the game, as types.ts promises, and the bar. */
 export const MIN = { w: 300, h: 360 + BAR };
-export const START: Place = {
-  w: 340,
-  h: 480,
-  dx: 16,
-  dy: 12,
-  right: true,
-  bottom: true,
-  over: false,
-};
+export const START: Place = { w: 340, h: 480, dx: 16, dy: 12, right: true, bottom: true, over: false };
 const FOLDED_W = 280;
 
 /** The lower limit wins when both can't be kept. */
@@ -65,15 +57,7 @@ export function placeOf(r: Rect, room: Room, was: Place): Place {
   const right = r.x + r.w / 2 > room.w / 2;
   const bottom = r.y + r.h / 2 > end / 2;
   const { w, h } = r.h > BAR ? r : was;
-  return {
-    w,
-    h,
-    dx: right ? room.w - r.x - r.w : r.x,
-    dy: bottom ? end - r.y - r.h : r.y,
-    right,
-    bottom,
-    over,
-  };
+  return { w, h, dx: right ? room.w - r.x - r.w : r.x, dy: bottom ? end - r.y - r.h : r.y, right, bottom, over };
 }
 
 export const moveBy = (r: Rect, dx: number, dy: number, room: Room): Rect => ({
@@ -94,8 +78,6 @@ export function sizeBy(r: Rect, edges: string, dx: number, dy: number, room: Roo
 /** What the storage holds, or the first place when that makes no sense. */
 export function readPlace(v: unknown): Place {
   const p = v as Place | undefined;
-  const ok =
-    [p?.w, p?.h, p?.dx, p?.dy].every(Number.isFinite) &&
-    [p?.right, p?.bottom, p?.over].every((x) => typeof x === 'boolean');
+  const ok = [p?.w, p?.h, p?.dx, p?.dy].every(Number.isFinite) && [p?.right, p?.bottom, p?.over].every((x) => typeof x === 'boolean');
   return ok ? p! : START;
 }

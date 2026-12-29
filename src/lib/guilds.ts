@@ -7,8 +7,7 @@ type Channels = Pick<IGuild, 'id' | 'channels'>;
 const LAST = scoped('delta:last-channel');
 
 /** A server as it is now. `loaded` is how it was when its page was loaded, for when it is not in the list any more. */
-export const guildNow = (guilds: IGuild[], loaded: IGuild) =>
-  guilds.find((g) => g.id === loaded.id) ?? loaded;
+export const guildNow = (guilds: IGuild[], loaded: IGuild) => guilds.find((g) => g.id === loaded.id) ?? loaded;
 
 /** The channels of a server this person may open: the public ones and the private ones they are in. */
 export const readableChannels = (guild: Channels, userId: string): IChannel[] =>

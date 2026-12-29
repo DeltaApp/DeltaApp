@@ -7,35 +7,20 @@
 
   let open = $state(untrack(() => depth < 2));
   const entries = $derived(value && typeof value === 'object' ? Object.entries(value) : undefined);
-  const size = $derived(
-    entries &&
-      `${entries.length} ${Array.isArray(value) ? 'item' : 'key'}${entries.length === 1 ? '' : 's'}`,
-  );
+  const size = $derived(entries && `${entries.length} ${Array.isArray(value) ? 'item' : 'key'}${entries.length === 1 ? '' : 's'}`);
 </script>
 
 {#if entries}
   <details bind:open>
-    <summary
-      ><span class="key">{name}</span>: {Array.isArray(value) ? '[]' : '{}'}
-      <small>{size}</small></summary
-    >
+    <summary><span class="key">{name}</span>: {Array.isArray(value) ? '[]' : '{}'} <small>{size}</small></summary>
     {#if open}
       <div class="inside">
-        {#each entries as [key, inner] (key)}<DevTree
-            name={key}
-            value={inner}
-            depth={depth + 1}
-          />{/each}
+        {#each entries as [key, inner] (key)}<DevTree name={key} value={inner} depth={depth + 1} />{/each}
       </div>
     {/if}
   </details>
 {:else}
-  <div class="leaf">
-    <span class="key">{name}</span>:
-    <span class={value === null ? 'null' : typeof value}
-      >{JSON.stringify(value) ?? 'undefined'}</span
-    >
-  </div>
+  <div class="leaf"><span class="key">{name}</span>: <span class={value === null ? 'null' : typeof value}>{JSON.stringify(value) ?? 'undefined'}</span></div>
 {/if}
 
 <style>

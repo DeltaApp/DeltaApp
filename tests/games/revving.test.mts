@@ -18,8 +18,7 @@ function go(d: Drive, seconds: number, pedals: Pedals, frame = FRAME, each?: () 
 }
 /** what happened since the last look */
 const seen = (d: Drive) => d.moments.splice(0);
-const verdicts = (all: Moment[]) =>
-  all.flatMap((m) => ('verdict' in m ? `${m.type} ${m.verdict}` : []));
+const verdicts = (all: Moment[]) => all.flatMap((m) => ('verdict' in m ? `${m.type} ${m.verdict}` : []));
 
 /** a driver who goes up a gear each time the needle gets to `at` */
 function shifter(d: Drive, at: number) {
@@ -45,8 +44,7 @@ function sprint(e: Engine, { revs = 0, manual = false, shiftAt = 0.95 * e.red } 
   const hold = manual ? { clutch: true } : { brake: 1 };
   d.step(FRAME, { ...off, ...(revs && hold) });
   d.shift(1);
-  if (revs)
-    for (let i = 0; i < 1500; i++) d.step(1 / 500, { ...off, ...hold, gas: d.rpm < revs ? 1 : 0 });
+  if (revs) for (let i = 0; i < 1500; i++) d.step(1 / 500, { ...off, ...hold, gas: d.rpm < revs ? 1 : 0 });
   let spun = 0;
   const change = shifter(d, shiftAt);
   for (let i = 0; i < 60 * 30; i++) {
@@ -71,20 +69,12 @@ for (const e of engines) {
       go(d, 0.5, off);
       assert.ok(d.rpm > 100 && d.rpm < 400, `the starter turns it at ${d.rpm}`);
       go(d, 3.5, off);
-      assert.deepEqual(
-        seen(d).map((m) => m.type),
-        ['running'],
-      );
-      go(d, 5, off, FRAME, () =>
-        assert.ok(Math.abs(d.rpm / e.idle - 1) < 0.02, `idles at ${d.rpm}`),
-      );
+      assert.deepEqual(seen(d).map((m) => m.type), ['running']);
+      go(d, 5, off, FRAME, () => assert.ok(Math.abs(d.rpm / e.idle - 1) < 0.02, `idles at ${d.rpm}`));
       d.stop();
       go(d, 8, off);
       assert.equal(d.rpm, 0);
-      assert.deepEqual(
-        seen(d).map((m) => m.type),
-        ['stopped'],
-      );
+      assert.deepEqual(seen(d).map((m) => m.type), ['stopped']);
     });
 
     test('answers the gas at once', () => {
@@ -169,10 +159,7 @@ for (const e of engines) {
 
     test('the right moment to shift is really the fastest', () => {
       const best = sprint(e, { revs: inBand, manual: true, shiftAt: 0.95 * e.red });
-      assert.ok(
-        best.verdicts.length > 1 && best.verdicts.every((v) => v.endsWith('perfect')),
-        best.verdicts.join(),
-      );
+      assert.ok(best.verdicts.length > 1 && best.verdicts.every((v) => v.endsWith('perfect')), best.verdicts.join());
       const early = sprint(e, { revs: inBand, manual: true, shiftAt: 0.75 * e.red });
       assert.ok(early.verdicts.slice(1).every((v) => v === 'shift early'));
       assert.ok(early.ms > best.ms + 100, `${early.ms} is not slower than ${best.ms}`);
@@ -181,11 +168,7 @@ for (const e of engines) {
       d.shift(1);
       go(d, 6, gas);
       d.shift(1);
-      assert.deepEqual(
-        verdicts(seen(d)),
-        ['shift late'],
-        'after hitting the limiter it is too late',
-      );
+      assert.deepEqual(verdicts(seen(d)), ['shift late'], 'after hitting the limiter it is too late');
     });
 
     test('the automatic gearbox goes up and down without hunting', () => {
@@ -194,11 +177,7 @@ for (const e of engines) {
       const gears: number[] = [];
       const note = () => gears.at(-1) !== d.gear && gears.push(d.gear);
       go(d, 25, gas, FRAME, note);
-      assert.deepEqual(
-        gears,
-        gears.map((_, i) => i + 1),
-        'one gear after the other',
-      );
+      assert.deepEqual(gears, gears.map((_, i) => i + 1), 'one gear after the other');
       assert.ok(gears.length >= e.gears.length - 1, `only up to ${gears.at(-1)}`);
       for (const part of [0.25, 0.5, 0.75]) {
         gears.length = 0;
@@ -218,16 +197,11 @@ for (const e of engines) {
       const odd = [NaN, Infinity, -Infinity, -1, 0, 1, 7, 1e9, undefined as unknown as number];
       for (let i = 0; i < 4000; i++) {
         const pick = (n: number) => odd[(i * n) % odd.length];
-        d.step(i % 7 ? FRAME : pick(5), {
-          gas: pick(3),
-          brake: i % 11 ? 0 : pick(2),
-          clutch: i % 13 === 0,
-        });
+        d.step(i % 7 ? FRAME : pick(5), { gas: pick(3), brake: i % 11 ? 0 : pick(2), clutch: i % 13 === 0 });
         if (i % 17 === 0) d.shift(i % 34 ? 1 : -1);
         if (i % 401 === 0) d.manual = !d.manual;
         if (i % 997 === 0) d.swap(engines[i % engines.length]);
-        for (const v of [d.rpm, d.speed, d.rim, d.throttle, d.boost, d.fire, d.cut])
-          assert.ok(Number.isFinite(v));
+        for (const v of [d.rpm, d.speed, d.rim, d.throttle, d.boost, d.fire, d.cut]) assert.ok(Number.isFinite(v));
         assert.ok(d.rpm >= 0 && d.rpm < 1.3 * d.engine.red, `${d.rpm} of ${d.engine.red}`);
         assert.ok(d.gear >= 0 && d.gear <= d.engine.gears.length);
       }
@@ -275,11 +249,7 @@ test('the clock runs from a standing start only', () => {
   assert.equal(seen(d).filter((m) => m.type === 'hundred').length, 1);
   while (d.speed > 10) d.step(FRAME, { ...off, brake: 1 });
   go(d, 7, gas);
-  assert.equal(
-    seen(d).filter((m) => m.type === 'hundred').length,
-    0,
-    'a flying start does not count',
-  );
+  assert.equal(seen(d).filter((m) => m.type === 'hundred').length, 0, 'a flying start does not count');
   go(d, 8, { ...off, brake: 1 });
   go(d, 7, gas);
   assert.equal(seen(d).filter((m) => m.type === 'hundred').length, 1);
@@ -317,18 +287,7 @@ test('spits fire when the gas is let go, and the turbo sneezes', () => {
 
 test('a save is believed field by field', () => {
   const fresh = { engine: 'gnat', manual: false, sound: false, volume: 0.7 };
-  for (const bad of [
-    undefined,
-    null,
-    5,
-    'x',
-    [],
-    {},
-    { engine: 'toString', manual: 1, sound: 'yes', volume: 2 },
-    { volume: NaN },
-    { volume: '1' },
-    { volume: -0.1 },
-  ])
+  for (const bad of [undefined, null, 5, 'x', [], {}, { engine: 'toString', manual: 1, sound: 'yes', volume: 2 }, { volume: NaN }, { volume: '1' }, { volume: -0.1 }])
     assert.deepEqual(readSave(bad), fresh);
   const own = { engine: 'sexton', manual: true, sound: true, volume: 0 };
   assert.deepEqual(readSave({ ...own, more: 1 }), own);
