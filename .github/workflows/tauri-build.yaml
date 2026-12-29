@@ -234,7 +234,7 @@ jobs:
 
   release:
     # The only job that can write to the repository, and the only one with the key that installed apps trust for updates.
-    needs: [check, desktop, macos, android, ios]
+    needs: [check, desktop, android, ios]
     runs-on: ubuntu-latest
     environment: ${{ inputs.channel }}
     permissions:
