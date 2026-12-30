@@ -11,9 +11,8 @@ const KINDS = [
   ['.rpm', 'linux', 'rpm'],
   ['.msi', 'windows', 'msi', true],
   ['-setup.exe', 'windows', 'nsis'],
-  ['.app.tar.gz', 'darwin', 'app', true],
 ];
-const EXPECTED = ['linux-x86_64', 'linux-aarch64', 'windows-x86_64', 'darwin-x86_64', 'darwin-aarch64'];
+const EXPECTED = ['linux-x86_64', 'linux-aarch64', 'windows-x86_64'];
 
 const [dir, version, base] = process.argv.slice(2);
 const platforms = {};
