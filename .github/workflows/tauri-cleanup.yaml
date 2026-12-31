@@ -1,0 +1,24 @@
+# Deletes the draft of a branch once the branch is gone. GitHub runs this only from the default branch.
+name: branch draft cleanup
+
+on: delete
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    if: github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.ref }}
+        run: |
+          set -euo pipefail
+          slug=$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9' '-' | cut -c1-40)
+          TAG="branch-$slug-$(printf '%s' "$BRANCH" | cksum | cut -d' ' -f1)"
+          releases="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$releases" --paginate --jq ".[] | select(.tag_name==\"$TAG\" and .draft) | .id" |
+            while read -r id; do gh api --method DELETE "$releases/$id"; done

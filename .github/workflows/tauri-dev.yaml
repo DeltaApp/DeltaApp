@@ -2,7 +2,8 @@ name: development release
 
 on:
   push:
-    branches: [dev]
+    # tauri-release.yaml has `release`; Dependabot's token cannot create drafts
+    branches-ignore: [release, 'dependabot/**']
     paths: ["src/**", "src-tauri/**", "plugins/**", "static/**", "docs/openapi.yaml", "package.json", "pnpm-lock.yaml", "vite.config.ts", "sveltekit.config.js", ".github/workflows/**"]
   workflow_dispatch:
 
@@ -10,8 +11,16 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  dev:
+    if: github.ref == 'refs/heads/dev'
     uses: ./.github/workflows/tauri-build.yaml
     with:
       channel: dev
     secrets: inherit
+
+  # no `secrets:` here, on purpose
+  branch:
+    if: startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/dev' && github.ref != 'refs/heads/release'
+    uses: ./.github/workflows/tauri-build.yaml
+    with:
+      channel: branch
