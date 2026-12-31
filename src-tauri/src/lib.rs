@@ -26,7 +26,7 @@ fn may_navigate(url: &tauri::Url, dev: bool) -> bool {
 
 /// The dialog plugin replaces the page's `confirm()` with one that answers later, and a promise counts as yes. The app has
 /// dialogs of its own, but whoever writes a `confirm()` one day must get an answer. This runs first and keeps the page's own.
-const KEEP_CONFIRM: &str = "for (const name of ['alert', 'confirm']) Object.defineProperty(window, name, { value: window[name] });";
+const KEEP_CONFIRM: &str = "for (const name of ['alert', 'confirm']) Object.defineProperty(window, name, { value: window[name], writable: false, configurable: false });";
 
 fn navigation_guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("navigation-guard")

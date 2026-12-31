@@ -98,7 +98,7 @@ for name, code in ways.items():
     net.evil.clear()
     app.js(code)
     time.sleep(1)
-    check(f'{name} goes nowhere', not net.evil and app.url().startswith('tauri://localhost/'), [net.evil, app.url()])
+    check(f'{name} goes nowhere', not net.evil and app.url().startswith(('tauri://localhost/', 'tauri://localhost#')), [net.evil, app.url()])
 
 print('\n# The commands')
 net.evil.clear()

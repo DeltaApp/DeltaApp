@@ -42,6 +42,10 @@ class App:
         env = {
             **os.environ,
             'HOME': str(HOME),
+            # these win over HOME, and GitHub's runners set them: the app would write to the runner's own folders
+            'XDG_CONFIG_HOME': str(HOME / '.config'),
+            'XDG_DATA_HOME': str(HOME / '.local/share'),
+            'XDG_CACHE_HOME': str(HOME / '.cache'),
             'TAURI_WEBVIEW_AUTOMATION': 'true',
             # there is no graphics card
             'WEBKIT_DISABLE_DMABUF_RENDERER': '1',
