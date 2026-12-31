@@ -80,6 +80,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "android-native-keyring-store"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "48c6349ddff23194f8fdce2ea8849380f5a4868c1648965b70e801e104cba9b3"
+dependencies = [
+ "base64 0.22.1",
+ "jni",
+ "keyring-core",
+ "log",
+ "ndk-context",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
 name = "android_system_properties"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1081,10 +1099,12 @@ dependencies = [
 name = "delta"
 version = "1.0.1"
 dependencies = [
+ "android-native-keyring-store",
  "base64 0.22.1",
  "delta-signal",
  "getrandom 0.2.17",
  "keyring",
+ "keyring-core",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
@@ -2627,6 +2647,15 @@ dependencies = [
  "security-framework 3.6.0",
  "windows-sys 0.60.2",
  "zeroize",
+]
+
+[[package]]
+name = "keyring-core"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b62474079ee378452204a211fd13a2ba8fe769f6e57505bdf6265cc60aa951a2"
+dependencies = [
+ "log",
 ]
 
 [[package]]

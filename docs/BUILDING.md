@@ -2,7 +2,7 @@
 
 ## What you need
 
-- Node.js 22.17 or newer, and pnpm
+- Node.js 24 or newer, and pnpm
 - Rust 1.93.1 or newer and `protoc`, both for libsignal
 - For Android: Android Studio with SDK platform 36, the NDK (CI uses r29) and a JDK from 17 to 24 (CI uses 21)
 

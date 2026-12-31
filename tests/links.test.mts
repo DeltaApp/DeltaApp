@@ -58,7 +58,8 @@ assert.equal(shown('https://Example.com:443/a?b=1#c'), 'https://Example.com:443/
 assert.equal(shown('https://example.com/ünï/名'), 'https://example.com/ünï/名');
 for (const c of ['\u3164', '\u115f', '\u1160', '\uffa0', '\u2800', '\u034f', '\ufe0f', '\u2044', '\u2215', '\u29f8', '\u{1d159}', '\u4e3f'])
   for (const raw of [`https://google.com${c}.evil.example/x`, `https:///google.com${c}.evil.example/google.com.evil.example`])
-    assert.match(shown(raw), /^https:\/\/google\.(com|xn--[\w-]+)\.evil\.example\//, `U+${c.codePointAt(0)!.toString(16)} in a host`);
+    // newer Unicode data (Node 22.24 does) refuses some of these hosts: then there is no link, which is safe too
+    if (t(raw)) assert.match(shown(raw), /^https:\/\/google\.(com|xn--[\w-]+)\.evil\.example\//, `U+${c.codePointAt(0)!.toString(16)} in a host`);
 assert.equal(shown('https://g\u043e\u043egle.com/'), 'https://xn--ggle-55da.com/', 'letters of another alphabet');
 assert.equal(shown('https://\u0430\u0440\u0440\u04cf\u0435.com/'), 'https://xn--80ak6aa92e.com/', 'nor when all of them are');
 // links that open the app come from anywhere: they show a page and never act

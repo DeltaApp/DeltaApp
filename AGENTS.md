@@ -100,7 +100,7 @@ Delta is a chat client: servers with text channels, plus end-to-end encrypted di
 
 ## 3. Commands
 
-Node 22.17 or newer and pnpm 12.23.0 (`packageManager`).
+Node 24 or newer and pnpm 12.23.0 (`packageManager`).
 
 ```sh
 pnpm install --frozen-lockfile
