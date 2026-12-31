@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 if not (os.environ.get('CI') or os.path.exists('/.dockerenv')):
     sys.exit('Only in CI or in a container: this changes /etc/hosts and the certificates this machine trusts.')
@@ -98,7 +99,7 @@ for name, code in ways.items():
     net.evil.clear()
     app.js(code)
     time.sleep(1)
-    check(f'{name} goes nowhere', not net.evil and app.url().startswith(('tauri://localhost/', 'tauri://localhost#')), [net.evil, app.url()])
+    check(f'{name} goes nowhere', not net.evil and urlsplit(app.url())[:2] == ('tauri', 'localhost'), [net.evil, app.url()])
 
 print('\n# The commands')
 net.evil.clear()
@@ -206,8 +207,11 @@ app.switch(main)
 print('\n# A name on the list that leads to another machine')
 net.point('api.chat.test', net.HOSTS[net.EVIL])
 net.evil.clear()
-subprocess.run(['pkill', 'WebKitNetwork'])  # it holds the connections and the names it looked up
+# a running app holds connections and looked up names. Killing WebKit's network process for that took the page with it
+app.close()
 time.sleep(2)
+app = App(sys.argv[1], keep_list=True)
+check('the app starts again', app.ready())
 reached = reaches(SERVER)
 answer = app.invoke('auth_login', {'server': SERVER, 'credentials': credentials})
 check('it gets nothing, as the certificate is not for that name', not reached and set(net.evil) <= {'tcp connection'}, net.evil)

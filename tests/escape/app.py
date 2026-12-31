@@ -38,7 +38,7 @@ def until(done, seconds=20):
 
 
 class App:
-    def __init__(self, program):
+    def __init__(self, program, keep_list=False):
         env = {
             **os.environ,
             'HOME': str(HOME),
@@ -52,7 +52,8 @@ class App:
             'WEBKIT_DISABLE_COMPOSITING_MODE': '1',
         }
         HOME.mkdir(parents=True, exist_ok=True)
-        LIST.unlink(missing_ok=True)
+        if not keep_list:
+            LIST.unlink(missing_ok=True)
         with open(net.OUT / 'app.log', 'w') as log:
             self.driver = subprocess.Popen(['WebKitWebDriver', '--port=4444'], env=env, stdout=log, stderr=log)
         time.sleep(1)
@@ -67,6 +68,7 @@ class App:
         except RuntimeError:
             pass
         self.driver.terminate()
+        self.driver.wait(10)  # the next one needs the port
 
     def js(self, code, *args):
         return driver('POST', self.session + '/execute/sync', {'script': code, 'args': args})
