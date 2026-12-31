@@ -19,7 +19,8 @@ IndexedDB or a URL.
   (the generic keyring plugin was removed). Entries are keyed by server origin and user id, so servers and accounts never
   share a token, and named after the app's identifier, so two builds of it on one computer don't share them either. Refresh
   tokens are only sent over `https`, or `http` to this machine, and only to a server on the list (below); one that is
-  taken off it gets its token once more, to end the session. If the OS has no
+  taken off it gets its token once more, to end the session. On Android, the "keyring" in this file means app
+  preferences sealed with a key in the Android Keystore. If the OS has no
   keyring the session is kept in process memory until the app quits.
 - Web cookie mode: `credentials: 'include'` and `X-Delta-CSRF: 1` on login, refresh and logout; the page origin must be in the
   server's `AUTH_ALLOWED_ORIGINS`. All navigation after sign-in is client-side, so memory-only tokens survive it.

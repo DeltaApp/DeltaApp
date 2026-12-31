@@ -2,8 +2,13 @@
 //! "read keyring entry" command, only the commands that use a secret for one purpose (`auth.rs`, `signal.rs`).
 
 #[cfg(not(target_os = "android"))]
-use std::sync::OnceLock;
-use std::{collections::HashMap, sync::Mutex};
+use keyring::{Entry, Error};
+#[cfg(target_os = "android")]
+use keyring_core::{Entry, Error};
+use std::{
+    collections::HashMap,
+    sync::{Mutex, OnceLock},
+};
 
 pub trait Vault: Send + Sync {
     fn get(&self, service: &str, account: &str) -> Result<Option<String>, String>;
@@ -12,50 +17,55 @@ pub trait Vault: Send + Sync {
     fn delete(&self, service: &str, account: &str) -> Result<(), String>;
 }
 
-/// The operating system's store: Keychain, Credential Manager, or a Secret Service such as GNOME Keyring.
+/// The operating system's store: Keychain, Credential Manager, a Secret Service such as GNOME Keyring, or on Android
+/// preferences sealed with a key in the Android Keystore.
 pub struct OsKeyring;
 
-#[cfg(target_os = "android")]
-impl Vault for OsKeyring {
-    // no keyring backend on Android: `WithMemoryFallback` keeps the session in memory until the app quits
-    fn get(&self, _: &str, _: &str) -> Result<Option<String>, String> {
-        Err("no keyring on Android".into())
-    }
-    fn set(&self, _: &str, _: &str, _: &str) -> Result<(), String> {
-        Err("no keyring on Android".into())
-    }
-    fn delete(&self, _: &str, _: &str) -> Result<(), String> {
-        Err("no keyring on Android".into())
-    }
-}
-
 /// The identifier of tauri.conf.json, once `set_app` was called.
-#[cfg(not(target_os = "android"))]
 static APP: OnceLock<String> = OnceLock::new();
 
 /// Entries are named after the app. Somebody's own build of it can be on the same computer: if both shared their entries, removing
 /// a device in one would delete the key that the messages of the other are sealed with.
 pub fn set_app(_identifier: &str) {
-    #[cfg(not(target_os = "android"))]
     let _ = APP.set(_identifier.to_string());
 }
 
-#[cfg(not(target_os = "android"))]
 fn service_of(app: Option<&String>, service: &str) -> String {
     app.map_or(service.to_string(), |app| service.replacen("net.deltaapp", app, 1))
 }
 
 #[cfg(not(target_os = "android"))]
-fn entry(service: &str, account: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(&service_of(APP.get(), service), account).map_err(|e| e.to_string())
+fn new_entry(service: &str, account: &str) -> Result<Entry, String> {
+    Entry::new(service, account).map_err(|e| e.to_string())
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(target_os = "android")]
+fn new_entry(service: &str, account: &str) -> Result<Entry, String> {
+    use android_native_keyring_store::Store;
+    use keyring_core::api::CredentialStoreApi;
+    use std::sync::Arc;
+
+    // only a success is kept, so a failure is tried again on the next call
+    static STORE: OnceLock<Arc<Store>> = OnceLock::new();
+    let store = match STORE.get() {
+        Some(store) => store,
+        None => {
+            let store = Store::new().map_err(|e| e.to_string())?;
+            STORE.get_or_init(|| store)
+        }
+    };
+    store.build(service, account, None).map_err(|e| e.to_string())
+}
+
+fn entry(service: &str, account: &str) -> Result<Entry, String> {
+    new_entry(&service_of(APP.get(), service), account)
+}
+
 impl Vault for OsKeyring {
     fn get(&self, service: &str, account: &str) -> Result<Option<String>, String> {
         match entry(service, account)?.get_password() {
             Ok(v) => Ok(Some(v)),
-            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(Error::NoEntry) => Ok(None),
             Err(e) => Err(e.to_string()),
         }
     }
@@ -64,7 +74,7 @@ impl Vault for OsKeyring {
     }
     fn delete(&self, service: &str, account: &str) -> Result<(), String> {
         match entry(service, account)?.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Ok(()) | Err(Error::NoEntry) => Ok(()),
             Err(e) => Err(e.to_string()),
         }
     }
