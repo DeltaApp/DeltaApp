@@ -47,6 +47,10 @@ keyring = { version = "3", features = ["windows-native"] }
 [target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
 keyring = { version = "3", features = ["sync-secret-service"] }
 
+# the webview itself, to turn its cookies off: the version Tauri uses
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "2.0"
+
 [target.'cfg(target_os = "android")'.dependencies]
 keyring-core = "1"
 android-native-keyring-store = "1"
