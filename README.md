@@ -18,7 +18,7 @@ the desktop app). It is a [SvelteKit](https://svelte.dev/docs/kit) site in a [Ta
 
 ## Run it
 
-You need Node.js 22.17 or newer and pnpm.
+You need Node.js 24 or newer and pnpm.
 
 ```sh
 pnpm install

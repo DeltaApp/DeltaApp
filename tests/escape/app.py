@@ -38,17 +38,22 @@ def until(done, seconds=20):
 
 
 class App:
-    def __init__(self, program):
+    def __init__(self, program, keep_list=False):
         env = {
             **os.environ,
             'HOME': str(HOME),
+            # these win over HOME, and GitHub's runners set them: the app would write to the runner's own folders
+            'XDG_CONFIG_HOME': str(HOME / '.config'),
+            'XDG_DATA_HOME': str(HOME / '.local/share'),
+            'XDG_CACHE_HOME': str(HOME / '.cache'),
             'TAURI_WEBVIEW_AUTOMATION': 'true',
             # there is no graphics card
             'WEBKIT_DISABLE_DMABUF_RENDERER': '1',
             'WEBKIT_DISABLE_COMPOSITING_MODE': '1',
         }
         HOME.mkdir(parents=True, exist_ok=True)
-        LIST.unlink(missing_ok=True)
+        if not keep_list:
+            LIST.unlink(missing_ok=True)
         with open(net.OUT / 'app.log', 'w') as log:
             self.driver = subprocess.Popen(['WebKitWebDriver', '--port=4444'], env=env, stdout=log, stderr=log)
         time.sleep(1)
@@ -63,6 +68,7 @@ class App:
         except RuntimeError:
             pass
         self.driver.terminate()
+        self.driver.wait(10)  # the next one needs the port
 
     def js(self, code, *args):
         return driver('POST', self.session + '/execute/sync', {'script': code, 'args': args})

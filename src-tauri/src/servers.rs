@@ -431,7 +431,17 @@ pub fn open_window(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow>
     // this build has no Signal code (docs/LICENSING.md), so the page hides direct messages: `getProvider` in src/lib/dm/crypto.ts
     #[cfg(not(feature = "e2ee"))]
     let builder = builder.initialization_script("window.__DELTA_NO_DMS__ = true;");
-    builder.build()
+    let window = builder.build()?;
+    // Pictures may come from anywhere, and their servers must not recognise a reader by a cookie. The app's own session
+    // is in tokens, so it needs none.
+    #[cfg(target_os = "linux")]
+    window.with_webview(|webview| {
+        use webkit2gtk::{CookieAcceptPolicy, CookieManagerExt, WebContextExt, WebViewExt};
+        if let Some(cookies) = webview.inner().context().and_then(|c| c.cookie_manager()) {
+            cookies.set_accept_policy(CookieAcceptPolicy::Never);
+        }
+    })?;
+    Ok(window)
 }
 
 #[cfg(test)]

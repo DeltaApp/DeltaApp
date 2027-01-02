@@ -12,8 +12,7 @@ Delta is a chat client: servers with text channels, plus end-to-end encrypted di
 
 - **Web:** SvelteKit 3 and Svelte 5 (runes), built as a static site. `ssr` is off and there is no server code here.
 - **App:** the same build inside Tauri 2, with Rust for the refresh token, the list of servers, the encryption keys, libsignal,
-  updates and metrics. There is an Android build too. Encrypted DMs work only in the app on a system with a keyring: not on the web
-  and not on Android yet.
+  updates and metrics. There is an Android build too. Encrypted DMs work only in the app on a system with a keyring (on Android, the Keystore): not on the web.
 - **API server:** a separate project (DeltaGO). `openapi` is a word-for-word copy of its contract. All routes start with `/v1`.
 - **Many servers:** anybody can host one. Servers can be connected, so a guild or a person may live on another server and is
   then named with its domain: `mira@example.org`.
@@ -101,7 +100,7 @@ Delta is a chat client: servers with text channels, plus end-to-end encrypted di
 
 ## 3. Commands
 
-Node 22.17 or newer and pnpm 12.23.0 (`packageManager`).
+Node 24 or newer and pnpm 12.23.0 (`packageManager`).
 
 ```sh
 pnpm install --frozen-lockfile

@@ -38,14 +38,22 @@ tauri-plugin-os = "2"
 tauri-plugin-deep-link = "2"
 tauri-plugin-opener = "2"
 
-# the OS keyring is used from Rust only (secrets.rs); no plugin hands it to the webview. Android has no keyring backend in
-# this crate: there the session is kept in memory until the app quits (secrets.rs).
+# the OS keyring is used from Rust only (secrets.rs); no plugin hands it to the webview. Android is not covered by
+# `keyring` 3: it has a store of its own, backed by the Android Keystore.
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
 [target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
 keyring = { version = "3", features = ["sync-secret-service"] }
+
+# the webview itself, to turn its cookies off: the version Tauri uses
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "2.0"
+
+[target.'cfg(target_os = "android")'.dependencies]
+keyring-core = "1"
+android-native-keyring-store = "1"
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }

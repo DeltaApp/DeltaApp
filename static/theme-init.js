@@ -1,3 +1,7 @@
+// The Linux app starts at tauri://localhost, with no path. Newer WebKitGTK then ignores history.replaceState(), which
+// SvelteKit needs as it starts, and the window stays blank.
+if (location.href === 'tauri://localhost') history.replaceState(null, '', '/');
+
 // not in a frame: the page around it could lead clicks onto the app. Servers should send `frame-ancestors 'none'` as well
 if (window.top !== window.self) location.replace('about:blank');
 
