@@ -49,6 +49,7 @@ jobs:
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -72,16 +73,22 @@ jobs:
           esac
           # finds only what is published, not a draft
           if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --silent 2>/dev/null; then
-            echo "::error::$tag is already published: raise the version in src-tauri/Cargo.toml"; exit 1
+            echo "::notice::$tag is already published, so nothing is built: raise the version in src-tauri/Cargo.toml to release"
+            echo "build=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
+          echo "build=true" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.version.outputs.build == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with: { run_install: false }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: steps.version.outputs.build == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
-      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - if: steps.version.outputs.build == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
       # known now, and not after an hour of builds
       - name: Can this Tauri CLI sign for the updater?
+        if: steps.version.outputs.build == 'true'
         run: |
           set -euo pipefail
           help=$(node "$TAURI" signer sign --help)
@@ -89,6 +96,7 @@ jobs:
 
   desktop:
     needs: check
+    if: needs.check.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -142,6 +150,7 @@ jobs:
 
   android:
     needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
